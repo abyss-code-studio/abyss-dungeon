@@ -6,6 +6,8 @@
       home: "screen-home",
       camp: "screen-camp",
       dungeon: "screen-dungeon",
+      party: "screen-party",
+      equip: "screen-equip",
       subview: "screen-subview"
     };
 
@@ -64,8 +66,6 @@
     const titleEl = document.getElementById("subview-title");
     const bodyEl = document.getElementById("subview-body");
     const labelMap = {
-      party: "パーティー編成",
-      equip: "装備・鍛冶",
       gacha: "英霊の義",
       zukan: "図鑑",
       settings: "設定",
@@ -84,6 +84,10 @@
     renderHome();
     renderCamp();
     renderSubview();
+    if (window.ABYSS_PARTY) {
+      window.ABYSS_PARTY.renderPartyScreen();
+      window.ABYSS_PARTY.renderEquipScreen();
+    }
     if (window.ABYSS_DUNGEON && typeof window.ABYSS_DUNGEON.render === "function") {
       window.ABYSS_DUNGEON.render();
     }
@@ -118,7 +122,19 @@
     document.querySelectorAll(".dock-btn[data-open-view]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const view = btn.getAttribute("data-open-view");
-        window.ABYSS_STATE.setScreen("subview", view);
+        if (view === "party") {
+          window.ABYSS_STATE.setScreen("party");
+        } else if (view === "equip") {
+          window.ABYSS_STATE.setScreen("equip");
+        } else {
+          window.ABYSS_STATE.setScreen("subview", view);
+        }
+      });
+    });
+
+    document.querySelectorAll(".btn-back-home").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        window.ABYSS_STATE.setScreen("home");
       });
     });
 

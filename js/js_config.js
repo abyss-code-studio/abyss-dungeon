@@ -1,6 +1,5 @@
 window.ABYSS_CONFIG = {
   speeds: [1, 2, 4, 8],
-  // 0: 床, 1: 壁/ブロック
   sampleMap: [
     [1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
     [1, 0, 0, 1, 0, 0, 0, 1, 0, 1],
@@ -13,5 +12,7 @@ window.ABYSS_CONFIG = {
     [1, 0, 0, 0, 0, 0, 0, 1, 0, 1],
     [1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
   ],
-  autoMoveMaxStuckTries: 4
+  autoMoveMaxStuckTries: 4,
+  forgeBaseGold: 120,
+  forgeStepGold: 90
 };

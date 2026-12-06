@@ -16,8 +16,8 @@
     st.dungeon.x = nx;
     st.dungeon.y = ny;
 
-    // わずかなHP/MP変動デモ（バーの挙動確認用）
-    const hero = st.members[0];
+    const activeParty = window.ABYSS_STATE.getActivePartyMembers();
+    const hero = activeParty[0];
     if (hero) {
       hero.mp = Math.max(0, hero.mp - 1);
       if (hero.mp === 0) hero.mp = hero.maxMp;
@@ -44,10 +44,6 @@
     return true;
   }
 
-  /**
-   * 壁・ブロックに引っかかっても即座にオート移動を止めず、
-   * 迂回候補（左右・別方向）を順に試して進行を継続する。
-   */
   function stepAutoMove() {
     const st = window.ABYSS_STATE.get();
     if (st.screen !== "dungeon" || !st.dungeon.autoMove) return;
@@ -60,7 +56,6 @@
     const dx = tx - cx;
     const dy = ty - cy;
 
-    // 目標方向を優先しつつ、横方向・逆方向も候補に並べる
     const candidates = [];
     if (Math.abs(dx) >= Math.abs(dy)) {
       if (dx !== 0) candidates.push([cx + Math.sign(dx), cy]);
@@ -72,7 +67,6 @@
       candidates.push([cx + 1, cy], [cx - 1, cy], [cx, cy + 1], [cx, cy - 1]);
     }
 
-    // 直前にいたマスは行き止まり回避のため後回しにする
     const filtered = candidates.filter(([nx, ny]) => isWalkable(nx, ny));
     const preferred = filtered.filter(([nx, ny]) => `${nx},${ny}` !== st.dungeon.lastPosKey);
     const chosenList = preferred.length > 0 ? preferred : filtered;
@@ -84,7 +78,6 @@
       return;
     }
 
-    // 全方向が壁で塞がれている場合のみ試行回数をカウントし、上限到達時に解除
     st.dungeon.stuckCount += 1;
     if (st.dungeon.stuckCount >= MAX_STUCK) {
       st.dungeon.autoMove = false;
@@ -132,28 +125,34 @@
   function renderVitals() {
     const strip = document.getElementById("party-vitals-strip");
     if (!strip) return;
-    const st = window.ABYSS_STATE.get();
+    const activeParty = window.ABYSS_STATE.getActivePartyMembers();
 
-    strip.innerHTML = st.members
+    strip.innerHTML = activeParty
       .slice(0, 4)
       .map((m) => {
-        const hpPct = Math.max(0, Math.min(100, Math.round((m.hp / m.maxHp) * 100)));
-        const mpPct = Math.max(0, Math.min(100, Math.round((m.mp / m.maxMp) * 100)));
+        const stats = window.ABYSS_STATE.computeMemberStats(m.id);
+        const maxHp = Math.max(1, m.maxHp || stats.maxHp);
+        const maxMp = Math.max(1, m.maxMp || stats.maxMp);
+        const hp = Math.max(0, Math.min(maxHp, m.hp));
+        const mp = Math.max(0, Math.min(maxMp, m.mp));
+        const hpPct = Math.round((hp / maxHp) * 100);
+        const mpPct = Math.round((mp / maxMp) * 100);
+
         return `
           <div class="vital-card">
             <div class="vital-card-header">
               <span>${m.name}</span>
-              <span class="vital-role">${m.role}</span>
+              <span class="vital-role">${m.role} / ATK${stats.atk}</span>
             </div>
             <div class="bar-row">
               <span>HP</span>
               <div class="bar-track"><div class="bar-fill-hp" style="width:${hpPct}%"></div></div>
-              <span>${m.hp}/${m.maxHp}</span>
+              <span>${hp}/${maxHp}</span>
             </div>
             <div class="bar-row">
               <span>MP</span>
               <div class="bar-track"><div class="bar-fill-mp" style="width:${mpPct}%"></div></div>
-              <span>${m.mp}/${m.maxMp}</span>
+              <span>${mp}/${maxMp}</span>
             </div>
           </div>
         `;
@@ -195,7 +194,6 @@
       }
     }
 
-    // 目標マーカー
     ctx.fillStyle = "rgba(214, 173, 73, 0.35)";
     ctx.beginPath();
     ctx.arc(
@@ -207,7 +205,6 @@
     );
     ctx.fill();
 
-    // 主人公（見下ろしマーカー）
     ctx.fillStyle = "#ffd66b";
     ctx.beginPath();
     ctx.arc(
@@ -219,7 +216,6 @@
     );
     ctx.fill();
 
-    // ミニマップ描画
     const mw = mini.width / cols;
     const mh = mini.height / rows;
     mctx.clearRect(0, 0, mini.width, mini.height);
@@ -295,7 +291,6 @@
       });
     }
 
-    // エスケープ：ホームではなく「拠点・帰還キャンプ（camp）」へ帰還
     const escapeBtn = document.getElementById("btn-escape-dungeon");
     if (escapeBtn) {
       escapeBtn.addEventListener("click", () => {
@@ -306,7 +301,6 @@
       });
     }
 
-    // ダンジョン内から直接ホーム画面へ戻る機能
     const homeBtn = document.getElementById("btn-return-home");
     if (homeBtn) {
       homeBtn.addEventListener("click", () => {

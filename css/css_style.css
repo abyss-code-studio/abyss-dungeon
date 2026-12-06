@@ -48,7 +48,14 @@ html, body {
   display: flex;
 }
 
-/* 共通ボタン */
+img {
+  color: transparent;
+}
+
+img[src=""] {
+  display: none;
+}
+
 button {
   cursor: pointer;
   border: none;
@@ -169,7 +176,7 @@ button:active {
   gap: 8px;
 }
 
-/* ホーム画面（豪華化・画面全体背景・中央固定サイズ主人公枠） */
+/* ホーム画面 */
 #screen-home {
   justify-content: space-between;
   padding: 14px 16px 16px;
@@ -236,10 +243,10 @@ button:active {
   color: var(--text-sub);
 }
 
-.home-player-badge strong,
 #home-player-name {
   color: var(--text-main);
   font-size: 0.92rem;
+  font-weight: 700;
 }
 
 .home-player-lv {
@@ -275,7 +282,6 @@ button:active {
   padding: 8px 0;
 }
 
-/* 中央主人公画像枠：あらかじめサイズを固定して差し替えやすくする */
 .home-hero-frame {
   width: 240px;
   height: 320px;
@@ -445,7 +451,6 @@ button:active {
   gap: 6px;
 }
 
-/* 主人公・パーティーメンバーのHP/MPバー */
 .party-vitals-strip {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -565,4 +570,249 @@ button:active {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* 第2弾：パーティー編成＆装備・鍛冶画面 */
+#screen-party,
+#screen-equip {
+  padding: 12px 14px 14px;
+  overflow-y: auto;
+}
+
+.subscreen-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-bottom: 12px;
+}
+
+.subscreen-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: var(--panel-bg);
+  border: 1px solid var(--panel-border);
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+
+.subscreen-header h2 {
+  font-size: 1rem;
+}
+
+.section-label {
+  font-size: 0.74rem;
+  color: var(--accent-gold);
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+.party-upper-slots {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.party-slot-card {
+  background: var(--panel-bg);
+  border: 1.5px solid rgba(255, 255, 255, 0.14);
+  border-radius: 12px;
+  padding: 8px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  min-height: 112px;
+}
+
+.party-slot-card.selected {
+  border-color: var(--accent-gold);
+  box-shadow: 0 0 0 1px var(--accent-gold), 0 8px 18px rgba(214, 173, 73, 0.2);
+}
+
+.party-slot-portrait {
+  width: 52px;
+  height: 52px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: rgba(255, 255, 255, 0.05);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--accent-gold);
+  flex-shrink: 0;
+}
+
+.party-slot-portrait img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.party-slot-name {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-align: center;
+  line-height: 1.25;
+}
+
+.party-slot-role {
+  font-size: 0.62rem;
+  color: var(--text-sub);
+}
+
+.party-detail-card,
+.equip-status-card {
+  background: var(--panel-bg);
+  border: 1px solid var(--panel-border);
+  border-radius: 14px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.detail-top-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.detail-title {
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.detail-sub {
+  font-size: 0.75rem;
+  color: var(--accent-gold);
+}
+
+.stat-grid-4 {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.stat-box {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  padding: 6px;
+  text-align: center;
+}
+
+.stat-box span {
+  display: block;
+  font-size: 0.62rem;
+  color: var(--text-sub);
+}
+
+.stat-box strong {
+  font-size: 0.84rem;
+  color: var(--text-main);
+}
+
+.party-roster-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.roster-row {
+  background: var(--panel-bg);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  padding: 9px 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.roster-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.roster-info strong {
+  font-size: 0.84rem;
+}
+
+.roster-info span {
+  font-size: 0.7rem;
+  color: var(--text-sub);
+}
+
+.btn-small {
+  padding: 6px 10px;
+  font-size: 0.74rem;
+  border-radius: 8px;
+}
+
+/* 装備・鍛冶 */
+.equip-member-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.equip-tab-btn {
+  background: var(--panel-bg);
+  color: var(--text-sub);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  padding: 8px 4px;
+  font-size: 0.74rem;
+  border-radius: 10px;
+}
+
+.equip-tab-btn.active {
+  background: rgba(214, 173, 73, 0.2);
+  color: var(--accent-gold);
+  border-color: var(--accent-gold);
+}
+
+.equip-slots-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.equip-slot-card {
+  background: var(--panel-bg);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.equip-slot-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.equip-item-name {
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+
+.equip-item-bonus {
+  font-size: 0.72rem;
+  color: var(--text-sub);
+}
+
+.equip-slot-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
 }
