@@ -1,21 +1,69 @@
+/* =========================================================
+   abyss -深淵のダンジョン- 設定・バランス定数管理
+========================================================= */
 window.ABYSS_CONFIG = {
-  speeds: [1, 2, 4, 8],
-  sampleMap: [
-    [1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
-    [1, 0, 0, 1, 0, 0, 0, 1, 0, 1],
-    [1, 0, 1, 1, 0, 1, 0, 0, 0, 1],
-    [1, 0, 0, 0, 0, 1, 1, 1, 0, 1],
-    [1, 1, 1, 0, 1, 0, 0, 0, 0, 1],
-    [1, 0, 0, 0, 1, 0, 1, 1, 0, 1],
-    [1, 0, 1, 0, 0, 0, 0, 1, 0, 1],
-    [1, 0, 1, 1, 1, 1, 0, 0, 0, 1],
-    [1, 0, 0, 0, 0, 0, 0, 1, 0, 1],
-    [1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
-  ],
-  autoMoveMaxStuckTries: 4,
-  forgeBaseGold: 120,
-  forgeStepGold: 90,
-  summonSoulCost: 5,
-  summonStoneCost: 2,
-  duplicateBonusStone: 1
+  appName: "abyss -深淵のダンジョン-",
+  storageKey: "abyss_dungeon_save_v2",
+  maxChapter: 10,
+  endlessStartFloor: 100,
+
+  gacha: {
+    costSingle: 1,
+    costTen: 10,
+    rates: {
+      3: 6,
+      2: 30,
+      1: 64
+    },
+    maxLimitBreak: 10
+  },
+
+  forge: {
+    maxEnhance: 10,
+    levels: {
+      1:  { stones: 2,  gold: 100,   success: 100, demote: 0,  aura: 0 },
+      2:  { stones: 3,  gold: 250,   success: 100, demote: 0,  aura: 0 },
+      3:  { stones: 5,  gold: 500,   success: 100, demote: 0,  aura: 0 },
+      4:  { stones: 8,  gold: 1000,  success: 100, demote: 0,  aura: 0 },
+      5:  { stones: 12, gold: 2000,  success: 100, demote: 0,  aura: 0 },
+      6:  { stones: 18, gold: 4000,  success: 100, demote: 0,  aura: 6 },
+      7:  { stones: 25, gold: 8000,  success: 60,  demote: 25, aura: 7 },
+      8:  { stones: 35, gold: 16000, success: 40,  demote: 35, aura: 8 },
+      9:  { stones: 50, gold: 32000, success: 25,  demote: 45, aura: 9 },
+      10: { stones: 75, gold: 64000, success: 15,  demote: 55, aura: 10 }
+    }
+  },
+
+  rewards: {
+    chapterClearSouls: 100,
+    treasureRoomSoulChance: 85,
+    treasureRoomSoulAmount: 10,
+    mobSoulChance: 3,
+    bossSoulChance: 35,
+    monsterHouseMult: 1.65,
+    roomChances: {
+      monsterHouse: 14,
+      treasure: 14,
+      fountain: 14
+    }
+  },
+
+  dungeonView: {
+    defaultZoom: 1.0,
+    minZoom: 0.65,
+    maxZoom: 1.65,
+    zoomStep: 0.12,
+    speeds: [1, 2, 4, 8]
+  },
+
+  adminDefaults: {
+    startChapter: 1,
+    startFloor: 1,
+    playerLevel: 1,
+    gold: 5000,
+    stones: 100,
+    souls: 100,
+    topPotionCount: 10,
+    grantEnhanceLevel: 6
+  }
 };
