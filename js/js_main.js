@@ -8,6 +8,8 @@
       dungeon: "screen-dungeon",
       party: "screen-party",
       equip: "screen-equip",
+      gacha: "screen-gacha",
+      zukan: "screen-zukan",
       subview: "screen-subview"
     };
 
@@ -65,18 +67,62 @@
     const st = window.ABYSS_STATE.get();
     const titleEl = document.getElementById("subview-title");
     const bodyEl = document.getElementById("subview-body");
+    if (!titleEl || !bodyEl) return;
+
     const labelMap = {
-      gacha: "英霊の義",
-      zukan: "図鑑",
       settings: "設定",
       terms: "利用規約",
       transfer: "合言葉引継ぎ",
       hero_detail: "主人公詳細"
     };
-    if (titleEl) titleEl.textContent = labelMap[st.subviewName] || "メニュー";
-    if (bodyEl) {
-      bodyEl.textContent = `${labelMap[st.subviewName] || "画面"}の準備エリアです。右上の「ホームへ戻る」からホーム画面へ戻れます。`;
+    const key = st.subviewName || "settings";
+    titleEl.textContent = labelMap[key] || "メニュー";
+
+    if (key === "hero_detail") {
+      const heroStats = window.ABYSS_STATE.computeMemberStats("hero");
+      bodyEl.innerHTML = `
+        <p>名前：<strong>${st.player.name}</strong>（Lv.${st.player.lv}）</p>
+        <p>職業：<strong>${st.player.className}</strong></p>
+        <div class="stat-grid-4">
+          <div class="stat-box"><span>MAX HP</span><strong>${heroStats.maxHp}</strong></div>
+          <div class="stat-box"><span>MAX MP</span><strong>${heroStats.maxMp}</strong></div>
+          <div class="stat-box"><span>ATK</span><strong>${heroStats.atk}</strong></div>
+          <div class="stat-box"><span>DEF</span><strong>${heroStats.def}</strong></div>
+        </div>
+      `;
+      return;
     }
+
+    if (key === "settings") {
+      bodyEl.innerHTML = `
+        <p>セーブデータはブラウザのローカルストレージに自動保存されます。</p>
+        <button id="btn-reset-save-data" class="btn-warning">セーブデータを初期化（第3弾初期値）</button>
+      `;
+      document.getElementById("btn-reset-save-data")?.addEventListener("click", () => {
+        window.ABYSS_STATE.resetAllState();
+        window.ABYSS_STATE.setScreen("home");
+      });
+      return;
+    }
+
+    if (key === "transfer") {
+      const code = btoa(unescape(encodeURIComponent(JSON.stringify({
+        name: st.player.name,
+        lv: st.player.lv,
+        gold: st.currencies.gold,
+        soul: st.currencies.soul,
+        stone: st.currencies.stone
+      }))));
+      bodyEl.innerHTML = `
+        <p>現在の進行状況コード（コピーして控えてください）：</p>
+        <input type="text" class="subview-input" readonly value="${code}" />
+      `;
+      return;
+    }
+
+    bodyEl.innerHTML = `
+      <p>本プロトタイプ版はブラウザ動作検証用のデモ環境です。進行データは端末内に保存されます。</p>
+    `;
   }
 
   window.ABYSS_RENDER_ALL = function () {
@@ -87,6 +133,10 @@
     if (window.ABYSS_PARTY) {
       window.ABYSS_PARTY.renderPartyScreen();
       window.ABYSS_PARTY.renderEquipScreen();
+    }
+    if (window.ABYSS_GACHA_ZUKAN) {
+      window.ABYSS_GACHA_ZUKAN.renderGachaScreen();
+      window.ABYSS_GACHA_ZUKAN.renderZukanScreen();
     }
     if (window.ABYSS_DUNGEON && typeof window.ABYSS_DUNGEON.render === "function") {
       window.ABYSS_DUNGEON.render();
@@ -126,6 +176,10 @@
           window.ABYSS_STATE.setScreen("party");
         } else if (view === "equip") {
           window.ABYSS_STATE.setScreen("equip");
+        } else if (view === "gacha") {
+          window.ABYSS_STATE.setScreen("gacha");
+        } else if (view === "zukan") {
+          window.ABYSS_STATE.setScreen("zukan");
         } else {
           window.ABYSS_STATE.setScreen("subview", view);
         }
@@ -158,6 +212,9 @@
 
   document.addEventListener("DOMContentLoaded", () => {
     bindEvents();
+    if (window.ABYSS_GACHA_ZUKAN && typeof window.ABYSS_GACHA_ZUKAN.init === "function") {
+      window.ABYSS_GACHA_ZUKAN.init();
+    }
     if (window.ABYSS_DUNGEON && typeof window.ABYSS_DUNGEON.init === "function") {
       window.ABYSS_DUNGEON.init();
     }

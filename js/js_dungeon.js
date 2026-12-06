@@ -234,9 +234,10 @@
     const floorEl = document.getElementById("dungeon-floor-text");
     const biomeEl = document.getElementById("dungeon-biome-text");
     const logEl = document.getElementById("dungeon-log");
+    const biomeObj = window.ABYSS_DATA.biomes[st.progress.biomeIndex] || window.ABYSS_DATA.biomes[0];
 
     if (floorEl) floorEl.textContent = `第${st.progress.chapter}章 B${st.progress.floor}F`;
-    if (biomeEl) biomeEl.textContent = window.ABYSS_DATA.biomes[st.progress.biomeIndex] || "草原";
+    if (biomeEl) biomeEl.textContent = typeof biomeObj === "string" ? biomeObj : biomeObj.name;
     if (logEl) logEl.textContent = st.dungeon.log;
 
     updateAutoButtonUI();

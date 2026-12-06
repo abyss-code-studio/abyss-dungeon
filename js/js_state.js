@@ -1,14 +1,18 @@
 (function () {
-  const STORAGE_KEY = "abyss_dungeon_phase2_state_v1";
+  const STORAGE_KEY = "abyss_dungeon_phase3_state_v1";
+
+  function createDefaultEquipEntry() {
+    return {
+      weapon: { itemId: "w_iron_blade", level: 1 },
+      armor: { itemId: "a_leather_coat", level: 1 },
+      accessory: { itemId: "c_mana_ring", level: 1 }
+    };
+  }
 
   function buildDefaultEquipState() {
     const map = {};
     window.ABYSS_DATA.defaultMembers.forEach((m) => {
-      map[m.id] = {
-        weapon: { itemId: "w_iron_blade", level: 1 },
-        armor: { itemId: "a_leather_coat", level: 1 },
-        accessory: { itemId: "c_mana_ring", level: 1 }
-      };
+      map[m.id] = createDefaultEquipEntry();
     });
     return map;
   }
@@ -18,6 +22,8 @@
     subviewName: "",
     selectedPartySlot: 0,
     selectedEquipMemberId: "hero",
+    zukanTab: "spirits",
+    lastSummon: null,
     player: {
       name: "冒険者",
       className: "ブレイドマスター",
@@ -152,6 +158,7 @@
       return state;
     },
     save: saveState,
+    createDefaultEquipEntry,
     computeMemberStats,
     syncAllMemberMaxStats,
     getActivePartyMembers() {
@@ -180,6 +187,12 @@
       state.dungeon.log = msg;
       const logEl = document.getElementById("dungeon-log");
       if (logEl) logEl.textContent = msg;
+    },
+    resetAllState() {
+      localStorage.removeItem(STORAGE_KEY);
+      state = createInitialState();
+      syncAllMemberMaxStats(true);
+      saveState();
     }
   };
 })();

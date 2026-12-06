@@ -14,5 +14,8 @@ window.ABYSS_CONFIG = {
   ],
   autoMoveMaxStuckTries: 4,
   forgeBaseGold: 120,
-  forgeStepGold: 90
+  forgeStepGold: 90,
+  summonSoulCost: 5,
+  summonStoneCost: 2,
+  duplicateBonusStone: 1
 };

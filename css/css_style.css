@@ -69,6 +69,11 @@ button:active {
   transform: scale(0.97);
 }
 
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 .btn-primary {
   background: linear-gradient(135deg, #e0ba58, #b58526);
   color: #161106;
@@ -375,6 +380,8 @@ button:active {
   display: flex;
   flex-direction: column;
   gap: 14px;
+  max-height: 88dvh;
+  overflow-y: auto;
 }
 
 .panel-top {
@@ -387,6 +394,24 @@ button:active {
   color: var(--text-sub);
   font-size: 0.88rem;
   line-height: 1.6;
+}
+
+.subview-dynamic-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  font-size: 0.86rem;
+  color: var(--text-sub);
+}
+
+.subview-input {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-main);
+  font-size: 0.9rem;
 }
 
 .camp-summary-grid {
@@ -572,9 +597,11 @@ button:active {
   text-overflow: ellipsis;
 }
 
-/* 第2弾：パーティー編成＆装備・鍛冶画面 */
+/* サブ画面共通 */
 #screen-party,
-#screen-equip {
+#screen-equip,
+#screen-gacha,
+#screen-zukan {
   padding: 12px 14px 14px;
   overflow-y: auto;
 }
@@ -667,7 +694,12 @@ button:active {
 }
 
 .party-detail-card,
-.equip-status-card {
+.equip-status-card,
+.gacha-status-card,
+.gacha-actions-card,
+.gacha-result-card,
+.gacha-roster-card,
+.zukan-list-card {
   background: var(--panel-bg);
   border: 1px solid var(--panel-border);
   border-radius: 14px;
@@ -718,14 +750,15 @@ button:active {
   color: var(--text-main);
 }
 
-.party-roster-list {
+.party-roster-list,
+.roster-list-compact {
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
 
 .roster-row {
-  background: var(--panel-bg);
+  background: rgba(255, 255, 255, 0.03);
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 12px;
   padding: 9px 12px;
@@ -757,13 +790,19 @@ button:active {
 }
 
 /* 装備・鍛冶 */
-.equip-member-tabs {
+.equip-member-tabs,
+.zukan-tabs {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 6px;
 }
 
-.equip-tab-btn {
+.zukan-tabs {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.equip-tab-btn,
+.zukan-tab-btn {
   background: var(--panel-bg);
   color: var(--text-sub);
   border: 1px solid rgba(255, 255, 255, 0.14);
@@ -772,7 +811,8 @@ button:active {
   border-radius: 10px;
 }
 
-.equip-tab-btn.active {
+.equip-tab-btn.active,
+.zukan-tab-btn.active {
   background: rgba(214, 173, 73, 0.2);
   color: var(--accent-gold);
   border-color: var(--accent-gold);
@@ -815,4 +855,10 @@ button:active {
   display: flex;
   gap: 8px;
   flex-wrap: wrap;
+}
+
+.summon-highlight {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--accent-gold);
 }

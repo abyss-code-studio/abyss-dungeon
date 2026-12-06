@@ -168,14 +168,59 @@
       </div>
     </section>
 
-    <!-- 簡易サブビュー -->
+    <!-- 第3弾：英霊の義（召喚・仲間に追加・魂/石消費） -->
+    <section id="screen-gacha" class="screen">
+      <div class="subscreen-shell">
+        <header class="subscreen-header">
+          <h2>英霊の義</h2>
+          <button class="btn-ghost btn-back-home">ホームへ戻る</button>
+        </header>
+
+        <section class="gacha-status-card" id="gacha-status-card"></section>
+
+        <section class="gacha-actions-card">
+          <button id="btn-summon-soul" class="btn-primary">魂で召喚（魂 5消費）</button>
+          <button id="btn-summon-stone" class="btn-secondary">石で召喚（石 2消費）</button>
+        </section>
+
+        <section class="gacha-result-card" id="gacha-result-card">
+          <div class="section-label">召喚結果・入手英霊</div>
+          <div id="gacha-result-body" class="panel-desc">まだ召喚を行っていません。</div>
+        </section>
+
+        <section class="gacha-roster-card">
+          <div class="section-label">加入済み英霊一覧</div>
+          <div id="gacha-owned-list" class="roster-list-compact"></div>
+        </section>
+      </div>
+    </section>
+
+    <!-- 第3弾：図鑑（英霊・敵・章/バイオーム閲覧） -->
+    <section id="screen-zukan" class="screen">
+      <div class="subscreen-shell">
+        <header class="subscreen-header">
+          <h2>図鑑</h2>
+          <button class="btn-ghost btn-back-home">ホームへ戻る</button>
+        </header>
+
+        <div class="zukan-tabs" role="tablist">
+          <button class="zukan-tab-btn active" data-zukan-tab="spirits">英霊</button>
+          <button class="zukan-tab-btn" data-zukan-tab="enemies">魔物</button>
+          <button class="zukan-tab-btn" data-zukan-tab="biomes">深淵階層</button>
+        </div>
+
+        <section class="zukan-list-card" id="zukan-list-card"></section>
+      </div>
+    </section>
+
+    <!-- 簡易サブビュー（設定・規約・引継ぎ・主人公詳細） -->
     <section id="screen-subview" class="screen">
       <div class="panel-shell">
         <div class="panel-top">
           <h2 id="subview-title">メニュー</h2>
           <button id="btn-subview-home" class="btn-ghost">ホームへ戻る</button>
         </div>
-        <p id="subview-body" class="panel-desc">第3弾で拡張予定です。</p>
+        <div id="subview-body" class="subview-dynamic-body"></div>
       </div>
     </section>
   </div>
@@ -185,6 +230,7 @@
   <script src="js/js_state.js"></script>
   <script src="js/js_party.js"></script>
   <script src="js/js_dungeon.js"></script>
+  <script src="js/js_gacha_zukan.js"></script>
   <script src="js/js_main.js"></script>
 </body>
 </html>
