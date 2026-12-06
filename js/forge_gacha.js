@@ -1,0 +1,161 @@
+/* =========================================================
+   abyss -深淵のダンジョン- 鍛冶＆英霊の義（ガチャ・限界突破）ロジック
+========================================================= */
+(function () {
+  const CFG = window.ABYSS_CONFIG;
+  const DATA = window.ABYSS_DATA;
+  const STATE = window.ABYSS_STATE;
+
+  function rollGachaOnce() {
+    const st = STATE.get();
+    const roll = Math.random() * 100;
+    let star = 1;
+    if (roll < CFG.gacha.rates[3]) star = 3;
+    else if (roll < CFG.gacha.rates[3] + CFG.gacha.rates[2]) star = 2;
+
+    const pool = DATA.spirits.filter(s => s.star === star);
+    const picked = pool[Math.floor(Math.random() * pool.length)];
+
+    if (!st.spiritsOwned[picked.id]) {
+      const nextOrder = Object.keys(st.spiritsOwned).length + 1;
+      st.spiritsOwned[picked.id] = { count: 1, lb: 0, obtainedOrder: nextOrder };
+      if (st.partySpiritIds.length < 3) {
+        st.partySpiritIds.push(picked.id);
+      }
+      return { spirit: picked, isNew: true, lb: 0, overflowStones: 0 };
+    } else {
+      const entry = st.spiritsOwned[picked.id];
+      entry.count += 1;
+      let overflowStones = 0;
+      if (entry.lb < CFG.gacha.maxLimitBreak) {
+        entry.lb += 1;
+      } else {
+        overflowStones = picked.star * 3;
+        st.currencies.stones += overflowStones;
+      }
+      return { spirit: picked, isNew: false, lb: entry.lb, overflowStones };
+    }
+  }
+
+  // 英霊詳細画面からの限界突破（重複所持数または英霊魂を消費して+1凸）
+  function limitBreakSpirit(spId) {
+    const st = STATE.get();
+    const own = st.spiritsOwned[spId];
+    const sp = DATA.spirits.find(s => s.id === spId);
+    if (!own || !sp) return { ok: false, msg: "未所持の英霊です" };
+    if (own.lb >= CFG.gacha.maxLimitBreak) return { ok: false, msg: "すでに最大限界突破(+10)です" };
+
+    // 重複所持分がある場合は優先消費、なければ英霊魂(レア度×2)で突破
+    const spareCopies = Math.max(0, (own.count || 1) - 1 - (own.lb || 0));
+    if (spareCopies > 0) {
+      own.lb += 1;
+      return { ok: true, msg: `${sp.name}が限界突破！ +${own.lb}凸へ到達（重複魂使用）` };
+    }
+    const soulCost = sp.star * 2;
+    if (st.currencies.souls < soulCost) {
+      return { ok: false, msg: `英霊魂が不足しています（必要：${soulCost}個）` };
+    }
+    st.currencies.souls -= soulCost;
+    own.lb += 1;
+    return { ok: true, msg: `${sp.name}が限界突破！ +${own.lb}凸へ到達（英霊魂-${soulCost}）` };
+  }
+
+  function runGachaBatch(count) {
+    const st = STATE.get();
+    const actual = Math.min(count, st.currencies.souls);
+    if (actual <= 0) return { results: [], tier: "none", bannerTitle: "", bannerSub: "" };
+
+    st.currencies.souls -= actual;
+    const results = [];
+    for (let i = 0; i < actual; i++) {
+      results.push(rollGachaOnce());
+    }
+
+    const star3Count = results.filter(r => r.spirit.star === 3).length;
+    const star2Count = results.filter(r => r.spirit.star === 2).length;
+    let tier = "normal";
+    let bannerTitle = "召喚完了 — 深淵の魂が応えた";
+    let bannerSub = "英霊の記憶がパーティーの力となる";
+
+    if (star3Count >= 2 || (actual === 10 && star3Count >= 1)) {
+      tier = "mythic";
+      bannerTitle = "✦ 大当たり・深淵の煌めき演出 ✦";
+      bannerSub = `★3英霊が ${star3Count}体 顕現！古の秘宝へ導く圧倒的奇跡`;
+    } else if (star3Count === 1 || star2Count >= 2) {
+      tier = "grand";
+      bannerTitle = "◆ 当たり・黄金の魂共鳴演出 ◆";
+      bannerSub = star3Count === 1 ? "★3英霊が降臨！" : `★2英霊が ${star2Count}体 参陣！`;
+    }
+
+    return { results, tier, bannerTitle, bannerSub };
+  }
+
+  function enhanceEquip(uid) {
+    const st = STATE.get();
+    const item = st.equips.find(e => e.uid === uid);
+    if (!item) return { ok: false, msg: "装備が見つかりません" };
+    if (item.enhance >= CFG.forge.maxEnhance) return { ok: false, msg: "すでに最大強化(+10)です" };
+
+    const nextLv = item.enhance + 1;
+    const rule = CFG.forge.levels[nextLv];
+    if (st.currencies.stones < rule.stones || st.currencies.gold < rule.gold) {
+      return { ok: false, msg: "錬成石またはゴールドが不足しています" };
+    }
+
+    st.currencies.stones -= rule.stones;
+    st.currencies.gold -= rule.gold;
+
+    const r = Math.random() * 100;
+    if (r < rule.success) {
+      item.enhance = nextLv;
+      const auraNote = rule.aura >= 6 ? `【Lv.${rule.aura}オーラ覚醒！】` : "";
+      return {
+        ok: true,
+        status: "success",
+        enhance: item.enhance,
+        aura: rule.aura,
+        msg: `強化成功！+${item.enhance} へ到達 ${auraNote}`
+      };
+    } else if (r < rule.success + rule.demote && item.enhance > 0) {
+      item.enhance = Math.max(0, item.enhance - 1);
+      return {
+        ok: true,
+        status: "demote",
+        enhance: item.enhance,
+        aura: 0,
+        msg: `強化失敗… 深淵の反動で +${item.enhance} へ降格`
+      };
+    } else {
+      return {
+        ok: true,
+        status: "fail",
+        enhance: item.enhance,
+        aura: 0,
+        msg: `強化失敗… 強化段階は維持（+${item.enhance}）`
+      };
+    }
+  }
+
+  function decomposeEquip(uid) {
+    const st = STATE.get();
+    const idx = st.equips.findIndex(e => e.uid === uid);
+    if (idx === -1) return null;
+    const item = st.equips[idx];
+    STATE.unequipFromAll(uid);
+    const rObj = DATA.rarities.find(r => r.key === item.rarity) || DATA.rarities[0];
+    const gainedStones = Math.max(1, Math.round((2 + item.enhance * 2) * rObj.mult));
+    const gainedGold = Math.max(20, Math.round((40 + item.enhance * 50) * rObj.mult));
+    st.equips.splice(idx, 1);
+    st.currencies.stones += gainedStones;
+    st.currencies.gold += gainedGold;
+    return { gainedStones, gainedGold, name: item.name };
+  }
+
+  window.ABYSS_FORGE_GACHA = {
+    rollGachaOnce,
+    limitBreakSpirit,
+    runGachaBatch,
+    enhanceEquip,
+    decomposeEquip
+  };
+})();
