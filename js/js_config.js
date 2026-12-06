@@ -1,69 +1,35 @@
-/* =========================================================
-   abyss -深淵のダンジョン- 設定・バランス定数管理
-========================================================= */
-window.ABYSS_CONFIG = {
-  appName: "abyss -深淵のダンジョン-",
-  storageKey: "abyss_dungeon_save_v2",
-  maxChapter: 10,
-  endlessStartFloor: 100,
-
-  gacha: {
-    costSingle: 1,
-    costTen: 10,
-    rates: {
-      3: 6,
-      2: 30,
-      1: 64
+const ABYSS_CONFIG = {
+  storageKey: "abyss_save_v4_aikotoba",
+  aikotobaPrefix: "ABYSS4-",
+  partyMaxSlots: 4,
+  maxLimitBreak: 5,
+  gachaCosts: {
+    soul: 10,
+    stone: 100,
+    duplicateStoneRefund: 30
+  },
+  defaultImageSlots: {
+    bg_title: "images/bg_title.png",
+    bg_camp: "images/bg_camp.png",
+    banner_gacha: "images/bg_camp.png",
+    banner_shop: "images/bg_title.png"
+  },
+  tutorialSteps: [
+    {
+      title: "深淵の拠点へようこそ",
+      body: "ABYSSでは英霊を招喚・育成し、深淵ダンジョンの探索を進めます。まずは画面構成と基本操作を確認しましょう。"
     },
-    maxLimitBreak: 10
-  },
-
-  forge: {
-    maxEnhance: 10,
-    levels: {
-      1:  { stones: 2,  gold: 100,   success: 100, demote: 0,  aura: 0 },
-      2:  { stones: 3,  gold: 250,   success: 100, demote: 0,  aura: 0 },
-      3:  { stones: 5,  gold: 500,   success: 100, demote: 0,  aura: 0 },
-      4:  { stones: 8,  gold: 1000,  success: 100, demote: 0,  aura: 0 },
-      5:  { stones: 12, gold: 2000,  success: 100, demote: 0,  aura: 0 },
-      6:  { stones: 18, gold: 4000,  success: 100, demote: 0,  aura: 6 },
-      7:  { stones: 25, gold: 8000,  success: 60,  demote: 25, aura: 7 },
-      8:  { stones: 35, gold: 16000, success: 40,  demote: 35, aura: 8 },
-      9:  { stones: 50, gold: 32000, success: 25,  demote: 45, aura: 9 },
-      10: { stones: 75, gold: 64000, success: 15,  demote: 55, aura: 10 }
+    {
+      title: "パーティー編成と英霊一覧",
+      body: "パーティー画面では4枠を自由に選択・配置できます。下部メニュー左上の「英霊」からは獲得した英霊の詳細確認・凸強化・スキル/魔法の閲覧が可能です。"
+    },
+    {
+      title: "装備・鍛冶と召喚",
+      body: "「装備・鍛冶」では編成中キャラの装備着脱や、装備中・装備外アイテムの強化ができます。「英霊の義」では魂や石を使って新英霊を招喚できます。"
+    },
+    {
+      title: "ダンジョン探索と設定管理",
+      body: "ダンジョンではオート移動や速度切替、各場所の「ホーム画面に戻る」ボタンが使えます。右上の丸型設定ボタンからはあいことば引継ぎや初期化も行えます。"
     }
-  },
-
-  rewards: {
-    chapterClearSouls: 100,
-    treasureRoomSoulChance: 85,
-    treasureRoomSoulAmount: 10,
-    mobSoulChance: 3,
-    bossSoulChance: 35,
-    monsterHouseMult: 1.65,
-    roomChances: {
-      monsterHouse: 14,
-      treasure: 14,
-      fountain: 14
-    }
-  },
-
-  dungeonView: {
-    defaultZoom: 1.0,
-    minZoom: 0.65,
-    maxZoom: 1.65,
-    zoomStep: 0.12,
-    speeds: [1, 2, 4, 8]
-  },
-
-  adminDefaults: {
-    startChapter: 1,
-    startFloor: 1,
-    playerLevel: 1,
-    gold: 5000,
-    stones: 100,
-    souls: 100,
-    topPotionCount: 10,
-    grantEnhanceLevel: 6
-  }
+  ]
 };
