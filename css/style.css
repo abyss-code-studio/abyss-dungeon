@@ -895,24 +895,25 @@ html, body {
 .hero-stand-featured {
   position: relative;
   z-index: 2;
-  width: 146px;
-  height: 192px;
+  width: 214px;
+  height: 286px;
   cursor: pointer;
-  border: 1.5px solid rgba(228, 190, 106, 0.65);
-  background: rgba(15, 19, 34, 0.72);
+  border: 1.5px solid rgba(228, 190, 106, 0.78);
+  background: rgba(15, 19, 34, 0.74);
   box-shadow:
-    0 0 24px rgba(139, 92, 246, 0.45),
-    0 12px 24px rgba(0, 0, 0, 0.75),
-    inset 0 0 14px rgba(228, 190, 106, 0.16);
+    0 0 32px rgba(139, 92, 246, 0.55),
+    0 0 18px rgba(228, 190, 106, 0.28),
+    0 16px 30px rgba(0, 0, 0, 0.82),
+    inset 0 0 18px rgba(228, 190, 106, 0.2);
 }
 
 .hero-pedestal {
-  width: 124px;
-  height: 12px;
-  margin-top: -4px;
+  width: 186px;
+  height: 16px;
+  margin-top: -6px;
   border-radius: 50%;
-  background: radial-gradient(ellipse at center, rgba(228, 190, 106, 0.55) 0%, rgba(124, 58, 237, 0.25) 60%, transparent 100%);
-  filter: blur(2px);
+  background: radial-gradient(ellipse at center, rgba(228, 190, 106, 0.68) 0%, rgba(124, 58, 237, 0.34) 58%, transparent 100%);
+  filter: blur(3px);
 }
 
 .dive-cta-box {
