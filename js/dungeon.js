@@ -18,7 +18,47 @@
   let rafId = null;
   let lastTime = 0;
   let accTime = 0;
-  let chestAutoTimer = null;
+    let chestAutoTimer = null;
+  let descendingFloor = false;
+  let respawnConfirmOpen = false;
+
+  function openRespawnConfirmPanel() {
+    if (!active) return;
+    respawnConfirmOpen = true;
+    let panel = document.getElementById("respawn-confirm-overlay");
+    if (!panel) {
+      panel = document.createElement("div");
+      panel.id = "respawn-confirm-overlay";
+      panel.style.cssText =
+        "position:fixed;inset:0;z-index:45;background:rgba(4,6,12,0.78);display:flex;align-items:center;justify-content:center;padding:20px;";
+      panel.innerHTML = `
+        <div style="width:100%;max-width:340px;background:linear-gradient(160deg,#241528 0%,#101322 100%);border:2px solid #f4cf72;border-radius:16px;padding:18px 16px;text-align:center;box-shadow:0 0 28px rgba(244,207,114,0.4);">
+          <div style="display:inline-block;font-size:10px;letter-spacing:0.18em;color:#f4cf72;border:1px solid rgba(244,207,114,0.5);padding:2px 10px;border-radius:999px;margin-bottom:8px;">RESPAWN CONFIRM</div>
+          <h4 style="font-size:16px;color:#fff;margin-bottom:6px;">リスポーン（安置エリア）に戻りますか？</h4>
+          <p style="font-size:11.5px;color:#e2e8f0;line-height:1.55;margin-bottom:14px;">現在の状態を保存して探索を切り上げ、安置エリアへ帰還します。</p>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <button type="button" id="btn-respawn-cancel" class="btn-ghost-abyss">探索を続ける</button>
+            <button type="button" id="btn-respawn-confirm" class="btn-primary-abyss">リスポーンへ戻る</button>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(panel);
+      document.getElementById("btn-respawn-cancel")?.addEventListener("click", () => {
+        closeRespawnConfirmPanel();
+      });
+      document.getElementById("btn-respawn-confirm")?.addEventListener("click", () => {
+        closeRespawnConfirmPanel();
+        escapeDungeon();
+      });
+    }
+    panel.classList.remove("hidden");
+  }
+
+  function closeRespawnConfirmPanel() {
+    respawnConfirmOpen = false;
+    document.getElementById("respawn-confirm-overlay")?.classList.add("hidden");
+  }
+
 
   let floorData = {
     chapter: 1,
@@ -38,7 +78,7 @@
     projectiles: [],
     particles: [],
     floatingTexts: [],
-    logs: []
+    logs: [],
   };
 
   let playerEnt = {
@@ -57,7 +97,7 @@
     skillCooldowns: [0, 0],
     stuckTimer: 0,
     lastCheckX: 0,
-    lastCheckY: 0
+    lastCheckY: 0,
   };
 
   let followerEnts = [];
@@ -69,12 +109,12 @@
     originY: 0,
     dx: 0,
     dy: 0,
-    active: false
+    active: false,
   };
   let pinchState = {
     active: false,
     startDist: 0,
-    startZoom: 1.0
+    startZoom: 1.0,
   };
 
   let camera = { x: 0, y: 0 };
@@ -85,13 +125,15 @@
   function playDungeonBgm() {
     const SOUND = window.ABYSS_SOUND;
     if (!SOUND || typeof SOUND.playBgm !== "function") return;
-    const isBossActive = floorData.roomType === "boss" && Boolean(floorData.boss && floorData.boss.hp > 0);
+    const isBossActive =
+      floorData.roomType === "boss" &&
+      Boolean(floorData.boss && floorData.boss.hp > 0);
     const contextInfo = {
       chapter: floorData.chapter,
       floor: floorData.floor,
       biomeId: floorData.biome ? floorData.biome.id : "grass",
       roomType: floorData.roomType,
-      isBossFloor: isBossActive
+      isBossFloor: isBossActive,
     };
     if (isBossActive) {
       SOUND.playBgm("boss", contextInfo);
@@ -105,7 +147,9 @@
     if (floorData.logs.length > 4) floorData.logs.pop();
     const box = document.getElementById("dng-log-box");
     if (box) {
-      box.innerHTML = floorData.logs.map(l => `<div>${escapeHtml(l)}</div>`).join("");
+      box.innerHTML = floorData.logs
+        .map((l) => `<div>${escapeHtml(l)}</div>`)
+        .join("");
     }
   }
 
@@ -135,7 +179,8 @@
   function showTransitionOverlay(subText, titleText, descText, themeClass) {
     const overlay = document.getElementById("dungeon-transition-overlay");
     if (!overlay) return;
-    overlay.className = "dungeon-transition-overlay" + (themeClass ? " " + themeClass : "");
+    overlay.className =
+      "dungeon-transition-overlay" + (themeClass ? " " + themeClass : "");
     document.getElementById("transition-sub").textContent = subText;
     document.getElementById("transition-title").textContent = titleText;
     document.getElementById("transition-desc").textContent = descText;
@@ -173,7 +218,7 @@
     document.getElementById("chest-popup-title").textContent = title;
     document.getElementById("chest-popup-desc").textContent = desc;
     document.getElementById("chest-popup-items").innerHTML = (itemsList || [])
-      .map(it => `<div class="chest-reward-chip">${escapeHtml(it)}</div>`)
+      .map((it) => `<div class="chest-reward-chip">${escapeHtml(it)}</div>`)
       .join("");
     overlay.classList.remove("hidden");
 
@@ -199,25 +244,42 @@
   function generateFloor(chapter, floor, skipCutin) {
     const st = STATE.get();
     const biome = pickBiomeForFloor(chapter, floor, st.progress.cleared);
-    const isBossFloor = (floor % 10 === 0);
+    const isBossFloor = floor % 10 === 0;
 
     const tiles = Array.from({ length: MAP_H }, () => Array(MAP_W).fill(0));
-    const explored = Array.from({ length: MAP_H }, () => Array(MAP_W).fill(false));
+    const explored = Array.from({ length: MAP_H }, () =>
+      Array(MAP_W).fill(false),
+    );
     const rooms = [];
 
     const targetRooms = isBossFloor ? 2 : 6;
-    for (let attempt = 0; attempt < 60 && rooms.length < targetRooms; attempt++) {
-      const w = isBossFloor ? 10 : (5 + Math.floor(Math.random() * 4));
-      const h = isBossFloor ? 8 : (4 + Math.floor(Math.random() * 4));
+    for (
+      let attempt = 0;
+      attempt < 60 && rooms.length < targetRooms;
+      attempt++
+    ) {
+      const w = isBossFloor ? 10 : 5 + Math.floor(Math.random() * 4);
+      const h = isBossFloor ? 8 : 4 + Math.floor(Math.random() * 4);
       const x = 2 + Math.floor(Math.random() * (MAP_W - w - 4));
       const y = 2 + Math.floor(Math.random() * (MAP_H - h - 4));
 
-      const overlaps = rooms.some(r =>
-        x < r.x + r.w + 2 && x + w + 2 > r.x && y < r.y + r.h + 2 && y + h + 2 > r.y
+      const overlaps = rooms.some(
+        (r) =>
+          x < r.x + r.w + 2 &&
+          x + w + 2 > r.x &&
+          y < r.y + r.h + 2 &&
+          y + h + 2 > r.y,
       );
       if (overlaps) continue;
 
-      rooms.push({ x, y, w, h, cx: Math.floor(x + w / 2), cy: Math.floor(y + h / 2) });
+      rooms.push({
+        x,
+        y,
+        w,
+        h,
+        cx: Math.floor(x + w / 2),
+        cy: Math.floor(y + h / 2),
+      });
       for (let yy = y; yy < y + h; yy++) {
         for (let xx = x; xx < x + w; xx++) {
           tiles[yy][xx] = 1;
@@ -227,7 +289,8 @@
 
     if (rooms.length === 0) {
       rooms.push({ x: 4, y: 4, w: 12, h: 10, cx: 10, cy: 9 });
-      for (let yy = 4; yy < 14; yy++) for (let xx = 4; xx < 16; xx++) tiles[yy][xx] = 1;
+      for (let yy = 4; yy < 14; yy++)
+        for (let xx = 4; xx < 16; xx++) tiles[yy][xx] = 1;
     }
 
     for (let i = 1; i < rooms.length; i++) {
@@ -250,7 +313,9 @@
 
     let roomType = "normal";
     let themeClass = "";
-    let cutinTitle = st.progress.cleared ? `ENDLESS B${floor}F` : `第${chapter}章 B${floor}F`;
+    let cutinTitle = st.progress.cleared
+      ? `ENDLESS B${floor}F`
+      : `第${chapter}章 B${floor}F`;
     let cutinDesc = `${biome.name}の深淵へ足を踏み入れた`;
 
     if (isBossFloor) {
@@ -312,24 +377,40 @@
         treasureChests.push({
           x: (tr.cx + (i % 2 === 0 ? -1 : 1) + 0.5) * TILE,
           y: (tr.cy + (i < 2 ? -1 : 1) + 0.5) * TILE,
-          opened: false
+          opened: false,
         });
       }
     }
 
-    const biomeMobs = DATA.mobs.filter(m => m.biome === biome.id);
+    const biomeMobs = DATA.mobs.filter((m) => m.biome === biome.id);
     const poolMobs = biomeMobs.length ? biomeMobs : DATA.mobs;
-    const endlessBoost = st.progress.cleared ? (1 + Math.max(0, floor - CFG.endlessStartFloor) * 0.06) : 1.0;
-    const scaleMult = (1 + (chapter - 1) * 0.35 + (floor - 1) * 0.08) * endlessBoost * (roomType === "monsterHouse" ? CFG.rewards.monsterHouseMult : 1.0);
+    const endlessBoost = st.progress.cleared
+      ? 1 + Math.max(0, floor - CFG.endlessStartFloor) * 0.06
+      : 1.0;
+    const scaleMult =
+      (1 + (chapter - 1) * 0.35 + (floor - 1) * 0.08) *
+      endlessBoost *
+      (roomType === "monsterHouse" ? CFG.rewards.monsterHouseMult : 1.0);
 
     const enemies = [];
-    const mobCount = roomType === "monsterHouse" ? 12 : (isBossFloor ? 2 : 6);
+    const mobCount = roomType === "monsterHouse" ? 12 : isBossFloor ? 2 : 6;
     for (let i = 0; i < mobCount; i++) {
-      const rm = rooms[Math.min(rooms.length - 1, 1 + (i % Math.max(1, rooms.length - 1)))];
+      const rm =
+        rooms[
+          Math.min(rooms.length - 1, 1 + (i % Math.max(1, rooms.length - 1)))
+        ];
       const tpl = poolMobs[i % poolMobs.length];
       const maxHp = Math.round(tpl.hp * scaleMult);
       enemies.push({
-        uid: "en_" + chapter + "_" + floor + "_" + i + "_" + Math.random().toString(36).slice(2, 6),
+        uid:
+          "en_" +
+          chapter +
+          "_" +
+          floor +
+          "_" +
+          i +
+          "_" +
+          Math.random().toString(36).slice(2, 6),
         tplId: tpl.id,
         name: tpl.name,
         isBoss: false,
@@ -342,14 +423,16 @@
         atk: Math.round(tpl.atk * scaleMult),
         def: Math.round(tpl.def * scaleMult),
         spd: tpl.spd,
-        atkCooldown: 0.7 + Math.random() * 0.6
+        atkCooldown: 0.7 + Math.random() * 0.6,
       });
       st.bestiarySeen[tpl.id] = true;
     }
 
     let boss = null;
     if (isBossFloor) {
-      const bTpl = DATA.bosses.find(b => b.chapter === chapter) || DATA.bosses[DATA.bosses.length - 1];
+      const bTpl =
+        DATA.bosses.find((b) => b.chapter === chapter) ||
+        DATA.bosses[DATA.bosses.length - 1];
       const bMult = (1 + Math.floor((floor - 1) / 10) * 0.4) * endlessBoost;
       const bHp = Math.round(bTpl.hp * bMult);
       boss = {
@@ -366,7 +449,7 @@
         atk: Math.round(bTpl.atk * bMult),
         def: Math.round(bTpl.def * bMult),
         spd: 0.95,
-        atkCooldown: 1.0
+        atkCooldown: 1.0,
       };
       enemies.push(boss);
       st.bestiarySeen[bTpl.id] = true;
@@ -390,7 +473,7 @@
       projectiles: [],
       particles: [],
       floatingTexts: [],
-      logs: []
+      logs: [],
     };
 
     syncPartyEntities();
@@ -400,10 +483,14 @@
 
     if (!skipCutin) {
       showTransitionOverlay(
-        roomType === "boss" ? "BOSS FLOOR" : (st.progress.cleared ? "ENDLESS ABYSS" : "ABYSS FLOOR"),
+        roomType === "boss"
+          ? "BOSS FLOOR"
+          : st.progress.cleared
+            ? "ENDLESS ABYSS"
+            : "ABYSS FLOOR",
         cutinTitle,
         cutinDesc,
-        themeClass
+        themeClass,
       );
     }
     pushLog(`${cutinTitle}（${biome.name}）へ進入`);
@@ -421,6 +508,7 @@
     playerEnt.mp = Math.min(st.player.mp || comp.maxMp, comp.maxMp);
 
     const activeIds = (st.partySpiritIds || []).filter(Boolean).slice(0, 3);
+
     followerEnts = activeIds.map((spId, idx) => {
       const sv = STATE.getSpiritComputedStats(spId);
       return {
@@ -434,12 +522,14 @@
         radius: 10,
         hp: sv.maxHp,
         maxHp: sv.maxHp,
+        mp: sv.maxMp,
+        maxMp: sv.maxMp,
         atk: sv.atk,
         spd: sv.spd,
         atkCooldown: 0.5,
         stuckTime: 0,
         lastX: playerEnt.x,
-        lastY: playerEnt.y
+        lastY: playerEnt.y,
       };
     });
   }
@@ -449,7 +539,7 @@
       [px - radius, py - radius],
       [px + radius, py - radius],
       [px - radius, py + radius],
-      [px + radius, py + radius]
+      [px + radius, py + radius],
     ];
     for (const [x, y] of pts) {
       const tx = Math.floor(x / TILE);
@@ -465,16 +555,25 @@
     const sy = Math.floor(fromY / TILE);
     const gx = Math.floor(goalX / TILE);
     const gy = Math.floor(goalY / TILE);
-    if (sx < 0 || sx >= MAP_W || sy < 0 || sy >= MAP_H) return { x: goalX, y: goalY };
-    if (gx < 0 || gx >= MAP_W || gy < 0 || gy >= MAP_H) return { x: goalX, y: goalY };
+    if (sx < 0 || sx >= MAP_W || sy < 0 || sy >= MAP_H)
+      return { x: goalX, y: goalY };
+    if (gx < 0 || gx >= MAP_W || gy < 0 || gy >= MAP_H)
+      return { x: goalX, y: goalY };
     if (sx === gx && sy === gy) return { x: goalX, y: goalY };
 
-    const visited = Array.from({ length: MAP_H }, () => Array(MAP_W).fill(false));
+    const visited = Array.from({ length: MAP_H }, () =>
+      Array(MAP_W).fill(false),
+    );
     const parent = Array.from({ length: MAP_H }, () => Array(MAP_W).fill(null));
     const q = [[sx, sy]];
     visited[sy][sx] = true;
 
-    const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+    const dirs = [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+    ];
     let found = false;
     while (q.length > 0) {
       const [cx, cy] = q.shift();
@@ -496,12 +595,15 @@
     if (!found) return { x: goalX, y: goalY };
 
     let cur = [gx, gy];
-    while (parent[cur[1]][cur[0]] && !(parent[cur[1]][cur[0]][0] === sx && parent[cur[1]][cur[0]][1] === sy)) {
+    while (
+      parent[cur[1]][cur[0]] &&
+      !(parent[cur[1]][cur[0]][0] === sx && parent[cur[1]][cur[0]][1] === sy)
+    ) {
       cur = parent[cur[1]][cur[0]];
     }
     return {
       x: (cur[0] + 0.5) * TILE,
-      y: (cur[1] + 0.5) * TILE
+      y: (cur[1] + 0.5) * TILE,
     };
   }
 
@@ -554,7 +656,11 @@
 
   function addFloatingText(x, y, text, color) {
     floorData.floatingTexts.push({
-      x, y, text, color: color || "#fff", life: 0.75
+      x,
+      y,
+      text,
+      color: color || "#fff",
+      life: 0.75,
     });
   }
 
@@ -563,11 +669,12 @@
       const ang = (Math.PI * 2 * i) / (count || 8) + Math.random() * 0.4;
       const spd = 40 + Math.random() * 80;
       floorData.particles.push({
-        x, y,
+        x,
+        y,
         vx: Math.cos(ang) * spd,
         vy: Math.sin(ang) * spd,
         color,
-        life: 0.35 + Math.random() * 0.2
+        life: 0.35 + Math.random() * 0.2,
       });
     }
   }
@@ -589,24 +696,43 @@
       playerEnt.skillCooldowns[skillIdx] = skillIdx === 0 ? 3.0 : 5.5;
       if (window.ABYSS_SOUND) window.ABYSS_SOUND.playSe("skill");
     } else {
-      playerEnt.atkCooldown = Math.max(0.22, 0.52 / Math.max(0.7, playerEnt.spd));
+      playerEnt.atkCooldown = Math.max(
+        0.22,
+        0.52 / Math.max(0.7, playerEnt.spd),
+      );
       if (window.ABYSS_SOUND) window.ABYSS_SOUND.playSe("attack");
     }
 
     const mult = isSkill ? (skillIdx === 0 ? 1.85 : 2.75) : 1.0;
     const range = isSkill ? 135 : 78;
-    const skillName = isSkill ? (job.skills[skillIdx] || "スキル") : "通常攻撃";
+    const skillName = isSkill ? job.skills[skillIdx] || "スキル" : "通常攻撃";
 
     let hitAny = false;
-    floorData.enemies.forEach(en => {
+    floorData.enemies.forEach((en) => {
       if (en.hp <= 0) return;
       const dist = Math.hypot(en.x - playerEnt.x, en.y - playerEnt.y);
       if (dist <= range + en.radius) {
         hitAny = true;
-        const rawDmg = Math.max(4, Math.round((playerEnt.atk * mult - en.def * 0.45) * (0.9 + Math.random() * 0.2)));
+        const rawDmg = Math.max(
+          4,
+          Math.round(
+            (playerEnt.atk * mult - en.def * 0.45) *
+              (0.9 + Math.random() * 0.2),
+          ),
+        );
         en.hp -= rawDmg;
-        spawnBurst(en.x, en.y, isSkill ? "#c084fc" : "#ffd166", isSkill ? 12 : 6);
-        addFloatingText(en.x, en.y - 12, `-${rawDmg}`, isSkill ? "#e0aaff" : "#ffe66d");
+        spawnBurst(
+          en.x,
+          en.y,
+          isSkill ? "#c084fc" : "#ffd166",
+          isSkill ? 12 : 6,
+        );
+        addFloatingText(
+          en.x,
+          en.y - 12,
+          `-${rawDmg}`,
+          isSkill ? "#e0aaff" : "#ffe66d",
+        );
       }
     });
 
@@ -619,7 +745,7 @@
         vy: Math.sin(ang) * 280,
         dmg: Math.max(5, Math.round(playerEnt.atk * mult * 0.85)),
         color: isSkill ? "#c084fc" : "#7dd3fc",
-        life: 0.45
+        life: 0.45,
       });
     } else if (isSkill) {
       pushLog(`${st.player.name}の「${skillName}」発動！`);
@@ -637,12 +763,18 @@
         continue;
       }
       const mhMult = en.isMH ? CFG.rewards.monsterHouseMult : 1.0;
-      const goldGain = Math.round((en.isBoss ? 300 : 28) * (1 + (floorData.chapter - 1) * 0.35) * mhMult);
-      const expGain = Math.round((en.isBoss ? 180 : 26) * (1 + (floorData.chapter - 1) * 0.28) * mhMult);
+      const goldGain = Math.round(
+        (en.isBoss ? 300 : 28) * (1 + (floorData.chapter - 1) * 0.35) * mhMult,
+      );
+      const expGain = Math.round(
+        (en.isBoss ? 180 : 26) * (1 + (floorData.chapter - 1) * 0.28) * mhMult,
+      );
       st.currencies.gold += goldGain;
       const lvUp = STATE.addExp(expGain);
 
-      const soulChance = en.isBoss ? CFG.rewards.bossSoulChance : CFG.rewards.mobSoulChance;
+      const soulChance = en.isBoss
+        ? CFG.rewards.bossSoulChance
+        : CFG.rewards.mobSoulChance;
       if (Math.random() * 100 < soulChance) {
         st.currencies.souls += 1;
         pushLog(`★ ${en.name}から英霊魂を1個獲得！`);
@@ -677,7 +809,8 @@
   }
 
   function generateRandomEquip(chapter, isBoss) {
-    const slot = DATA.equipSlots[Math.floor(Math.random() * DATA.equipSlots.length)];
+    const slot =
+      DATA.equipSlots[Math.floor(Math.random() * DATA.equipSlots.length)];
     const rRoll = Math.random() * 100 + (isBoss ? 28 : 0) + chapter * 3.5;
     let rarity = DATA.rarities[0];
     if (rRoll > 112) rarity = DATA.rarities[5];
@@ -694,11 +827,12 @@
       slot,
       rarity: rarity.key,
       enhance: 0,
-      atk: slot === "武器" ? 8 + chapter * 4 : (slot === "腕" ? 3 + chapter * 2 : 0),
+      atk:
+        slot === "武器" ? 8 + chapter * 4 : slot === "腕" ? 3 + chapter * 2 : 0,
       def: slot === "武器" ? 0 : 6 + chapter * 3,
       hp: 15 + chapter * 12,
       isStaff: false,
-      armorType: slot === "鎧" ? "light" : null
+      armorType: slot === "鎧" ? "light" : null,
     };
   }
 
@@ -733,7 +867,10 @@
       if (!st.keyItems.includes("古の秘宝")) {
         st.keyItems.push("古の秘宝");
       }
-      st.progress.floor = Math.max(st.progress.floor + 1, CFG.endlessStartFloor);
+      st.progress.floor = Math.max(
+        st.progress.floor + 1,
+        CFG.endlessStartFloor,
+      );
       STATE.saveGame();
       stop();
       if (typeof onEndingCallback === "function") {
@@ -747,8 +884,12 @@
     const ptx = Math.floor(playerEnt.x / TILE);
     const pty = Math.floor(playerEnt.y / TILE);
 
-    if (floorData.fountainPos && !floorData.fountainUsed &&
-        floorData.fountainPos.x === ptx && floorData.fountainPos.y === pty) {
+    if (
+      floorData.fountainPos &&
+      !floorData.fountainUsed &&
+      floorData.fountainPos.x === ptx &&
+      floorData.fountainPos.y === pty
+    ) {
       floorData.fountainUsed = true;
       playerEnt.hp = playerEnt.maxHp;
       playerEnt.mp = playerEnt.maxMp;
@@ -759,7 +900,7 @@
       pushLog("神秘の泉でHP・MPが完全回復した！");
     }
 
-    floorData.treasureChests.forEach(ch => {
+    floorData.treasureChests.forEach((ch) => {
       if (ch.opened) return;
       if (Math.hypot(playerEnt.x - ch.x, playerEnt.y - ch.y) < 26) {
         ch.opened = true;
@@ -780,19 +921,32 @@
         }
         spawnBurst(ch.x, ch.y, "#f4cf72", 14);
         pushLog(`宝箱開封：${rewardItems.join(" / ")}`);
-        openChestPopup("秘宝の宝箱を開封！", "深淵の財宝を獲得しました", rewardItems);
+        openChestPopup(
+          "秘宝の宝箱を開封！",
+          "深淵の財宝を獲得しました",
+          rewardItems,
+        );
       }
     });
-
-    if (floorData.stairPos.x === ptx && floorData.stairPos.y === pty) {
+    if (!descendingFloor && floorData.stairPos && floorData.stairPos.x === ptx && floorData.stairPos.y === pty) {
       if (floorData.boss && floorData.boss.hp > 0) return;
-      st.player.hp = playerEnt.hp;
-      st.player.mp = playerEnt.mp;
-      st.progress.floor += 1;
-      st.progress.chapter = floorData.chapter;
-      STATE.saveGame();
-      generateFloor(st.progress.chapter, st.progress.floor, false);
+      descendingFloor = true;
+      try {
+        const nextChapter = Math.max(1, Number(floorData.chapter) || st.progress.chapter || 1);
+        const nextFloor = Math.max(1, (Number(floorData.floor) || st.progress.floor || 1) + 1);
+        st.player.hp = Math.max(1, playerEnt.hp);
+        st.player.mp = Math.max(0, playerEnt.mp);
+        st.progress.chapter = nextChapter;
+        st.progress.floor = nextFloor;
+        STATE.saveGame();
+        generateFloor(nextChapter, nextFloor, false);
+      } finally {
+        descendingFloor = false;
+      }
     }
+
+    
+
   }
 
   function updateSimulation(dt) {
@@ -801,7 +955,8 @@
     playerEnt.skillCooldowns[0] = Math.max(0, playerEnt.skillCooldowns[0] - dt);
     playerEnt.skillCooldowns[1] = Math.max(0, playerEnt.skillCooldowns[1] - dt);
 
-    let moveX = 0, moveY = 0;
+    let moveX = 0,
+      moveY = 0;
     if (stickState.active) {
       moveX = stickState.dx;
       moveY = stickState.dy;
@@ -818,13 +973,15 @@
       const ny = moveY / Math.max(1, inputMag);
       playerEnt.facingAngle = Math.atan2(ny, nx);
       const speedPx = 145 * playerEnt.spd * dt;
-      if (isWalkable(playerEnt.x + nx * speedPx, playerEnt.y, playerEnt.radius)) playerEnt.x += nx * speedPx;
-      if (isWalkable(playerEnt.x, playerEnt.y + ny * speedPx, playerEnt.radius)) playerEnt.y += ny * speedPx;
+      if (isWalkable(playerEnt.x + nx * speedPx, playerEnt.y, playerEnt.radius))
+        playerEnt.x += nx * speedPx;
+      if (isWalkable(playerEnt.x, playerEnt.y + ny * speedPx, playerEnt.radius))
+        playerEnt.y += ny * speedPx;
       playerEnt.stuckTimer = 0;
     } else if (st.settings.autoBattle) {
       let target = null;
       let bestDist = Infinity;
-      floorData.enemies.forEach(en => {
+      floorData.enemies.forEach((en) => {
         if (en.hp <= 0) return;
         const d = Math.hypot(en.x - playerEnt.x, en.y - playerEnt.y);
         if (d < bestDist) {
@@ -847,7 +1004,10 @@
       if (!target || bestDist > 54) {
         playerEnt.stuckTimer += dt;
         if (playerEnt.stuckTimer >= 0.45) {
-          const movedSinceCheck = Math.hypot(playerEnt.x - playerEnt.lastCheckX, playerEnt.y - playerEnt.lastCheckY);
+          const movedSinceCheck = Math.hypot(
+            playerEnt.x - playerEnt.lastCheckX,
+            playerEnt.y - playerEnt.lastCheckY,
+          );
           if (movedSinceCheck < 6) {
             const cx = (Math.floor(playerEnt.x / TILE) + 0.5) * TILE;
             const cy = (Math.floor(playerEnt.y / TILE) + 0.5) * TILE;
@@ -866,8 +1026,10 @@
       }
 
       if (target && bestDist <= 115) {
-        if (playerEnt.skillCooldowns[1] <= 0 && playerEnt.mp >= 16) performAttack(true, 1);
-        else if (playerEnt.skillCooldowns[0] <= 0 && playerEnt.mp >= 8) performAttack(true, 0);
+        if (playerEnt.skillCooldowns[1] <= 0 && playerEnt.mp >= 16)
+          performAttack(true, 1);
+        else if (playerEnt.skillCooldowns[0] <= 0 && playerEnt.mp >= 8)
+          performAttack(true, 0);
         else if (playerEnt.atkCooldown <= 0) performAttack(false, 0);
       }
     }
@@ -912,7 +1074,9 @@
       }
 
       if (f.atkCooldown <= 0) {
-        const nearEn = floorData.enemies.find(e => e.hp > 0 && Math.hypot(e.x - f.x, e.y - f.y) < 98);
+        const nearEn = floorData.enemies.find(
+          (e) => e.hp > 0 && Math.hypot(e.x - f.x, e.y - f.y) < 98,
+        );
         if (nearEn) {
           f.atkCooldown = 0.85;
           const dmg = Math.max(2, Math.round(f.atk - nearEn.def * 0.4));
@@ -923,7 +1087,7 @@
       }
     });
 
-    floorData.enemies.forEach(en => {
+    floorData.enemies.forEach((en) => {
       if (en.hp <= 0) return;
       en.atkCooldown = Math.max(0, en.atkCooldown - dt);
       const dist = Math.hypot(playerEnt.x - en.x, playerEnt.y - en.y);
@@ -945,7 +1109,7 @@
       }
     });
 
-    floorData.projectiles = floorData.projectiles.filter(p => {
+    floorData.projectiles = floorData.projectiles.filter((p) => {
       p.x += p.vx * dt;
       p.y += p.vy * dt;
       p.life -= dt;
@@ -962,14 +1126,14 @@
       return p.life > 0;
     });
 
-    floorData.particles = floorData.particles.filter(pt => {
+    floorData.particles = floorData.particles.filter((pt) => {
       pt.x += pt.vx * dt;
       pt.y += pt.vy * dt;
       pt.life -= dt;
       return pt.life > 0;
     });
 
-    floorData.floatingTexts = floorData.floatingTexts.filter(ft => {
+    floorData.floatingTexts = floorData.floatingTexts.filter((ft) => {
       ft.y -= 26 * dt;
       ft.life -= dt;
       return ft.life > 0;
@@ -981,9 +1145,12 @@
     const revKeys = ["rev_pot_1", "rev_pot_2", "rev_pot_3"];
     for (const k of revKeys) {
       if ((st.consumables[k] || 0) > 0) {
-        const tpl = DATA.consumables.find(c => c.id === k);
+        const tpl = DATA.consumables.find((c) => c.id === k);
         st.consumables[k] -= 1;
-        playerEnt.hp = Math.max(1, Math.round(playerEnt.maxHp * (tpl ? tpl.power : 0.5)));
+        playerEnt.hp = Math.max(
+          1,
+          Math.round(playerEnt.maxHp * (tpl ? tpl.power : 0.5)),
+        );
         st.player.hp = playerEnt.hp;
         pushLog(`${tpl ? tpl.name : "復活薬"}が発動し踏みとどまった！`);
         return;
@@ -1021,18 +1188,28 @@
     const st = STATE.get();
     const cnt = st.consumables[potId] || 0;
     if (cnt <= 0) return false;
-    const tpl = DATA.consumables.find(c => c.id === potId);
+    const tpl = DATA.consumables.find((c) => c.id === potId);
     if (!tpl) return false;
     st.consumables[potId] -= 1;
     if (tpl.type === "hp") {
       playerEnt.hp = Math.min(playerEnt.maxHp, playerEnt.hp + tpl.power);
       st.player.hp = playerEnt.hp;
-      addFloatingText(playerEnt.x, playerEnt.y - 14, `HP+${tpl.power}`, "#4ade80");
+      addFloatingText(
+        playerEnt.x,
+        playerEnt.y - 14,
+        `HP+${tpl.power}`,
+        "#4ade80",
+      );
       pushLog(`${tpl.name}を使用（HP回復）`);
     } else if (tpl.type === "mp") {
       playerEnt.mp = Math.min(playerEnt.maxMp, playerEnt.mp + tpl.power);
       st.player.mp = playerEnt.mp;
-      addFloatingText(playerEnt.x, playerEnt.y - 14, `MP+${tpl.power}`, "#60a5fa");
+      addFloatingText(
+        playerEnt.x,
+        playerEnt.y - 14,
+        `MP+${tpl.power}`,
+        "#60a5fa",
+      );
       pushLog(`${tpl.name}を使用（MP回復）`);
     }
     updateHudDom();
@@ -1104,7 +1281,7 @@
       }
     }
 
-    floorData.treasureChests.forEach(ch => {
+    floorData.treasureChests.forEach((ch) => {
       if (ch.opened) return;
       ctx.fillStyle = "#f59e0b";
       ctx.fillRect(ch.x - 9, ch.y - 7, 18, 14);
@@ -1112,8 +1289,9 @@
       ctx.strokeRect(ch.x - 9, ch.y - 7, 18, 14);
     });
 
-    followerEnts.forEach(f => {
-      ctx.fillStyle = f.star === 3 ? "#f59e0b" : (f.star === 2 ? "#60a5fa" : "#a7f3d0");
+    followerEnts.forEach((f) => {
+      ctx.fillStyle =
+        f.star === 3 ? "#f59e0b" : f.star === 2 ? "#60a5fa" : "#a7f3d0";
       ctx.beginPath();
       ctx.arc(f.x, f.y, f.radius, 0, Math.PI * 2);
       ctx.fill();
@@ -1133,18 +1311,25 @@
 
     ctx.beginPath();
     ctx.moveTo(playerEnt.x, playerEnt.y);
-    ctx.lineTo(playerEnt.x + Math.cos(playerEnt.facingAngle) * 20, playerEnt.y + Math.sin(playerEnt.facingAngle) * 20);
+    ctx.lineTo(
+      playerEnt.x + Math.cos(playerEnt.facingAngle) * 20,
+      playerEnt.y + Math.sin(playerEnt.facingAngle) * 20,
+    );
     ctx.strokeStyle = "#fde047";
     ctx.stroke();
 
     ctx.fillStyle = "#fff";
     ctx.font = "bold 10px sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText(st.player.name, playerEnt.x, playerEnt.y - playerEnt.radius - 5);
+    ctx.fillText(
+      st.player.name,
+      playerEnt.x,
+      playerEnt.y - playerEnt.radius - 5,
+    );
 
-    floorData.enemies.forEach(en => {
+    floorData.enemies.forEach((en) => {
       if (en.hp <= 0) return;
-      ctx.fillStyle = en.isBoss ? "#ff3b5c" : (en.isMH ? "#fb7185" : "#ef4444");
+      ctx.fillStyle = en.isBoss ? "#ff3b5c" : en.isMH ? "#fb7185" : "#ef4444";
       ctx.beginPath();
       ctx.arc(en.x, en.y, en.radius, 0, Math.PI * 2);
       ctx.fill();
@@ -1156,19 +1341,19 @@
       ctx.fillRect(en.x - 16, en.y - en.radius - 10, 32 * ratio, 4);
     });
 
-    floorData.projectiles.forEach(p => {
+    floorData.projectiles.forEach((p) => {
       ctx.fillStyle = p.color;
       ctx.beginPath();
       ctx.arc(p.x, p.y, 5, 0, Math.PI * 2);
       ctx.fill();
     });
 
-    floorData.particles.forEach(pt => {
+    floorData.particles.forEach((pt) => {
       ctx.fillStyle = pt.color;
       ctx.fillRect(pt.x - 2, pt.y - 2, 4, 4);
     });
 
-    floorData.floatingTexts.forEach(ft => {
+    floorData.floatingTexts.forEach((ft) => {
       ctx.fillStyle = ft.color;
       ctx.font = "bold 12px sans-serif";
       ctx.textAlign = "center";
@@ -1206,24 +1391,45 @@
 
     if (!floorData.fountainUsed && floorData.fountainPos) {
       miniCtx.fillStyle = "#38bdf8";
-      miniCtx.fillRect(floorData.fountainPos.x * cellW, floorData.fountainPos.y * cellH, cellW, cellH);
+      miniCtx.fillRect(
+        floorData.fountainPos.x * cellW,
+        floorData.fountainPos.y * cellH,
+        cellW,
+        cellH,
+      );
     }
 
-    floorData.treasureChests.forEach(ch => {
+    floorData.treasureChests.forEach((ch) => {
       if (ch.opened) return;
       miniCtx.fillStyle = "#f59e0b";
-      miniCtx.fillRect((ch.x / TILE) * cellW - 1, (ch.y / TILE) * cellH - 1, 2.5, 2.5);
+      miniCtx.fillRect(
+        (ch.x / TILE) * cellW - 1,
+        (ch.y / TILE) * cellH - 1,
+        2.5,
+        2.5,
+      );
     });
 
     miniCtx.fillStyle = "#ff4d6d";
-    floorData.enemies.forEach(en => {
+    floorData.enemies.forEach((en) => {
       if (en.hp <= 0) return;
-      miniCtx.fillRect((en.x / TILE) * cellW - 1, (en.y / TILE) * cellH - 1, 2.5, 2.5);
+      miniCtx.fillRect(
+        (en.x / TILE) * cellW - 1,
+        (en.y / TILE) * cellH - 1,
+        2.5,
+        2.5,
+      );
     });
 
     miniCtx.fillStyle = "#38bdf8";
     miniCtx.beginPath();
-    miniCtx.arc((playerEnt.x / TILE) * cellW, (playerEnt.y / TILE) * cellH, 3, 0, Math.PI * 2);
+    miniCtx.arc(
+      (playerEnt.x / TILE) * cellW,
+      (playerEnt.y / TILE) * cellH,
+      3,
+      0,
+      Math.PI * 2,
+    );
     miniCtx.fill();
   }
 
@@ -1236,7 +1442,7 @@
       monsterHouse: "モンスターハウス",
       treasure: "お宝部屋",
       fountain: "神秘の泉",
-      boss: "ボス階層"
+      boss: "ボス階層",
     };
 
     const biomeEl = document.getElementById("dng-biome-tag");
@@ -1246,15 +1452,24 @@
     }
     const floorEl = document.getElementById("dng-floor-label");
     if (floorEl) {
-      floorEl.textContent = st.progress.cleared ? `ENDLESS B${floorData.floor}F` : `第${floorData.chapter}章 B${floorData.floor}F`;
+      floorEl.textContent = st.progress.cleared
+        ? `ENDLESS B${floorData.floor}F`
+        : `第${floorData.chapter}章 B${floorData.floor}F`;
     }
     const roomEl = document.getElementById("dng-room-type");
-    if (roomEl) roomEl.textContent = roomMap[floorData.roomType] || "通常エリア";
+    if (roomEl)
+      roomEl.textContent = roomMap[floorData.roomType] || "通常エリア";
 
     const ptHud = document.getElementById("dng-party-hud");
     if (ptHud) {
-      const hpPct = Math.max(0, Math.min(100, (playerEnt.hp / Math.max(1, playerEnt.maxHp)) * 100));
-      const mpPct = Math.max(0, Math.min(100, (playerEnt.mp / Math.max(1, playerEnt.maxMp)) * 100));
+      const hpPct = Math.max(
+        0,
+        Math.min(100, (playerEnt.hp / Math.max(1, playerEnt.maxHp)) * 100),
+      );
+      const mpPct = Math.max(
+        0,
+        Math.min(100, (playerEnt.mp / Math.max(1, playerEnt.maxMp)) * 100),
+      );
       let html = `
         <div class="pt-unit-block">
           <div class="pt-unit-header">
@@ -1268,8 +1483,18 @@
           </div>
         </div>`;
 
-      followerEnts.forEach(f => {
-        const fPct = Math.max(0, Math.min(100, (f.hp / Math.max(1, f.maxHp)) * 100));
+      followerEnts.forEach((f) => {
+        const fHpPct = Math.max(
+          0,
+          Math.min(100, (f.hp / Math.max(1, f.maxHp)) * 100),
+        );
+        const fMpPct = Math.max(
+          0,
+          Math.min(
+            100,
+            ((f.mp ?? f.maxMp ?? 1) / Math.max(1, f.maxMp || 1)) * 100,
+          ),
+        );
         html += `
           <div class="pt-unit-block">
             <div class="pt-unit-header">
@@ -1278,10 +1503,12 @@
               <small>${escapeHtml(f.jobName)} / 同行英霊</small>
             </div>
             <div class="pt-unit-bars">
-              <div class="gauge-track"><div class="gauge-fill hp" style="width:${fPct}%"></div></div>
+              <div class="gauge-track"><div class="gauge-fill hp" style="width:${fHpPct}%"></div></div>
+              <div class="gauge-track"><div class="gauge-fill mp" style="width:${fMpPct}%"></div></div>
             </div>
           </div>`;
       });
+
       ptHud.innerHTML = html;
     }
 
@@ -1289,8 +1516,12 @@
     if (bossHud) {
       if (floorData.boss && floorData.boss.hp > 0) {
         bossHud.classList.remove("hidden");
-        document.getElementById("dng-boss-name").textContent = floorData.boss.name;
-        const pct = Math.max(0, (floorData.boss.hp / floorData.boss.maxHp) * 100);
+        document.getElementById("dng-boss-name").textContent =
+          floorData.boss.name;
+        const pct = Math.max(
+          0,
+          (floorData.boss.hp / floorData.boss.maxHp) * 100,
+        );
         document.getElementById("dng-boss-hp-bar").style.width = pct + "%";
       } else {
         bossHud.classList.add("hidden");
@@ -1300,12 +1531,24 @@
     const s1Btn = document.getElementById("btn-skill-1");
     const s2Btn = document.getElementById("btn-skill-2");
     if (s1Btn) {
-      s1Btn.querySelector("span").textContent = (job.skills[0] || "技1").slice(0, 3);
-      document.getElementById("cd-skill-1").textContent = playerEnt.skillCooldowns[0] > 0 ? playerEnt.skillCooldowns[0].toFixed(1) : "";
+      s1Btn.querySelector("span").textContent = (job.skills[0] || "技1").slice(
+        0,
+        3,
+      );
+      document.getElementById("cd-skill-1").textContent =
+        playerEnt.skillCooldowns[0] > 0
+          ? playerEnt.skillCooldowns[0].toFixed(1)
+          : "";
     }
     if (s2Btn) {
-      s2Btn.querySelector("span").textContent = (job.skills[1] || "技2").slice(0, 3);
-      document.getElementById("cd-skill-2").textContent = playerEnt.skillCooldowns[1] > 0 ? playerEnt.skillCooldowns[1].toFixed(1) : "";
+      s2Btn.querySelector("span").textContent = (job.skills[1] || "技2").slice(
+        0,
+        3,
+      );
+      document.getElementById("cd-skill-2").textContent =
+        playerEnt.skillCooldowns[1] > 0
+          ? playerEnt.skillCooldowns[1].toFixed(1)
+          : "";
     }
 
     const autoBtn = document.getElementById("btn-toggle-auto");
@@ -1315,7 +1558,10 @@
     }
     const spdBtn = document.getElementById("btn-cycle-speed");
     if (spdBtn) {
-      const spdVal = CFG.dungeonView.speeds[st.settings.speedIndex % CFG.dungeonView.speeds.length] || 1;
+      const spdVal =
+        CFG.dungeonView.speeds[
+          st.settings.speedIndex % CFG.dungeonView.speeds.length
+        ] || 1;
       spdBtn.textContent = `${spdVal}x`;
     }
     const zoomBtn = document.getElementById("btn-zoom-reset");
@@ -1331,7 +1577,10 @@
     lastTime = now;
 
     const st = STATE.get();
-    const speedMult = CFG.dungeonView.speeds[st.settings.speedIndex % CFG.dungeonView.speeds.length] || 1;
+    const speedMult =
+      CFG.dungeonView.speeds[
+        st.settings.speedIndex % CFG.dungeonView.speeds.length
+      ] || 1;
     accTime += rawDt * speedMult;
 
     const fixedStep = 1 / 60;
@@ -1350,41 +1599,81 @@
     miniCanvas = document.getElementById("minimap-canvas");
     miniCtx = miniCanvas ? miniCanvas.getContext("2d") : null;
 
-    window.addEventListener("keydown", e => { keys[e.code] = true; });
+    window.addEventListener("keydown", e => {
+      if (e.code === "Escape" && active) {
+        e.preventDefault();
+        if (respawnConfirmOpen) closeRespawnConfirmPanel();
+        else openRespawnConfirmPanel();
+        return;
+      }
+      keys[e.code] = true;
+    });
     window.addEventListener("keyup", e => { keys[e.code] = false; });
 
+
+    });
+
     if (canvas) {
-      canvas.addEventListener("wheel", e => {
-        if (!active) return;
-        e.preventDefault();
-        const st = STATE.get();
-        const dir = e.deltaY < 0 ? 1 : -1;
-        const nextZoom = Math.min(CFG.dungeonView.maxZoom, Math.max(CFG.dungeonView.minZoom, Number(((st.settings.zoom || 1) + dir * CFG.dungeonView.zoomStep).toFixed(2))));
-        st.settings.zoom = nextZoom;
-        updateHudDom();
-      }, { passive: false });
-
-      canvas.addEventListener("touchstart", e => {
-        if (!active || e.touches.length !== 2) return;
-        const dx = e.touches[0].clientX - e.touches[1].clientX;
-        const dy = e.touches[0].clientY - e.touches[1].clientY;
-        pinchState.active = true;
-        pinchState.startDist = Math.hypot(dx, dy);
-        pinchState.startZoom = STATE.get().settings.zoom || 1.0;
-      }, { passive: true });
-
-      canvas.addEventListener("touchmove", e => {
-        if (!active || !pinchState.active || e.touches.length !== 2) return;
-        const dx = e.touches[0].clientX - e.touches[1].clientX;
-        const dy = e.touches[0].clientY - e.touches[1].clientY;
-        const dist = Math.hypot(dx, dy);
-        if (pinchState.startDist > 0) {
-          const ratio = dist / pinchState.startDist;
-          const nextZoom = Math.min(CFG.dungeonView.maxZoom, Math.max(CFG.dungeonView.minZoom, Number((pinchState.startZoom * ratio).toFixed(2))));
-          STATE.get().settings.zoom = nextZoom;
+      canvas.addEventListener(
+        "wheel",
+        (e) => {
+          if (!active) return;
+          e.preventDefault();
+          const st = STATE.get();
+          const dir = e.deltaY < 0 ? 1 : -1;
+          const nextZoom = Math.min(
+            CFG.dungeonView.maxZoom,
+            Math.max(
+              CFG.dungeonView.minZoom,
+              Number(
+                (
+                  (st.settings.zoom || 1) +
+                  dir * CFG.dungeonView.zoomStep
+                ).toFixed(2),
+              ),
+            ),
+          );
+          st.settings.zoom = nextZoom;
           updateHudDom();
-        }
-      }, { passive: true });
+        },
+        { passive: false },
+      );
+
+      canvas.addEventListener(
+        "touchstart",
+        (e) => {
+          if (!active || e.touches.length !== 2) return;
+          const dx = e.touches[0].clientX - e.touches[1].clientX;
+          const dy = e.touches[0].clientY - e.touches[1].clientY;
+          pinchState.active = true;
+          pinchState.startDist = Math.hypot(dx, dy);
+          pinchState.startZoom = STATE.get().settings.zoom || 1.0;
+        },
+        { passive: true },
+      );
+
+      canvas.addEventListener(
+        "touchmove",
+        (e) => {
+          if (!active || !pinchState.active || e.touches.length !== 2) return;
+          const dx = e.touches[0].clientX - e.touches[1].clientX;
+          const dy = e.touches[0].clientY - e.touches[1].clientY;
+          const dist = Math.hypot(dx, dy);
+          if (pinchState.startDist > 0) {
+            const ratio = dist / pinchState.startDist;
+            const nextZoom = Math.min(
+              CFG.dungeonView.maxZoom,
+              Math.max(
+                CFG.dungeonView.minZoom,
+                Number((pinchState.startZoom * ratio).toFixed(2)),
+              ),
+            );
+            STATE.get().settings.zoom = nextZoom;
+            updateHudDom();
+          }
+        },
+        { passive: true },
+      );
 
       canvas.addEventListener("touchend", () => {
         pinchState.active = false;
@@ -1396,13 +1685,20 @@
     const stickKnob = document.getElementById("virtual-stick-knob");
 
     if (stickZone && stickBase && stickKnob) {
-      stickZone.addEventListener("pointerdown", e => {
+      stickZone.addEventListener("pointerdown", (e) => {
         if (!active) return;
         stickZone.setPointerCapture(e.pointerId);
         const rect = stickZone.getBoundingClientRect();
         const ox = e.clientX - rect.left;
         const oy = e.clientY - rect.top;
-        stickState = { pointerId: e.pointerId, originX: ox, originY: oy, dx: 0, dy: 0, active: true };
+        stickState = {
+          pointerId: e.pointerId,
+          originX: ox,
+          originY: oy,
+          dx: 0,
+          dy: 0,
+          active: true,
+        };
         stickBase.style.left = ox + "px";
         stickBase.style.top = oy + "px";
         stickKnob.style.left = "50%";
@@ -1410,7 +1706,7 @@
         stickBase.classList.remove("hidden");
       });
 
-      stickZone.addEventListener("pointermove", e => {
+      stickZone.addEventListener("pointermove", (e) => {
         if (!stickState.active || e.pointerId !== stickState.pointerId) return;
         const rect = stickZone.getBoundingClientRect();
         const cx = e.clientX - rect.left;
@@ -1429,7 +1725,7 @@
         stickKnob.style.top = `calc(50% + ${vy}px)`;
       });
 
-      const releaseStick = e => {
+      const releaseStick = (e) => {
         if (stickState.active && e.pointerId === stickState.pointerId) {
           stickState.active = false;
           stickState.pointerId = null;
@@ -1440,22 +1736,35 @@
       stickZone.addEventListener("pointercancel", releaseStick);
     }
 
-    document.getElementById("btn-attack-main")?.addEventListener("click", () => performAttack(false, 0));
-    document.getElementById("btn-skill-1")?.addEventListener("click", () => performAttack(true, 0));
-    document.getElementById("btn-skill-2")?.addEventListener("click", () => performAttack(true, 1));
-    document.getElementById("btn-close-chest-popup")?.addEventListener("click", closeChestPopup);
+    document
+      .getElementById("btn-attack-main")
+      ?.addEventListener("click", () => performAttack(false, 0));
+    document
+      .getElementById("btn-skill-1")
+      ?.addEventListener("click", () => performAttack(true, 0));
+    document
+      .getElementById("btn-skill-2")
+      ?.addEventListener("click", () => performAttack(true, 1));
+    document
+      .getElementById("btn-close-chest-popup")
+      ?.addEventListener("click", closeChestPopup);
 
-    document.getElementById("btn-toggle-auto")?.addEventListener("click", () => {
-      const st = STATE.get();
-      st.settings.autoBattle = !st.settings.autoBattle;
-      updateHudDom();
-    });
+    document
+      .getElementById("btn-toggle-auto")
+      ?.addEventListener("click", () => {
+        const st = STATE.get();
+        st.settings.autoBattle = !st.settings.autoBattle;
+        updateHudDom();
+      });
 
-    document.getElementById("btn-cycle-speed")?.addEventListener("click", () => {
-      const st = STATE.get();
-      st.settings.speedIndex = (st.settings.speedIndex + 1) % CFG.dungeonView.speeds.length;
-      updateHudDom();
-    });
+    document
+      .getElementById("btn-cycle-speed")
+      ?.addEventListener("click", () => {
+        const st = STATE.get();
+        st.settings.speedIndex =
+          (st.settings.speedIndex + 1) % CFG.dungeonView.speeds.length;
+        updateHudDom();
+      });
 
     document.getElementById("btn-zoom-reset")?.addEventListener("click", () => {
       const st = STATE.get();
@@ -1463,20 +1772,23 @@
       updateHudDom();
     });
 
-    document.getElementById("btn-manual-save")?.addEventListener("click", () => {
-      const st = STATE.get();
-      st.player.hp = playerEnt.hp;
-      st.player.mp = playerEnt.mp;
-      if (STATE.saveGame()) {
-        if (window.ABYSS_SOUND) window.ABYSS_SOUND.playSe("click");
-        pushLog("セーブ完了！");
-      }
-    });
+    document
+      .getElementById("btn-manual-save")
+      ?.addEventListener("click", () => {
+        const st = STATE.get();
+        st.player.hp = playerEnt.hp;
+        st.player.mp = playerEnt.mp;
+        if (STATE.saveGame()) {
+          if (window.ABYSS_SOUND) window.ABYSS_SOUND.playSe("click");
+          pushLog("セーブ完了！");
+        }
+      });
 
     document.getElementById("btn-escape-dungeon")?.addEventListener("click", () => {
-      escapeDungeon();
+      openRespawnConfirmPanel();
     });
   }
+
 
   function start(options) {
     onEscapeCallback = options?.onEscape || null;
@@ -1510,12 +1822,18 @@
         let bg = "#07080d";
         if (floorData.explored[y][x]) {
           const t = floorData.tiles[y][x];
-          const hasChest = floorData.treasureChests.some(c => !c.opened && Math.floor(c.x / TILE) === x && Math.floor(c.y / TILE) === y);
+          const hasChest = floorData.treasureChests.some(
+            (c) =>
+              !c.opened &&
+              Math.floor(c.x / TILE) === x &&
+              Math.floor(c.y / TILE) === y,
+          );
           if (x === ptx && y === pty) bg = "#38bdf8";
           else if (t === 2) bg = "#fbbf24";
           else if (hasChest) bg = "#f59e0b";
           else if (t === 3 && !floorData.fountainUsed) bg = "#22d3ee";
-          else if (floorData.roomType === "monsterHouse" && t === 1) bg = "#7f1d1d";
+          else if (floorData.roomType === "monsterHouse" && t === 1)
+            bg = "#7f1d1d";
           else if (t === 1) bg = "#334155";
           else bg = "#111827";
         }
@@ -1539,6 +1857,6 @@
     useConsumableInDungeon,
     buildFullMapHtml,
     refreshParty: syncPartyEntities,
-    refreshBgm: playDungeonBgm
+    refreshBgm: playDungeonBgm,
   };
 })();
