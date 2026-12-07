@@ -1789,7 +1789,6 @@
     });
   }
 
-
   function start(options) {
     onEscapeCallback = options?.onEscape || null;
     onChapterClearCallback = options?.onChapterClear || null;
@@ -1807,6 +1806,7 @@
   function stop() {
     active = false;
     closeChestPopup();
+    closeRespawnConfirmPanel();
     if (rafId) {
       cancelAnimationFrame(rafId);
       rafId = null;
@@ -1822,18 +1822,12 @@
         let bg = "#07080d";
         if (floorData.explored[y][x]) {
           const t = floorData.tiles[y][x];
-          const hasChest = floorData.treasureChests.some(
-            (c) =>
-              !c.opened &&
-              Math.floor(c.x / TILE) === x &&
-              Math.floor(c.y / TILE) === y,
-          );
+          const hasChest = floorData.treasureChests.some(c => !c.opened && Math.floor(c.x / TILE) === x && Math.floor(c.y / TILE) === y);
           if (x === ptx && y === pty) bg = "#38bdf8";
           else if (t === 2) bg = "#fbbf24";
           else if (hasChest) bg = "#f59e0b";
           else if (t === 3 && !floorData.fountainUsed) bg = "#22d3ee";
-          else if (floorData.roomType === "monsterHouse" && t === 1)
-            bg = "#7f1d1d";
+          else if (floorData.roomType === "monsterHouse" && t === 1) bg = "#7f1d1d";
           else if (t === 1) bg = "#334155";
           else bg = "#111827";
         }
@@ -1857,6 +1851,7 @@
     useConsumableInDungeon,
     buildFullMapHtml,
     refreshParty: syncPartyEntities,
-    refreshBgm: playDungeonBgm,
+    refreshBgm: playDungeonBgm
   };
 })();
+    
