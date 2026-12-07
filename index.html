@@ -1,335 +1,478 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ja">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>abyss -深淵のダンジョン-</title>
-  <link rel="stylesheet" href="css/styles.css" />
-</head>
-<body>
-  <!-- =========================================================
-       0. スプラッシュ画面
-  ========================================================= -->
-  <section id="screen-splash" class="screen active">
-    <div class="splash-inner">
-      <div class="splash-abyss-mark">ABYSS_CODE STUDIO</div>
-      <h1 class="splash-logo">abyss</h1>
-      <p class="splash-sub">-深淵のダンジョン-</p>
-    </div>
-  </section>
-
-  <!-- =========================================================
-       1. タイトル画面
-  ========================================================= -->
-  <section id="screen-title" class="screen">
-    <div class="title-bg-deco"></div>
-    <header class="title-header">
-      <div class="title-kicker">DARK FANTASY DUNGEON RPG</div>
-      <h1 class="title-main">abyss</h1>
-      <p class="title-jp">-深淵のダンジョン-</p>
-      <span id="title-version-label" class="title-version">Ver. 1.0.0</span>
-    </header>
-
-    <div class="title-actions">
-      <button type="button" id="btn-new-game" class="btn-primary-abyss">はじめから（キャラメイク）</button>
-      <button type="button" id="btn-continue-game" class="btn-secondary-abyss hidden">つづきから</button>
-      <button type="button" id="btn-title-transfer" class="btn-ghost-abyss">連携・引継ぎ</button>
-    </div>
-
-    <footer class="title-footer">
-      <span>© abyss_code Studio</span>
-    </footer>
-  </section>
-
-  <!-- =========================================================
-       2. キャラメイク画面
-  ========================================================= -->
-  <section id="screen-create" class="screen">
-    <header class="topbar-simple">
-      <button type="button" id="btn-back-to-title" class="btn-ghost-sm">◀ 戻る</button>
-      <h2>冒険者作成</h2>
-      <div class="topbar-spacer"></div>
-    </header>
-
-    <div class="create-scroll-body">
-      <div class="create-block">
-        <label class="field-label" for="input-player-name">主人公の名前</label>
-        <input type="text" id="input-player-name" class="input-abyss" maxlength="12" placeholder="名前を入力（例：アビス）" value="アビス" />
-      </div>
-
-      <div class="create-block">
-        <span class="field-label">性別（一人称：私）</span>
-        <div class="gender-row">
-          <button type="button" class="gender-card active" data-gender="male">
-            <strong>男性</strong>
-            <small>一人称：私</small>
-          </button>
-          <button type="button" class="gender-card" data-gender="female">
-            <strong>女性</strong>
-            <small>一人称：私</small>
-          </button>
-        </div>
-      </div>
-
-      <div class="create-block">
-        <span class="field-label">職業選択（全10種）</span>
-        <div id="job-list-grid" class="job-list-grid"></div>
-      </div>
-
-      <div id="job-preview-card" class="job-preview-card">
-        <div class="art-placeholder portrait-box">
-          <img id="job-preview-img" class="art-img hidden" alt="職業立ち絵" />
-          <span id="job-preview-art-label">立ち絵枠</span>
-        </div>
-        <div class="job-preview-info">
-          <span id="job-preview-role" class="job-role-badge">近接アタッカー</span>
-          <h3 id="job-preview-name">ブレイドマスター</h3>
-          <p id="job-preview-desc"></p>
-          <div id="job-preview-equip" class="job-equip-hint"></div>
-        </div>
-      </div>
-
-      <button type="button" id="btn-confirm-create" class="btn-primary-abyss">この姿で深淵へ挑む（プロローグ開始）</button>
-    </div>
-  </section>
-
-  <!-- =========================================================
-       3. ストーリー・回想・エンドロール画面
-  ========================================================= -->
-  <section id="screen-story" class="screen">
-    <header class="story-topbar">
-      <span id="story-chapter-label" class="story-chapter-label">PROLOGUE</span>
-      <div class="story-top-actions">
-        <button type="button" id="btn-story-home" class="btn-ghost-sm hidden">TOPへ戻る</button>
-        <button type="button" id="btn-story-skip" class="btn-ghost-sm">スキップ ▶▶</button>
-      </div>
-    </header>
-
-    <div id="story-normal-view" class="story-normal-view">
-      <div class="art-placeholder story-art-box">
-        <img id="story-art-img" class="art-img hidden" alt="ストーリー挿絵" />
-        <span id="story-art-label">ストーリー挿絵枠</span>
-      </div>
-
-      <div id="story-dialogue-box" class="story-dialogue-box">
-        <div class="story-speaker-row">
-          <span id="story-speaker" class="story-speaker">語り部</span>
-          <span id="story-progress" class="story-progress">1 / 1</span>
-        </div>
-        <p id="story-text" class="story-text"></p>
-        <div class="story-tap-hint">
-          <button type="button" id="btn-story-next" class="btn-primary-sm">次へ ▶</button>
-        </div>
-      </div>
-    </div>
-
-    <div id="story-endroll-view" class="story-endroll-view hidden">
-      <div id="endroll-scroller" class="endroll-scroller">
-        <h3>abyss -深淵のダンジョン-</h3>
-        <p class="endroll-role">FINAL CHAPTER CLEAR</p>
-        <h4>企画・制作・開発</h4>
-        <p>abyss_code Studio</p>
-        <p>abyss_code</p>
-        <h4>キャラクター・英霊・世界観設定</h4>
-        <p>abyss_code Studio</p>
-        <h4>システム・ダンジョン・UI設計</h4>
-        <p>abyss_code Studio</p>
-        <h4>スペシャルサンクス</h4>
-        <p>深淵へ挑むすべての冒険者</p>
-        <p class="endroll-thanks">物語はB100Fエンドレスの深淵へと続く……</p>
-      </div>
-      <button type="button" id="btn-endroll-finish" class="btn-primary-abyss endroll-finish-btn">完了して拠点へ</button>
-    </div>
-  </section>
-
-  <!-- =========================================================
-       4. 拠点TOP画面
-  ========================================================= -->
-  <section id="screen-top" class="screen">
-    <div id="camp-bg-layer" class="camp-bg-layer">
-      <img id="camp-bg-img" class="camp-bg-img hidden" alt="拠点背景" />
-      <div id="camp-bg-hint" class="camp-bg-hint">拠点背景 (assets/img/bg_camp.png)</div>
-    </div>
-
-    <header class="top-hud-header">
-      <div id="btn-hero-detail" class="top-hero-summary">
-        <div id="top-hero-badge" class="hero-badge">男</div>
-        <div class="hero-meta">
-          <div class="hero-name-row">
-            <strong id="top-player-name">アビス</strong>
-            <span id="top-player-lv" class="lv-tag">Lv.1</span>
-          </div>
-          <div class="hero-sub-row">
-            <span id="top-player-job">ブレイドマスター</span> / <span id="top-player-build">疾風連撃ビルド</span>
-          </div>
-          <div class="mini-bars">
-            <div class="mini-bar-wrap">
-              <span>HP</span>
-              <div class="mini-bar-track"><div id="top-hp-bar" class="mini-bar-fill hp" style="width:100%"></div></div>
-              <span id="top-hp-text">125/125</span>
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <title>abyss -深淵のダンジョン-</title>
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+  <body>
+    <div id="app-shell">
+      <!-- ==================== 0. デベロッパーロゴ（スプラッシュ）画面 ==================== -->
+      <section id="screen-splash" class="screen splash-screen active">
+        <div class="splash-inner">
+          <div class="splash-logo-frame">
+            <img
+              id="splash-logo-img"
+              class="splash-logo-img hidden"
+              src="assets/img/logo_studio.png"
+              alt="abyss_code Studio"
+            />
+            <div id="splash-logo-text" class="splash-studio-logo">
+              <span class="splash-emblem">STUDIO EMBLEM</span>
+              <strong class="splash-brand">abyss_code Studio</strong>
+              <span class="splash-sub">DEEP ABYSS INTERACTIVE</span>
             </div>
-            <div class="mini-bar-wrap">
-              <span>MP</span>
-              <div class="mini-bar-track"><div id="top-mp-bar" class="mini-bar-fill mp" style="width:100%"></div></div>
-              <span id="top-mp-text">40/40</span>
+          </div>
+          <p class="splash-tap-hint">タップまたは数秒でタイトルへ進みます</p>
+        </div>
+      </section>
+
+      <!-- ==================== 1. タイトル画面 ==================== -->
+      <section
+        id="screen-title"
+        class="screen"
+        data-bg="assets/img/bg_title.png"
+      >
+        <div class="title-top-meta">
+          <span id="title-version-label" class="title-version-badge">Ver. 1.0.0</span>
+        </div>
+        <div class="bg-overlay-dark"></div>
+        <div class="title-content">
+          <div class="title-emblem">ABYSS</div>
+          <h1 class="game-title">
+            abyss<span class="game-subtitle">― 深淵のダンジョン ―</span>
+          </h1>
+          <p class="demo-badge">DEEP DUNGEON RPG</p>
+          <div class="title-actions">
+            <button id="btn-start-game" class="btn-primary-abyss">
+              冒険を始める
+            </button>
+            <button id="btn-continue-game" class="btn-secondary-abyss hidden">
+              続きから
+            </button>
+            <div class="title-icon-links">
+              <button type="button" id="btn-title-news" class="icon-text-link">
+                <span class="link-icon">📢</span><span>お知らせ</span>
+              </button>
+              <button type="button" id="btn-title-terms" class="icon-text-link">
+                <span class="link-icon">📜</span><span>規約</span>
+              </button>
+              <button type="button" id="btn-title-transfer" class="icon-text-link">
+                <span class="link-icon">🔗</span><span>連携・引継ぎ</span>
+              </button>
             </div>
           </div>
         </div>
-      </div>
-
-      <div class="top-right-status">
-        <div class="currency-strip">
-          <span title="ゴールド">G:<strong id="top-gold">500</strong></span>
-          <span title="錬成石">石:<strong id="top-stones">10</strong></span>
-          <span title="英霊魂">魂:<strong id="top-souls">10</strong></span>
+        <div class="title-bottom-meta">
+          <span class="studio-credit-label">abyss_code Studio</span>
         </div>
-        <button type="button" id="btn-top-settings" class="icon-btn-round" title="設定・管理">⚙</button>
-      </div>
-    </header>
+      </section>
 
-    <main class="camp-center-stage">
-      <div id="top-current-floor" class="camp-floor-badge">第1章 B1F</div>
-      <div class="art-placeholder camp-hero-box">
-        <img id="camp-hero-img" class="art-img hidden" alt="主人公立ち絵" />
-        <span id="camp-hero-art-label">主人公立ち絵</span>
-      </div>
-    </main>
+      <!-- ==================== 2. 初回キャラメイク画面 ==================== -->
+      <section id="screen-create" class="screen">
+        <div class="panel-header">
+          <h2>冒険者登録</h2>
+          <div class="header-right-actions">
+            <span class="step-tag">PROLOGUE SETUP</span>
+            <button type="button" id="btn-create-to-title" class="btn-home-pill" title="タイトルへ戻る">タイトル</button>
+          </div>
+        </div>
+        <div class="scroll-body">
+          <div class="card-dark">
+            <label class="field-label" for="input-player-name"
+              >プレイヤー名（一人称：私）</label
+            >
+            <input
+              type="text"
+              id="input-player-name"
+              class="input-abyss"
+              maxlength="12"
+              placeholder="例：アビス"
+              value="アビス"
+            />
+          </div>
 
-    <div class="camp-quick-menu">
-      <button type="button" id="btn-open-spirits" class="camp-mini-btn">所持英霊</button>
-      <button type="button" id="btn-open-build" class="camp-mini-btn">ビルド選択</button>
-      <button type="button" id="btn-open-forge" class="camp-mini-btn">鍛冶</button>
-      <button type="button" id="btn-open-bestiary" class="camp-mini-btn">深淵図鑑</button>
-    </div>
+          <div class="card-dark">
+            <span class="field-label">性別選択（立ち絵連動）</span>
+            <div class="gender-selector">
+              <button
+                type="button"
+                class="btn-choice active"
+                data-gender="male"
+              >
+                男性
+              </button>
+              <button type="button" class="btn-choice" data-gender="female">
+                女性
+              </button>
+            </div>
+          </div>
 
-    <nav class="top-bottom-dock">
-      <button type="button" id="btn-open-party" class="dock-btn">編成</button>
-      <button type="button" id="btn-open-equip" class="dock-btn">装備</button>
-      <button type="button" id="btn-open-bag" class="dock-btn">かばん</button>
-      <button type="button" id="btn-open-status" class="dock-btn">ステ強化</button>
-      <button type="button" id="btn-open-shop" class="dock-btn">英霊商店</button>
-      <button type="button" id="btn-open-gacha" class="dock-btn">英霊の義</button>
-      <button type="button" id="btn-go-dungeon" class="dock-btn dock-btn-go">ダンジョンへ ▶</button>
-    </nav>
-  </section>
+          <div class="card-dark">
+            <span class="field-label">初期職業選択（全10種）</span>
+            <div id="job-preview-box" class="job-preview-box">
+              <div id="job-preview-art" class="art-placeholder portrait-sm">
+                <img id="job-preview-img" class="art-img hidden" alt="職業立ち絵" />
+                <span id="job-preview-art-label">立ち絵枠 (768×1024)</span>
+              </div>
+              <div class="job-preview-info">
+                <div id="job-preview-role" class="role-badge">
+                  近接アタッカー
+                </div>
+                <h3 id="job-preview-name">ブレイドマスター</h3>
+                <p id="job-preview-desc">
+                  連撃と会心に優れた王道の剣士。軽装と剣を操り手数で圧倒する。
+                </p>
+                <div id="job-preview-equip" class="equip-hint">
+                  装備適正：片手剣・両手剣 / 軽装
+                </div>
+              </div>
+            </div>
+            <div id="job-list-grid" class="job-list-grid"></div>
+          </div>
+        </div>
+        <div class="panel-footer">
+          <button id="btn-confirm-create" class="btn-primary-abyss">
+            この姿でプロローグへ
+          </button>
+        </div>
+      </section>
 
-  <!-- =========================================================
-       5. ダンジョン画面（完全見下ろし2D・仮想スティック・右下アクション群）
-  ========================================================= -->
-  <section id="screen-dungeon" class="screen">
-    <canvas id="dungeon-canvas"></canvas>
-
-    <div class="dng-top-hud">
-      <div id="dng-party-hud" class="dng-party-hud"></div>
-
-      <div class="dng-center-meta">
-        <span id="dng-biome-tag" class="dng-biome-tag">草原</span>
-        <span id="dng-floor-label" class="dng-floor-label">第1章 B1F</span>
-        <span id="dng-room-type" class="dng-room-type">通常エリア</span>
-      </div>
-
-      <div class="dng-right-hud">
-        <div class="dng-top-buttons">
-          <button type="button" id="btn-dng-bag" class="dng-hud-btn">かばん</button>
-          <button type="button" id="btn-dng-map" class="dng-hud-btn">マップ</button>
-          <button type="button" id="btn-dng-settings" class="dng-hud-btn">設定</button>
-          <button type="button" id="btn-escape-dungeon" class="dng-hud-btn dng-escape-btn">帰還</button>
+      <!-- ==================== 3. ストーリー / プロローグ / エンドロール画面 ==================== -->
+      <section id="screen-story" class="screen">
+        <div class="story-header">
+          <span id="story-chapter-label" class="chapter-pill">PROLOGUE</span>
+          <div class="header-right-actions">
+            <button type="button" id="btn-story-home" class="btn-ghost-sm hidden">ホーム</button>
+            <button id="btn-story-skip" class="btn-ghost-sm">スキップ ≫</button>
+          </div>
+        </div>
+        <div id="story-normal-view" class="story-normal-view">
+          <div class="story-art-frame">
+            <div id="story-art-box" class="art-placeholder story-ratio">
+              <img id="story-art-img" class="art-img hidden" alt="ストーリー挿絵" />
+              <span id="story-art-label">挿絵枠 (1080×720)</span>
+            </div>
+          </div>
+          <div class="story-dialogue-box">
+            <div id="story-speaker" class="speaker-name">語り部</div>
+            <p id="story-text" class="dialogue-text">
+              不治の病に冒された恋人を救うため、万病を癒やす「古の秘宝」を求めて最果ての地へ辿り着いたS級冒険者……。
+            </p>
+            <div class="story-controls">
+              <span id="story-progress" class="progress-dots">1 / 4</span>
+              <button id="btn-story-next" class="btn-primary-sm">次へ ▶</button>
+            </div>
+          </div>
         </div>
 
-        <div class="minimap-box">
-          <canvas id="minimap-canvas" width="96" height="76"></canvas>
+        <div id="story-endroll-view" class="story-endroll-view hidden">
+          <div class="endroll-scroll" id="endroll-scroll-content">
+            <div class="endroll-title">abyss ― 深淵のダンジョン ―</div>
+            <div class="endroll-sub">ENDING CREDITS</div>
+            <div class="endroll-block">
+              <h4>制作・デベロッパー</h4>
+              <p>abyss_code</p>
+              <p>abyss_code Studio</p>
+            </div>
+            <div class="endroll-block">
+              <h4>企画・システム・シナリオ</h4>
+              <p>abyss_code Studio</p>
+            </div>
+            <div class="endroll-block">
+              <h4>ビジュアル・サウンド設計</h4>
+              <p>abyss_code Studio</p>
+            </div>
+            <div class="endroll-block">
+              <h4>深淵の果てへ</h4>
+              <p>古の秘宝を手にし、愛する人への希望を抱いて。<br>そしてB100Fの無限の深淵へ……。</p>
+            </div>
+          </div>
+          <button id="btn-endroll-finish" class="btn-primary-abyss">
+            エンドレス深淵へ進む
+          </button>
+        </div>
+      </section>
+
+      <!-- ==================== 4. ゲーム内トップ画面（安置エリア） ==================== -->
+      <section id="screen-top" class="screen" data-bg="assets/img/bg_camp.png">
+        <div id="camp-fullscreen-bg" class="camp-fullscreen-bg">
+          <img id="camp-bg-img" class="camp-bg-img hidden" src="assets/img/bg_camp.png" alt="安置エリア背景" />
+          <span id="camp-bg-hint" class="camp-bg-hint">背景差し込み枠 (assets/img/bg_camp.png)</span>
+        </div>
+        <div class="bg-overlay-camp"></div>
+
+        <!-- 上部ステータス＆通貨バー -->
+        <header
+          id="top-status-bar"
+          class="top-status-bar"
+          role="button"
+          tabindex="0"
+        >
+          <div class="status-main-row">
+            <div class="hero-mini-icon" id="top-hero-badge">男</div>
+            <div class="hero-meta">
+              <div class="hero-name-line">
+                <strong id="top-player-name">アビス</strong>
+                <span id="top-player-lv" class="lv-tag">Lv.1</span>
+              </div>
+              <div class="hero-job-line">
+                <span id="top-player-job">ブレイドマスター</span> /
+                <span id="top-player-build">疾風連撃ビルド</span>
+              </div>
+            </div>
+            <span class="detail-hint">詳細 ▶</span>
+          </div>
+          <div class="bars-row">
+            <div class="gauge-wrap">
+              <span class="gauge-label hp">HP</span>
+              <div class="gauge-track">
+                <div
+                  id="top-hp-bar"
+                  class="gauge-fill hp"
+                  style="width: 100%"
+                ></div>
+              </div>
+              <span id="top-hp-text" class="gauge-val">125/125</span>
+            </div>
+            <div class="gauge-wrap">
+              <span class="gauge-label mp">MP</span>
+              <div class="gauge-track">
+                <div
+                  id="top-mp-bar"
+                  class="gauge-fill mp"
+                  style="width: 100%"
+                ></div>
+              </div>
+              <span id="top-mp-text" class="gauge-val">40/40</span>
+            </div>
+          </div>
+          <div class="currency-row">
+            <div class="currency-chips-group">
+              <span class="curr-chip gold">G: <b id="top-gold">500</b></span>
+              <span class="curr-chip stone">錬成石: <b id="top-stones">10</b></span>
+              <span class="curr-chip soul">英霊魂: <b id="top-souls">10</b></span>
+            </div>
+            <button
+              type="button"
+              id="btn-top-settings-circle"
+              class="btn-settings-circle"
+              title="設定・管理"
+              aria-label="設定"
+            >⚙</button>
+          </div>
+        </header>
+
+        <!-- 中央：強調演出付き大型主人公立ち絵＆ダンジョン突入ボタン -->
+        <main class="camp-center">
+          <div class="camp-hero-showcase">
+            <div class="hero-aura-ring"></div>
+            <div
+              id="camp-hero-art"
+              class="art-placeholder hero-stand-featured"
+              role="button"
+              tabindex="0"
+            >
+              <img id="camp-hero-img" class="art-img hidden" alt="主人公立ち絵" />
+              <span id="camp-hero-art-label">主人公立ち絵 (768×1024)</span>
+            </div>
+            <div class="hero-pedestal"></div>
+          </div>
+
+          <div class="camp-icon-links">
+            <button type="button" id="btn-top-news" class="icon-text-link">
+              <span class="link-icon">📢</span><span>お知らせ</span>
+            </button>
+            <button type="button" id="btn-top-terms" class="icon-text-link">
+              <span class="link-icon">📜</span><span>規約</span>
+            </button>
+            <button type="button" id="btn-top-transfer" class="icon-text-link">
+              <span class="link-icon">🔗</span><span>連携・引継ぎ</span>
+            </button>
+          </div>
+
+          <div class="dive-cta-box">
+            <div class="floor-indicator">
+              <span class="floor-sub">現在の到達階層</span>
+              <strong id="top-current-floor">第1章 B1F</strong>
+            </div>
+            <button id="btn-enter-dungeon" class="btn-dive-abyss">
+              <span class="dive-main">ダンジョンへ潜る</span>
+              <span class="dive-sub">DIVE INTO ABYSS</span>
+            </button>
+          </div>
+        </main>
+
+        <!-- 下部メニューボタン群 -->
+        <nav class="bottom-nav-grid">
+          <button class="nav-btn" data-modal="spirits">英霊</button>
+          <button class="nav-btn" data-modal="equip">装備</button>
+          <button class="nav-btn" data-modal="bag">かばん</button>
+          <button class="nav-btn" data-modal="party">パーティー</button>
+          <button class="nav-btn" data-modal="status">ステータス</button>
+          <button class="nav-btn" data-modal="build">ビルド</button>
+          <button class="nav-btn" data-modal="forge">鍛冶</button>
+          <button class="nav-btn" data-modal="shop">英霊商店</button>
+          <button class="nav-btn accent" data-modal="gacha">英霊の義</button>
+          <button class="nav-btn" data-modal="bestiary">図鑑</button>
+        </nav>
+      </section>
+
+      <!-- ==================== 5. ダンジョン探索・2D完全見下ろし戦闘画面 ==================== -->
+      <section id="screen-dungeon" class="screen">
+        <canvas id="dungeon-canvas"></canvas>
+
+        <!-- 上部HUD：階層・PT詳細（名前/Lv/職業/ビルド＋下にHP/MPバー）・ミニマップ＆ホーム -->
+        <div class="dungeon-top-hud">
+          <div class="dungeon-left-hud">
+            <div class="floor-banner">
+              <span id="dng-biome-tag" class="biome-pill">草原</span>
+              <strong id="dng-floor-label">第1章 B1F</strong>
+              <span id="dng-room-type" class="room-pill">通常エリア</span>
+            </div>
+            <div id="dng-party-hud" class="dng-party-hud"></div>
+          </div>
+
+          <div class="dungeon-right-hud">
+            <button
+              id="btn-open-fullmap"
+              class="minimap-box"
+              title="タップで全体マップ確認"
+            >
+              <canvas id="minimap-canvas" width="84" height="84"></canvas>
+              <span class="minimap-label">MAP</span>
+            </button>
+            <div class="zoom-pill-row">
+              <button id="btn-dungeon-home" class="btn-hud-xs home-btn">ホーム</button>
+              <button id="btn-zoom-reset" class="btn-hud-xs">1.0x</button>
+            </div>
+          </div>
         </div>
 
-        <div class="dng-view-controls">
-          <button type="button" id="btn-toggle-auto" class="dng-tiny-btn active">AUTO: ON</button>
-          <button type="button" id="btn-cycle-speed" class="dng-tiny-btn">1x</button>
-          <button type="button" id="btn-zoom-reset" class="dng-tiny-btn">1.0x</button>
-          <button type="button" id="btn-manual-save" class="dng-tiny-btn">セーブ</button>
+        <!-- ボス出現時大型HPバー -->
+        <div id="dng-boss-hud" class="dng-boss-hud hidden">
+          <div class="boss-title-row">
+            <span class="boss-tag">BOSS</span>
+            <strong id="dng-boss-name">深淵の門番・グリードベア</strong>
+          </div>
+          <div class="gauge-track boss-track">
+            <div
+              id="dng-boss-hp-bar"
+              class="gauge-fill boss"
+              style="width: 100%"
+            ></div>
+          </div>
+        </div>
+
+        <!-- Escキー押下時のリスポーン（安置エリア移動）強調パネル -->
+        <div id="esc-respawn-panel" class="esc-respawn-panel hidden">
+          <div class="esc-respawn-card">
+            <div class="esc-respawn-badge">RESPAWN / SAFE ZONE</div>
+            <h4>リスポーン（安置エリア）へ移動</h4>
+            <p>現在の進行状態を保存し、安全地帯である安置エリアへ戻ります。</p>
+            <div class="esc-respawn-actions">
+              <button type="button" id="btn-esc-confirm" class="btn-primary-sm">リスポーンに戻る</button>
+              <button type="button" id="btn-esc-cancel" class="btn-ghost-sm">探索を続ける</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 左下：親指操作用疑似スティック -->
+        <div id="virtual-stick-zone" class="virtual-stick-zone">
+          <div id="virtual-stick-base" class="virtual-stick-base hidden">
+            <div id="virtual-stick-knob" class="virtual-stick-knob"></div>
+          </div>
+        </div>
+
+        <!-- 右下：押しやすい攻撃・スキル・魔法・かばんボタン -->
+        <div class="action-buttons-zone">
+          <button id="btn-dng-bag" class="btn-skill-circle bag-btn" title="かばん">
+            <span>かばん</span>
+          </button>
+          <button id="btn-dng-magic" class="btn-skill-circle magic-btn" data-skill="1" title="魔法">
+            <span>魔法</span>
+            <small id="cd-skill-2"></small>
+          </button>
+          <button id="btn-skill-1" class="btn-skill-circle sub" data-skill="0" title="スキル">
+            <span>スキル</span>
+            <small id="cd-skill-1"></small>
+          </button>
+          <button id="btn-attack-main" class="btn-attack-circle">攻撃</button>
+        </div>
+
+        <!-- 最下部整理：制御バー（オート・倍速・セーブ・エスケープ）＆コンパクトログ -->
+        <div class="dungeon-bottom-stack">
+          <div id="dng-log-box" class="dng-log-box"></div>
+          <div class="dungeon-control-strip">
+            <button id="btn-toggle-auto" class="btn-ctrl active">AUTO: ON</button>
+            <button id="btn-cycle-speed" class="btn-ctrl">1x</button>
+            <button id="btn-manual-save" class="btn-ctrl">セーブ</button>
+            <button id="btn-escape-dungeon" class="btn-ctrl danger">
+              エスケープ
+            </button>
+          </div>
+        </div>
+
+        <!-- 宝箱獲得演出ポップアップ -->
+        <div id="chest-popup-overlay" class="chest-popup-overlay hidden">
+          <div class="chest-popup-frame">
+            <div class="chest-popup-badge">TREASURE CHEST</div>
+            <h4 id="chest-popup-title">秘宝の宝箱を開封！</h4>
+            <p id="chest-popup-desc">黄金と英霊魂を手に入れた</p>
+            <div id="chest-popup-items" class="chest-popup-items"></div>
+            <button type="button" id="btn-close-chest-popup" class="btn-primary-sm chest-close-btn">
+              閉じる
+            </button>
+          </div>
+        </div>
+
+        <!-- 希少装備（レジェンダリー/ミシック）獲得演出バナー -->
+        <div id="rare-drop-toast" class="rare-drop-toast hidden">
+          <span id="rare-drop-badge" class="rare-drop-badge">MYTHIC</span>
+          <strong id="rare-drop-name">深淵の魔剣</strong>
+        </div>
+
+        <!-- 階段降下・特殊エリアカットイン演出レイヤー -->
+        <div
+          id="dungeon-transition-overlay"
+          class="dungeon-transition-overlay hidden"
+        >
+          <div class="transition-inner">
+            <div id="transition-sub" class="transition-sub">DESCENDING...</div>
+            <h2 id="transition-title" class="transition-title">第1章 B2F</h2>
+            <p id="transition-desc" class="transition-desc">
+              新たな深淵の層へ降り立った
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 6. 汎用モーダルオーバーレイ ==================== -->
+      <div id="modal-backdrop" class="modal-backdrop hidden">
+        <div class="modal-window">
+          <div class="modal-header">
+            <h3 id="modal-title">メニュー</h3>
+            <div class="modal-header-actions">
+              <button type="button" id="btn-modal-home" class="btn-home-pill">ホーム</button>
+              <button id="btn-close-modal" class="btn-close-x">✕</button>
+            </div>
+          </div>
+          <div id="modal-body" class="modal-body"></div>
         </div>
       </div>
     </div>
 
-    <div id="dng-boss-hud" class="dng-boss-hud hidden">
-      <div id="dng-boss-name" class="dng-boss-name">BOSS</div>
-      <div class="boss-hp-track">
-        <div id="dng-boss-hp-bar" class="boss-hp-fill"></div>
-      </div>
-    </div>
-
-    <div id="virtual-stick-zone" class="virtual-stick-zone">
-      <div id="virtual-stick-base" class="virtual-stick-base hidden">
-        <div id="virtual-stick-knob" class="virtual-stick-knob"></div>
-      </div>
-    </div>
-
-    <div id="dng-log-box" class="dng-log-box"></div>
-
-    <div class="dng-action-cluster">
-      <button type="button" id="btn-skill-2" class="btn-skill-sub skill-pos-2">
-        <span>技2</span>
-        <small id="cd-skill-2" class="cd-badge"></small>
-      </button>
-      <button type="button" id="btn-skill-1" class="btn-skill-sub skill-pos-1">
-        <span>技1</span>
-        <small id="cd-skill-1" class="cd-badge"></small>
-      </button>
-      <button type="button" id="btn-attack-main" class="btn-atk-main">
-        <span>攻撃</span>
-      </button>
-    </div>
-  </section>
-
-  <!-- 階層遷移カットイン -->
-  <div id="dungeon-transition-overlay" class="dungeon-transition-overlay hidden">
-    <div id="transition-sub" class="transition-sub">ABYSS FLOOR</div>
-    <div id="transition-title" class="transition-title">第1章 B1F</div>
-    <div id="transition-desc" class="transition-desc">深淵の入り口へ足を踏み入れた</div>
-  </div>
-
-  <!-- レジェンダリー/ミシック希少ドロップ演出 -->
-  <div id="rare-drop-toast" class="rare-drop-toast hidden">
-    <div id="rare-drop-badge" class="rare-drop-badge">★ RARE DROP ★</div>
-    <div id="rare-drop-name" class="rare-drop-name">深淵の剣</div>
-  </div>
-
-  <!-- 宝箱獲得ポップアップ -->
-  <div id="chest-popup-overlay" class="chest-popup-overlay hidden">
-    <div class="chest-popup-card">
-      <div id="chest-popup-title" class="chest-popup-title">宝箱を開封！</div>
-      <div id="chest-popup-desc" class="chest-popup-desc">深淵の財宝を獲得しました</div>
-      <div id="chest-popup-items" class="chest-popup-items"></div>
-      <button type="button" id="btn-close-chest-popup" class="btn-primary-abyss">OK</button>
-    </div>
-  </div>
-
-  <!-- Esc 帰還確認パネル -->
-  <div id="esc-respawn-panel" class="esc-respawn-panel hidden">
-    <div class="esc-respawn-card">
-      <div class="esc-respawn-title">拠点へ帰還しますか？</div>
-      <div class="esc-respawn-desc">現在のHP・MPを保存して安置エリア（拠点TOP）へ戻ります。</div>
-      <div class="esc-respawn-actions">
-        <button type="button" id="btn-esc-respawn-cancel" class="btn-ghost-abyss">キャンセル</button>
-        <button type="button" id="btn-esc-respawn-confirm" class="btn-primary-abyss">帰還する</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- 汎用モーダル -->
-  <div id="modal-backdrop" class="modal-backdrop hidden">
-    <div class="modal-card">
-      <header class="modal-header">
-        <h3 id="modal-title">メニュー</h3>
-        <button type="button" id="btn-close-modal" class="modal-close-btn">✕</button>
-      </header>
-      <div id="modal-body" class="modal-body"></div>
-    </div>
-  </div>
-
-  <script src="js/config.js"></script>
-  <script src="js/data.js"></script>
-  <script src="js/state.js"></script>
-  <script src="js/forge_gacha.js"></script>
-  <script src="js/dungeon.js"></script>
-  <script src="js/main.js"></script>
-</body>
+    <!-- 分割JS読み込み（依存順） -->
+    <script src="js/config.js"></script>
+    <script src="js/data.js"></script>
+    <script src="js/sound.js"></script>
+    <script src="js/state.js"></script>
+    <script src="js/forge_gacha.js"></script>
+    <script src="js/dungeon.js"></script>
+    <script src="js/main.js"></script>
+  </body>
 </html>
