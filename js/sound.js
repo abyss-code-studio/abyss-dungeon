@@ -93,11 +93,26 @@
     return ctx;
   }
 
+  // iOS Safari等でメディアチャンネルを強制有効化するための極小無音WAV
+  const SILENT_WAV_DATA_URI =
+    "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA";
+  let mediaUnlockEl = null;
+
   function unlockAudio() {
+    if (!mediaUnlockEl) {
+      try {
+        mediaUnlockEl = new Audio(SILENT_WAV_DATA_URI);
+        mediaUnlockEl.setAttribute("playsinline", "");
+        mediaUnlockEl.volume = 0.01;
+      } catch (e) {}
+    }
+    if (mediaUnlockEl && !audioUnlocked) {
+      mediaUnlockEl.play().catch(() => {});
+    }
+
     const ac = ensureContext();
     if (ac && !audioUnlocked) {
       try {
-        // iOS Safari / モバイルChrome用の無音バッファ再生（ハードウェア音声ロック解除）
         const silentBuf = ac.createBuffer(1, 1, 22050);
         const src = ac.createBufferSource();
         src.buffer = silentBuf;
@@ -109,7 +124,7 @@
     if (ac && (ac.state === "suspended" || ac.state === "interrupted")) {
       ac.resume()
         .then(() => {
-          if (enabled && currentTrackKey && !bgmTimer) {
+          if (enabled && currentTrackKey) {
             const key = currentTrackKey;
             currentTrackKey = null;
             playTrack(key);
@@ -264,13 +279,12 @@
       leadType: cfg.leadType || "triangle",
       bassType: cfg.bassType || "sine",
       padType: cfg.padType || "sine",
-      leadGain: cfg.leadGain || 0.032,
-      bassGain: cfg.bassGain || 0.048,
-      padGain: cfg.padGain || 0.022,
-      cutoff: cfg.cutoff || 2200,
+      leadGain: cfg.leadGain || 0.14,
+      bassGain: cfg.bassGain || 0.18,
+      padGain: cfg.padGain || 0.09,
+      cutoff: cfg.cutoff || 2400,
     };
   }
-
   const TRACK_CONFIGS = {
     bgm_title_grand: buildStorySong({
       bpm: 73,

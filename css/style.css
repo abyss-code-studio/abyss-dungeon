@@ -1090,16 +1090,15 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  padding: 6px 0 4px;
+  justify-content: center;
+  gap: 8px;
+  padding: 4px 0;
 }
 
 .camp-hero-showcase {
   position: relative;
-  flex: 1 1 auto;
+  flex: 1;
   min-height: 0;
-  max-height: 365px;
   width: 100%;
   display: flex;
   flex-direction: column;
@@ -1279,10 +1278,11 @@ body {
 .dive-cta-box {
   width: 96%;
   max-width: 440px;
-  margin: auto 0;
+  margin: 14px auto 18px;
   display: flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
 }
 
 .btn-dive-abyss {
