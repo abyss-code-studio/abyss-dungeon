@@ -19,7 +19,6 @@
   let lastTime = 0;
   let accTime = 0;
   let chestAutoTimer = null;
-  let escPanelOpen = false;
 
   let floorData = {
     chapter: 1,
@@ -195,27 +194,6 @@
       chestAutoTimer = null;
     }
     document.getElementById("chest-popup-overlay")?.classList.add("hidden");
-  }
-
-  function openEscRespawnPanel() {
-    escPanelOpen = true;
-    document.getElementById("esc-respawn-panel")?.classList.remove("hidden");
-  }
-
-  function closeEscRespawnPanel() {
-    escPanelOpen = false;
-    document.getElementById("esc-respawn-panel")?.classList.add("hidden");
-  }
-
-  function executeEscRespawn() {
-    closeEscRespawnPanel();
-    closeChestPopup();
-    const st = STATE.get();
-    st.player.hp = Math.max(1, playerEnt.hp);
-    st.player.mp = playerEnt.mp;
-    STATE.saveGame();
-    stop();
-    if (typeof onEscapeCallback === "function") onEscapeCallback("respawn");
   }
 
   function generateFloor(chapter, floor, skipCutin) {
@@ -456,8 +434,6 @@
         radius: 10,
         hp: sv.maxHp,
         maxHp: sv.maxHp,
-        mp: sv.maxMp,
-        maxMp: sv.maxMp,
         atk: sv.atk,
         spd: sv.spd,
         atkCooldown: 0.5,
@@ -619,7 +595,7 @@
 
     const mult = isSkill ? (skillIdx === 0 ? 1.85 : 2.75) : 1.0;
     const range = isSkill ? 135 : 78;
-    const skillName = isSkill ? (job.skills[skillIdx] || (skillIdx === 1 ? "魔法" : "スキル")) : "通常攻撃";
+    const skillName = isSkill ? (job.skills[skillIdx] || "スキル") : "通常攻撃";
 
     let hitAny = false;
     floorData.enemies.forEach(en => {
@@ -778,10 +754,6 @@
       playerEnt.mp = playerEnt.maxMp;
       st.player.hp = playerEnt.hp;
       st.player.mp = playerEnt.mp;
-      followerEnts.forEach(f => {
-        f.hp = f.maxHp;
-        f.mp = f.maxMp;
-      });
       spawnBurst(playerEnt.x, playerEnt.y, "#38bdf8", 14);
       addFloatingText(playerEnt.x, playerEnt.y - 14, "全回復！", "#7dd3fc");
       pushLog("神秘の泉でHP・MPが完全回復した！");
@@ -824,7 +796,6 @@
   }
 
   function updateSimulation(dt) {
-    if (escPanelOpen) return;
     const st = STATE.get();
     playerEnt.atkCooldown = Math.max(0, playerEnt.atkCooldown - dt);
     playerEnt.skillCooldowns[0] = Math.max(0, playerEnt.skillCooldowns[0] - dt);
@@ -1027,7 +998,6 @@
   }
 
   function returnToCamp() {
-    closeEscRespawnPanel();
     closeChestPopup();
     const st = STATE.get();
     st.player.hp = Math.max(1, playerEnt.hp);
@@ -1038,7 +1008,6 @@
   }
 
   function escapeDungeon() {
-    closeEscRespawnPanel();
     closeChestPopup();
     const st = STATE.get();
     st.player.hp = Math.max(1, playerEnt.hp);
@@ -1294,22 +1263,13 @@
             <small>${escapeHtml(job.name)} / ${escapeHtml(comp.buildName)}</small>
           </div>
           <div class="pt-unit-bars">
-            <div class="pt-bar-line">
-              <span class="pt-bar-tag hp">HP</span>
-              <div class="gauge-track"><div class="gauge-fill hp" style="width:${hpPct}%"></div></div>
-              <span class="pt-bar-num">${Math.ceil(playerEnt.hp)}/${playerEnt.maxHp}</span>
-            </div>
-            <div class="pt-bar-line">
-              <span class="pt-bar-tag mp">MP</span>
-              <div class="gauge-track"><div class="gauge-fill mp" style="width:${mpPct}%"></div></div>
-              <span class="pt-bar-num">${Math.ceil(playerEnt.mp)}/${playerEnt.maxMp}</span>
-            </div>
+            <div class="gauge-track"><div class="gauge-fill hp" style="width:${hpPct}%"></div></div>
+            <div class="gauge-track"><div class="gauge-fill mp" style="width:${mpPct}%"></div></div>
           </div>
         </div>`;
 
       followerEnts.forEach(f => {
         const fPct = Math.max(0, Math.min(100, (f.hp / Math.max(1, f.maxHp)) * 100));
-        const fMpPct = Math.max(0, Math.min(100, ((f.mp || 0) / Math.max(1, f.maxMp || 1)) * 100));
         html += `
           <div class="pt-unit-block">
             <div class="pt-unit-header">
@@ -1318,16 +1278,7 @@
               <small>${escapeHtml(f.jobName)} / 同行英霊</small>
             </div>
             <div class="pt-unit-bars">
-              <div class="pt-bar-line">
-                <span class="pt-bar-tag hp">HP</span>
-                <div class="gauge-track"><div class="gauge-fill hp" style="width:${fPct}%"></div></div>
-                <span class="pt-bar-num">${Math.ceil(f.hp)}/${f.maxHp}</span>
-              </div>
-              <div class="pt-bar-line">
-                <span class="pt-bar-tag mp">MP</span>
-                <div class="gauge-track"><div class="gauge-fill mp" style="width:${fMpPct}%"></div></div>
-                <span class="pt-bar-num">${Math.ceil(f.mp || 0)}/${f.maxMp || 0}</span>
-              </div>
+              <div class="gauge-track"><div class="gauge-fill hp" style="width:${fPct}%"></div></div>
             </div>
           </div>`;
       });
@@ -1347,13 +1298,13 @@
     }
 
     const s1Btn = document.getElementById("btn-skill-1");
-    const s2Btn = document.getElementById("btn-dng-magic");
+    const s2Btn = document.getElementById("btn-skill-2");
     if (s1Btn) {
-      s1Btn.querySelector("span").textContent = "スキル";
+      s1Btn.querySelector("span").textContent = (job.skills[0] || "技1").slice(0, 3);
       document.getElementById("cd-skill-1").textContent = playerEnt.skillCooldowns[0] > 0 ? playerEnt.skillCooldowns[0].toFixed(1) : "";
     }
     if (s2Btn) {
-      s2Btn.querySelector("span").textContent = "魔法";
+      s2Btn.querySelector("span").textContent = (job.skills[1] || "技2").slice(0, 3);
       document.getElementById("cd-skill-2").textContent = playerEnt.skillCooldowns[1] > 0 ? playerEnt.skillCooldowns[1].toFixed(1) : "";
     }
 
@@ -1399,19 +1350,8 @@
     miniCanvas = document.getElementById("minimap-canvas");
     miniCtx = miniCanvas ? miniCanvas.getContext("2d") : null;
 
-    window.addEventListener("keydown", e => {
-      if (e.code === "Escape" && active) {
-        e.preventDefault();
-        if (escPanelOpen) closeEscRespawnPanel();
-        else openEscRespawnPanel();
-        return;
-      }
-      keys[e.code] = true;
-    });
+    window.addEventListener("keydown", e => { keys[e.code] = true; });
     window.addEventListener("keyup", e => { keys[e.code] = false; });
-
-    document.getElementById("btn-esc-confirm")?.addEventListener("click", executeEscRespawn);
-    document.getElementById("btn-esc-cancel")?.addEventListener("click", closeEscRespawnPanel);
 
     if (canvas) {
       canvas.addEventListener("wheel", e => {
@@ -1502,7 +1442,7 @@
 
     document.getElementById("btn-attack-main")?.addEventListener("click", () => performAttack(false, 0));
     document.getElementById("btn-skill-1")?.addEventListener("click", () => performAttack(true, 0));
-    document.getElementById("btn-dng-magic")?.addEventListener("click", () => performAttack(true, 1));
+    document.getElementById("btn-skill-2")?.addEventListener("click", () => performAttack(true, 1));
     document.getElementById("btn-close-chest-popup")?.addEventListener("click", closeChestPopup);
 
     document.getElementById("btn-toggle-auto")?.addEventListener("click", () => {
@@ -1543,7 +1483,6 @@
     onChapterClearCallback = options?.onChapterClear || null;
     onEndingCallback = options?.onEnding || null;
     if (!canvas) bindControls();
-    closeEscRespawnPanel();
     const st = STATE.get();
     active = true;
     lastTime = 0;
@@ -1555,7 +1494,6 @@
 
   function stop() {
     active = false;
-    closeEscRespawnPanel();
     closeChestPopup();
     if (rafId) {
       cancelAnimationFrame(rafId);

@@ -19,10 +19,7 @@
   let adminTapCount = 0;
   let activePartySlot = 0;
   let activeEquipTarget = "player";
-  let activeStatusTarget = "player";
-  let activeForgeTarget = "player";
-  let activeBagTab = "consumables";
-  let selectedKeyItemName = null;
+  let activeForgeFilter = "all";
   let activeSpiritSort = "rarity";
   let activeBestiaryTab = "mobs";
 
@@ -327,6 +324,7 @@
     `;
   }
 
+  // 回想一覧（未クリアは「未クリア」表示＋再生不可 disabled ロック）
   function isReminiscenceUnlocked(itemKey) {
     const st = STATE.get();
     const rem = st.progress.reminiscenceCleared || {};
@@ -559,14 +557,18 @@
   }
 
   function openNewsModal() {
-    openModal(
-      "お知らせ",
-      `
-      <div class="card-dark" style="text-align:center;padding:22px 14px;color:#94a3b8;">
-        お知らせはありません。
+    const html = DATA.newsItems
+      .map(
+        (n) => `
+      <div class="card-dark">
+        <div style="font-size:10px;color:#e4be6a;">${escapeHtml(n.date)}</div>
+        <strong style="display:block;margin:2px 0 4px;">${escapeHtml(n.title)}</strong>
+        <p style="font-size:11px;color:#cbd5e1;line-height:1.5;">${escapeHtml(n.body)}</p>
       </div>
     `,
-    );
+      )
+      .join("");
+    openModal("お知らせ", html);
   }
 
   function openTermsModal() {
@@ -1003,80 +1005,43 @@
 
   function openBagModal(inDungeonMode) {
     const st = STATE.get();
-    if (!selectedKeyItemName && st.keyItems && st.keyItems.length) {
-      selectedKeyItemName = st.keyItems[0];
-    }
+    const consHtml = DATA.consumables
+      .map((c) => {
+        const cnt = st.consumables[c.id] || 0;
+        return `
+        <div class="card-dark" style="display:flex;justify-content:space-between;align-items:center;">
+          <div>
+            <strong>${escapeHtml(c.name)}</strong> ×${cnt}
+            <div style="font-size:10px;color:#94a3b8;">回復量/効果：${c.power}</div>
+          </div>
+          ${inDungeonMode && cnt > 0 ? `<button type="button" class="btn-primary-sm" data-use-pot="${c.id}">使用</button>` : ""}
+        </div>`;
+      })
+      .join("");
 
-    const tabsHtml = `
-      <div class="tab-bar three-cols">
-        <button type="button" class="tab-btn ${activeBagTab === "consumables" ? "active" : ""}" data-bag-tab="consumables">消耗品</button>
-        <button type="button" class="tab-btn ${activeBagTab === "keyItems" ? "active" : ""}" data-bag-tab="keyItems">大事なもの</button>
-        <button type="button" class="tab-btn ${activeBagTab === "equips" ? "active" : ""}" data-bag-tab="equips">装備</button>
-      </div>`;
+    const keyHtml = (st.keyItems || [])
+      .map((k) => {
+        const lore = DATA.keyItemLore[k] || {
+          subtitle: "大事なもの",
+          story: "",
+        };
+        return `
+        <div class="card-dark" style="cursor:pointer;" data-key-item="${escapeHtml(k)}">
+          <strong>${escapeHtml(k)}</strong>
+          <div style="font-size:10px;color:#e4be6a;">${escapeHtml(lore.subtitle)}（タップで詳細）</div>
+        </div>`;
+      })
+      .join("");
 
-    let bodyHtml = "";
-    if (activeBagTab === "consumables") {
-      bodyHtml = DATA.consumables
-        .map((c) => {
-          const cnt = st.consumables[c.id] || 0;
-          return `
-          <div class="card-dark" style="display:flex;justify-content:space-between;align-items:center;">
-            <div>
-              <strong>${escapeHtml(c.name)}</strong> ×${cnt}
-              <div style="font-size:10px;color:#94a3b8;">回復量/効果：${c.power}</div>
-            </div>
-            ${inDungeonMode && cnt > 0 ? `<button type="button" class="btn-primary-sm" data-use-pot="${c.id}">使用</button>` : ""}
-          </div>`;
-        })
-        .join("");
-    } else if (activeBagTab === "keyItems") {
-      const listHtml = (st.keyItems || [])
-        .map((k) => {
-          const activeSel = k === selectedKeyItemName;
-          return `
-          <button type="button" class="key-item-chip ${activeSel ? "active" : ""}" data-key-item="${escapeHtml(k)}">
-            ${escapeHtml(k)}
-          </button>`;
-        })
-        .join("");
-      const lore = selectedKeyItemName
-        ? (DATA.keyItemLore[selectedKeyItemName] || { subtitle: "大事なもの", story: "" })
-        : { subtitle: "", story: "大事なものはありません。" };
-      bodyHtml = `
-        <div class="card-dark">
-          <div class="field-label">所持大事なもの一覧</div>
-          <div class="key-item-list">${listHtml}</div>
-        </div>
-        <div class="key-item-detail-panel">
-          <div class="key-item-detail-title">${escapeHtml(selectedKeyItemName || "未選択")}</div>
-          <div class="key-item-detail-sub">${escapeHtml(lore.subtitle)}</div>
-          <p class="key-item-detail-story">${escapeHtml(lore.story)}</p>
-        </div>
-      `;
-    } else {
-      bodyHtml = (st.equips || [])
-        .map((eq) => {
-          const rObj = DATA.rarities.find((r) => r.key === eq.rarity) || DATA.rarities[0];
-          return `
-          <div class="card-dark">
-            <div style="display:flex;justify-content:space-between;align-items:center;">
-              <strong>${escapeHtml(eq.name)} ${eq.enhance ? `+${eq.enhance}` : ""}</strong>
-              <span style="font-size:10px;color:${escapeHtml(rObj.color)};">${escapeHtml(rObj.name)} / ${escapeHtml(eq.slot)}</span>
-            </div>
-            <div style="font-size:10px;color:#94a3b8;margin-top:3px;">攻+${eq.atk} / 防+${eq.def} / HP+${eq.hp}</div>
-          </div>`;
-        })
-        .join("") || `<div class="card-dark" style="color:#94a3b8;">所持装備はありません。</div>`;
-    }
-
-    openModal("かばん", tabsHtml + bodyHtml);
-
-    document.querySelectorAll("[data-bag-tab]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        activeBagTab = btn.dataset.bagTab;
-        openBagModal(inDungeonMode);
-      });
-    });
+    openModal(
+      "かばん",
+      `
+      <div class="field-label">消耗品</div>
+      ${consHtml}
+      <div class="field-label" style="margin-top:8px;">大事なもの</div>
+      ${keyHtml}
+    `,
+    );
 
     document.querySelectorAll("[data-use-pot]").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -1087,102 +1052,68 @@
 
     document.querySelectorAll("[data-key-item]").forEach((el) => {
       el.addEventListener("click", () => {
-        selectedKeyItemName = el.dataset.keyItem;
-        openBagModal(inDungeonMode);
+        const name = el.dataset.keyItem;
+        const lore = DATA.keyItemLore[name] || {
+          subtitle: "大事なもの",
+          story: "",
+        };
+        alert(`【${name}】
+${lore.subtitle}
+
+${lore.story}`);
       });
     });
   }
 
   function openStatusModal() {
     const st = STATE.get();
-    const targets = getActiveMemberTargets();
-    const curTarget = targets.find((t) => t.key === activeStatusTarget) || targets[0];
-    activeStatusTarget = curTarget.key;
+    const comp = STATE.getPlayerComputedStats();
+    const p = st.player;
 
-    const targetTabs = targets
-      .map(
-        (t) =>
-          `<button type="button" class="tab-btn ${t.key === activeStatusTarget ? "active" : ""}" data-st-target="${t.key}">${escapeHtml(t.label)}</button>`,
-      )
-      .join("");
+    const allocRow = (statKey, label) => `
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:5px 0;">
+        <span>${label}：<strong>${p.stats[statKey]}</strong></span>
+        <button type="button" class="btn-primary-sm" data-alloc="${statKey}" ${p.sp > 0 ? "" : "disabled"}>+1</button>
+      </div>`;
 
-    if (activeStatusTarget === "player") {
-      const comp = STATE.getPlayerComputedStats();
-      const p = st.player;
+    openModal(
+      "ステータス強化",
+      `
+      <div class="card-dark">
+        <div>Lv.${p.level}（EXP ${p.exp} / ${STATE.getReqExp(p.level)}） / 残りSP：<strong>${p.sp}</strong></div>
+        <div style="margin-top:4px;color:#e4be6a;">HP:${comp.maxHp} / MP:${comp.maxMp} / 攻撃:${comp.atk} / 防御:${comp.def} / 速度:${comp.spd}</div>
+      </div>
+      <div class="card-dark">
+        ${allocRow("vit", "VIT（体力・防御）")}
+        ${allocRow("mnd", "MND（精神・MP）")}
+        ${allocRow("str", "STR（攻撃力）")}
+        ${allocRow("agi", "AGI（素早さ）")}
+        <button type="button" id="btn-reset-sp" class="btn-ghost-abyss" style="margin-top:8px;">ポイント再割り振り</button>
+      </div>
+    `,
+    );
 
-      const allocRow = (statKey, label) => `
-        <div style="display:flex;justify-content:space-between;align-items:center;padding:5px 0;">
-          <span>${label}：<strong>${p.stats[statKey]}</strong></span>
-          <button type="button" class="btn-primary-sm" data-alloc="${statKey}" ${p.sp > 0 ? "" : "disabled"}>+1</button>
-        </div>`;
-
-      openModal(
-        "ステータス強化",
-        `
-        <div class="tab-bar">${targetTabs}</div>
-        <div class="card-dark">
-          <div>Lv.${p.level}（EXP ${p.exp} / ${STATE.getReqExp(p.level)}） / 残りSP：<strong>${p.sp}</strong></div>
-          <div style="margin-top:4px;color:#e4be6a;">HP:${comp.maxHp} / MP:${comp.maxMp} / 攻撃:${comp.atk} / 防御:${comp.def} / 速度:${comp.spd}</div>
-        </div>
-        <div class="card-dark">
-          ${allocRow("vit", "VIT（体力・防御）")}
-          ${allocRow("mnd", "MND（精神・MP）")}
-          ${allocRow("str", "STR（攻撃力）")}
-          ${allocRow("agi", "AGI（素早さ）")}
-          <button type="button" id="btn-reset-sp" class="btn-ghost-abyss" style="margin-top:8px;">再配分</button>
-        </div>
-      `,
-      );
-
-      document.querySelectorAll("[data-alloc]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          if (p.sp <= 0) return;
-          p.stats[btn.dataset.alloc] += 1;
-          p.sp -= 1;
-          const nextComp = STATE.getPlayerComputedStats();
-          p.hp = nextComp.maxHp;
-          p.mp = nextComp.maxMp;
-          STATE.saveGame();
-          renderTopScreen();
-          openStatusModal();
-        });
-      });
-
-      document.getElementById("btn-reset-sp")?.addEventListener("click", () => {
-        const refund = p.stats.vit + p.stats.mnd + p.stats.str + p.stats.agi;
-        p.stats = { vit: 0, mnd: 0, str: 0, agi: 0 };
-        p.sp += refund;
+    document.querySelectorAll("[data-alloc]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (p.sp <= 0) return;
+        p.stats[btn.dataset.alloc] += 1;
+        p.sp -= 1;
+        const nextComp = STATE.getPlayerComputedStats();
+        p.hp = nextComp.maxHp;
+        p.mp = nextComp.maxMp;
         STATE.saveGame();
         renderTopScreen();
         openStatusModal();
       });
-    } else {
-      const sv = STATE.getSpiritComputedStats(activeStatusTarget);
-      openModal(
-        "ステータス強化",
-        `
-        <div class="tab-bar">${targetTabs}</div>
-        <div class="card-dark" style="display:flex;gap:10px;align-items:center;">
-          ${renderSpiritShowcaseHtml(sv.spirit, "mini-showcase")}
-          <div>
-            <strong>${escapeHtml(sv.spirit.name)}</strong> <span class="lv-tag">Lv.${sv.level}</span>
-            <div style="font-size:10px;color:#cbd5e1;margin-top:2px;">職業：${escapeHtml(sv.job.name)} / 限界突破：+${sv.own.lb || 0}凸</div>
-            <div style="font-size:11px;color:#e4be6a;margin-top:4px;">HP:${sv.maxHp} / MP:${sv.maxMp} / 攻撃:${sv.atk} / 防御:${sv.def} / 速度:${sv.spd}</div>
-          </div>
-        </div>
-        <div class="card-dark">
-          <div class="field-label">英霊特性</div>
-          <div style="font-size:11px;color:#cbd5e1;">${escapeHtml(sv.spirit.trait)}</div>
-        </div>
-      `,
-      );
-    }
+    });
 
-    document.querySelectorAll("[data-st-target]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        activeStatusTarget = btn.dataset.stTarget;
-        openStatusModal();
-      });
+    document.getElementById("btn-reset-sp")?.addEventListener("click", () => {
+      const refund = p.stats.vit + p.stats.mnd + p.stats.str + p.stats.agi;
+      p.stats = { vit: 0, mnd: 0, str: 0, agi: 0 };
+      p.sp += refund;
+      STATE.saveGame();
+      renderTopScreen();
+      openStatusModal();
     });
   }
 
@@ -1218,41 +1149,28 @@
 
   function openForgeModal() {
     const st = STATE.get();
-    const targets = getActiveMemberTargets();
-    const curTarget = targets.find((t) => t.key === activeForgeTarget) || targets[0];
-    activeForgeTarget = curTarget.key;
-
-    const targetTabs = targets
-      .map(
-        (t) =>
-          `<button type="button" class="tab-btn ${t.key === activeForgeTarget ? "active" : ""}" data-fg-target="${t.key}">${escapeHtml(t.label)}</button>`,
-      )
-      .join("");
-
-    const memberEquippedUids = new Set(
-      Object.values(curTarget.eqMap || {}).filter(Boolean),
+    const equippedUidSet = new Set();
+    Object.values(st.player.equipment || {}).forEach(
+      (u) => u && equippedUidSet.add(u),
     );
-    const anyEquippedUids = new Set();
-    Object.values(st.player.equipment || {}).forEach((u) => u && anyEquippedUids.add(u));
     Object.values(st.spiritEquips || {}).forEach((map) => {
-      Object.values(map || {}).forEach((u) => u && anyEquippedUids.add(u));
+      Object.values(map || {}).forEach((u) => u && equippedUidSet.add(u));
     });
 
     const filtered = st.equips.filter((eq) => {
-      if (activeForgeFilter === "equipped") return memberEquippedUids.has(eq.uid);
-      if (activeForgeFilter === "unequipped") return !anyEquippedUids.has(eq.uid);
+      if (activeForgeFilter === "equipped") return equippedUidSet.has(eq.uid);
+      if (activeForgeFilter === "unequipped")
+        return !equippedUidSet.has(eq.uid);
       return true;
     });
 
     const listHtml = filtered
       .map((eq) => {
         const rule = CFG.forge.levels[eq.enhance + 1];
-        const isOnTarget = memberEquippedUids.has(eq.uid);
         return `
         <div class="card-dark" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
           <div>
             <strong>${escapeHtml(eq.name)} +${eq.enhance}</strong> <small>[${eq.slot}]</small>
-            ${isOnTarget ? `<span class="lv-tag" style="margin-left:4px;">装備中</span>` : ""}
             <div style="font-size:10px;color:#94a3b8;">
               ${rule ? `次強化：石${rule.stones} / ${rule.gold}G（成功率${rule.success}%）` : "最大強化到達"}
             </div>
@@ -1268,7 +1186,6 @@
     openModal(
       "鍛冶（強化・分解）",
       `
-      <div class="tab-bar">${targetTabs}</div>
       <div class="tab-bar">
         <button type="button" class="tab-btn ${activeForgeFilter === "all" ? "active" : ""}" data-fg-filter="all">すべて</button>
         <button type="button" class="tab-btn ${activeForgeFilter === "equipped" ? "active" : ""}" data-fg-filter="equipped">装備中</button>
@@ -1278,12 +1195,6 @@
     `,
     );
 
-    document.querySelectorAll("[data-fg-target]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        activeForgeTarget = btn.dataset.fgTarget;
-        openForgeModal();
-      });
-    });
     document.querySelectorAll("[data-fg-filter]").forEach((btn) => {
       btn.addEventListener("click", () => {
         activeForgeFilter = btn.dataset.fgFilter;
@@ -1441,18 +1352,9 @@
       bodyHtml = DATA.mobs
         .map(
           (m) => `
-        <div class="card-dark" style="display:flex;gap:10px;align-items:flex-start;">
-          <div class="art-placeholder bestiary-thumb">
-            <img class="art-img" src="${escapeHtml(m.img)}" alt="${escapeHtml(m.name)}" onload="this.classList.remove('hidden')" onerror="this.classList.add('hidden')" />
-            <span>${escapeHtml(m.name)}</span>
-          </div>
-          <div style="flex:1;min-width:0;">
-            <strong>${escapeHtml(m.name)}</strong> <small>[${escapeHtml(m.biome)}]</small>
-            <div style="font-size:10px;color:#e4be6a;margin-top:2px;">HP:${m.hp} / 攻:${m.atk} / 防:${m.def}</div>
-            <p style="font-size:11px;color:#cbd5e1;margin-top:4px;line-height:1.45;">${escapeHtml(m.desc)}</p>
-            <p style="font-size:10px;color:#94a3b8;margin-top:3px;line-height:1.4;">${escapeHtml(m.lore || "")}</p>
-            <div style="font-size:10px;color:#93c5fd;margin-top:3px;">SE設計：${escapeHtml(m.soundNote || "")}</div>
-          </div>
+        <div class="card-dark">
+          <strong>${escapeHtml(m.name)}</strong> <small>[${escapeHtml(m.biome)}]</small>
+          <div style="font-size:11px;color:#cbd5e1;margin-top:3px;">${escapeHtml(m.desc)}</div>
         </div>`,
         )
         .join("");
@@ -1460,72 +1362,32 @@
       bodyHtml = DATA.bosses
         .map(
           (b) => `
-        <div class="card-dark" style="display:flex;gap:10px;align-items:flex-start;">
-          <div class="art-placeholder bestiary-thumb">
-            <img class="art-img" src="${escapeHtml(b.img)}" alt="${escapeHtml(b.name)}" onload="this.classList.remove('hidden')" onerror="this.classList.add('hidden')" />
-            <span>${escapeHtml(b.name)}</span>
-          </div>
-          <div style="flex:1;min-width:0;">
-            <span class="boss-tag">第${b.chapter}章</span> <strong>${escapeHtml(b.name)}</strong>
-            <div style="font-size:10px;color:#fca5a5;margin-top:2px;">HP:${b.hp} / 攻:${b.atk} / 防:${b.def} / 鍵：${escapeHtml(b.keyItem)}</div>
-            <p style="font-size:11px;color:#cbd5e1;margin-top:4px;line-height:1.45;">${escapeHtml(b.desc)}</p>
-            <p style="font-size:10px;color:#94a3b8;margin-top:3px;line-height:1.4;">${escapeHtml(b.lore || "")}</p>
-            <div style="font-size:10px;color:#93c5fd;margin-top:3px;">SE設計：${escapeHtml(b.soundNote || "")}</div>
-          </div>
+        <div class="card-dark">
+          <strong>第${b.chapter}章：${escapeHtml(b.name)}</strong>
+          <div style="font-size:11px;color:#cbd5e1;margin-top:3px;">${escapeHtml(b.desc)}</div>
         </div>`,
         )
         .join("");
-    } else if (activeBestiaryTab === "biomes") {
-      bodyHtml = DATA.biomes
-        .map((bm) => {
-          const thumbs = (bm.imgs || [])
-            .map(
-              (p) =>
-                `<div class="art-placeholder biome-thumb"><img class="art-img" src="${escapeHtml(p)}" alt="${escapeHtml(bm.name)}" onload="this.classList.remove('hidden')" onerror="this.classList.add('hidden')" /><span>${escapeHtml(bm.name)}</span></div>`,
-            )
-            .join("");
-          return `
-          <div class="card-dark">
-            <div style="display:flex;justify-content:space-between;align-items:center;">
-              <strong style="color:${escapeHtml(bm.accent)};">${escapeHtml(bm.name)}</strong>
-              <span style="font-size:10px;color:#94a3b8;">${escapeHtml(bm.chapters)}</span>
-            </div>
-            <div class="biome-thumb-row" style="margin-top:6px;">${thumbs}</div>
-            <p style="font-size:11px;color:#cbd5e1;margin-top:6px;line-height:1.45;">${escapeHtml(bm.desc)}</p>
-            <p style="font-size:10px;color:#94a3b8;margin-top:3px;line-height:1.4;">${escapeHtml(bm.lore || "")}</p>
-            <div style="font-size:10px;color:#93c5fd;margin-top:3px;">環境音設計：${escapeHtml(bm.soundNote || "")}</div>
-          </div>`;
-        })
-        .join("");
-    } else if (activeBestiaryTab === "jobs") {
-      bodyHtml = DATA.jobs
+    } else if (activeBestiaryTab === "spirits") {
+      bodyHtml = DATA.spirits
         .map(
-          (j) => `
-        <div class="card-dark">
-          <div style="display:flex;justify-content:space-between;align-items:center;">
-            <strong>${escapeHtml(j.name)}</strong>
-            <span class="role-badge">${escapeHtml(j.role)}</span>
+          (sp) => `
+        <div class="card-dark" style="display:flex;gap:10px;align-items:center;">
+          ${renderSpiritShowcaseHtml(sp, "mini-showcase")}
+          <div>
+            <strong>${escapeHtml(sp.name)}</strong> <small>(★${sp.star})</small>
+            <div style="font-size:10px;color:#cbd5e1;">${escapeHtml(sp.trait)}</div>
           </div>
-          <div style="font-size:10px;color:#e4be6a;margin-top:3px;">${escapeHtml(j.equipHint)}</div>
-          <p style="font-size:11px;color:#cbd5e1;margin-top:4px;line-height:1.45;">${escapeHtml(j.desc)}</p>
-          <p style="font-size:10px;color:#94a3b8;margin-top:3px;line-height:1.4;">${escapeHtml(j.lore || "")}</p>
-          <div style="font-size:10px;color:#93c5fd;margin-top:3px;">SE設計：${escapeHtml(j.soundNote || "")}</div>
         </div>`,
         )
         .join("");
     } else {
-      bodyHtml = DATA.spirits
+      bodyHtml = DATA.biomes
         .map(
-          (sp) => `
-        <div class="card-dark" style="display:flex;gap:10px;align-items:flex-start;">
-          ${renderSpiritShowcaseHtml(sp, "mini-showcase")}
-          <div style="flex:1;min-width:0;">
-            <strong>${escapeHtml(sp.name)}</strong> <span style="font-size:10px;color:#fbbf24;">${"★".repeat(sp.star)}</span>
-            <div style="font-size:10px;color:#cbd5e1;margin-top:2px;">性別：${escapeHtml(sp.gender)} / ${escapeHtml(sp.height)} / ${escapeHtml(sp.weight)} / 好物：${escapeHtml(sp.favorite)}</div>
-            <div style="font-size:10px;color:#e4be6a;margin-top:2px;">特性：${escapeHtml(sp.trait)}</div>
-            <p style="font-size:10px;color:#cbd5e1;margin-top:4px;line-height:1.45;">${escapeHtml(sp.bio)}</p>
-            <p style="font-size:10px;color:#94a3b8;margin-top:2px;line-height:1.4;">${escapeHtml(sp.storySetting || "")}</p>
-          </div>
+          (bi) => `
+        <div class="card-dark">
+          <strong>${escapeHtml(bi.name)}</strong> <small>(${escapeHtml(bi.chapters)})</small>
+          <div style="font-size:11px;color:#cbd5e1;margin-top:3px;">${escapeHtml(bi.desc)}</div>
         </div>`,
         )
         .join("");
@@ -1534,78 +1396,104 @@
     openModal(
       "深淵図鑑",
       `
-      <div class="tab-bar five-cols">
-        <button type="button" class="tab-btn ${activeBestiaryTab === "mobs" ? "active" : ""}" data-best-tab="mobs">魔物</button>
-        <button type="button" class="tab-btn ${activeBestiaryTab === "bosses" ? "active" : ""}" data-best-tab="bosses">ボス</button>
-        <button type="button" class="tab-btn ${activeBestiaryTab === "biomes" ? "active" : ""}" data-best-tab="biomes">領域</button>
-        <button type="button" class="tab-btn ${activeBestiaryTab === "jobs" ? "active" : ""}" data-best-tab="jobs">職業</button>
-        <button type="button" class="tab-btn ${activeBestiaryTab === "spirits" ? "active" : ""}" data-best-tab="spirits">英霊</button>
+      <div class="tab-bar four-cols">
+        <button type="button" class="tab-btn ${activeBestiaryTab === "mobs" ? "active" : ""}" data-be-tab="mobs">魔物</button>
+        <button type="button" class="tab-btn ${activeBestiaryTab === "bosses" ? "active" : ""}" data-be-tab="bosses">ボス</button>
+        <button type="button" class="tab-btn ${activeBestiaryTab === "spirits" ? "active" : ""}" data-be-tab="spirits">英霊</button>
+        <button type="button" class="tab-btn ${activeBestiaryTab === "biomes" ? "active" : ""}" data-be-tab="biomes">バイオーム</button>
       </div>
       ${bodyHtml}
     `,
     );
 
-    document.querySelectorAll("[data-best-tab]").forEach((btn) => {
+    document.querySelectorAll("[data-be-tab]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        activeBestiaryTab = btn.dataset.bestTab;
+        activeBestiaryTab = btn.dataset.beTab;
         openBestiaryModal();
       });
     });
   }
 
-  function handleNavModal(modalKey) {
+  function handleModalAction(key) {
     if (SOUND) SOUND.playSe("click");
-    if (modalKey === "spirits") openSpiritsListModal();
-    else if (modalKey === "equip") openEquipModal();
-    else if (modalKey === "bag") openBagModal(false);
-    else if (modalKey === "party") openPartyModal();
-    else if (modalKey === "status") openStatusModal();
-    else if (modalKey === "build") openBuildModal();
-    else if (modalKey === "forge") openForgeModal();
-    else if (modalKey === "shop") openShopModal();
-    else if (modalKey === "gacha") openGachaModal(null);
-    else if (modalKey === "bestiary") openBestiaryModal();
+    switch (key) {
+      case "spirits":
+        openSpiritsListModal();
+        break;
+      case "equip":
+        openEquipModal();
+        break;
+      case "bag":
+        openBagModal(false);
+        break;
+      case "party":
+        openPartyModal();
+        break;
+      case "status":
+        openStatusModal();
+        break;
+      case "build":
+        openBuildModal();
+        break;
+      case "forge":
+        openForgeModal();
+        break;
+      case "shop":
+        if (SOUND) SOUND.playBgm("shop");
+        openShopModal();
+        break;
+      case "gacha":
+        if (SOUND) SOUND.playBgm("ritual");
+        openGachaModal(null);
+        break;
+      case "bestiary":
+        openBestiaryModal();
+        break;
+      case "settings":
+        openSettingsModal();
+        break;
+      case "news":
+        openNewsModal();
+        break;
+      case "terms":
+        openTermsModal();
+        break;
+      case "transfer":
+        openTransferModal();
+        break;
+      default:
+        break;
+    }
   }
 
-  function bindEvents() {
+  function bindUiEvents() {
+    // 最初の画面タップ／キー操作でAudioContextを解放
+    const unlockOnce = () => {
+      if (SOUND) SOUND.unlockAudio();
+    };
+    window.addEventListener("pointerdown", unlockOnce, { passive: true });
+    window.addEventListener("keydown", unlockOnce, { passive: true });
+
     document.getElementById("screen-splash")?.addEventListener("click", () => {
-      if (splashTimer) clearTimeout(splashTimer);
+      if (splashTimer) {
+        clearTimeout(splashTimer);
+        splashTimer = null;
+      }
       showScreen("screen-title");
     });
 
     document.getElementById("btn-start-game")?.addEventListener("click", () => {
       if (SOUND) SOUND.playSe("click");
-      const st = STATE.get();
-      if (st.created) {
-        showScreen("screen-top");
-      } else {
-        renderJobCreator();
-        showScreen("screen-create");
-      }
+      renderJobCreator();
+      showScreen("screen-create");
     });
 
     document
       .getElementById("btn-continue-game")
       ?.addEventListener("click", () => {
         if (SOUND) SOUND.playSe("click");
-        if (STATE.loadGame()) {
-          showScreen("screen-top");
-        }
-      });
-
-    document.getElementById("btn-title-news")?.addEventListener("click", () => {
-      if (SOUND) SOUND.playSe("click");
-      openNewsModal();
-    });
-    document.getElementById("btn-title-terms")?.addEventListener("click", () => {
-      if (SOUND) SOUND.playSe("click");
-      openTermsModal();
-    });
-    document
-      .getElementById("btn-title-transfer")
-      ?.addEventListener("click", () => {
-        if (SOUND) SOUND.playSe("click");
-        openTransferModal();
+        STATE.loadGame();
+        showScreen("screen-top");
       });
 
     document
@@ -1618,11 +1506,12 @@
     document.querySelectorAll(".gender-selector .btn-choice").forEach((btn) => {
       btn.addEventListener("click", () => {
         if (SOUND) SOUND.playSe("click");
+        selectedGender = btn.dataset.gender;
         document
           .querySelectorAll(".gender-selector .btn-choice")
-          .forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
-        selectedGender = btn.dataset.gender || "male";
+          .forEach((b) => {
+            b.classList.toggle("active", b === btn);
+          });
         renderJobCreator();
       });
     });
@@ -1631,11 +1520,20 @@
       .getElementById("btn-confirm-create")
       ?.addEventListener("click", () => {
         if (SOUND) SOUND.playSe("click");
-        const nameInput = document.getElementById("input-player-name");
-        const nameVal = (nameInput?.value || "").trim() || "アビス";
-        STATE.initNewPlayer(nameVal, selectedGender, selectedJobId);
-        STATE.get().progress.reminiscenceCleared.prologue = true;
+        const st = STATE.get();
+        const inputVal = (
+          document.getElementById("input-player-name")?.value || ""
+        ).trim();
+        st.player.name = inputVal || "アビス";
+        st.player.gender = selectedGender;
+        st.player.jobId = selectedJobId;
+        st.created = true;
+        st.progress.reminiscenceCleared.prologue = true;
+        const comp = STATE.getPlayerComputedStats();
+        st.player.hp = comp.maxHp;
+        st.player.mp = comp.maxMp;
         STATE.saveGame();
+
         playStorySequence(
           "PROLOGUE",
           DATA.prologueStory,
@@ -1648,8 +1546,8 @@
 
     document.getElementById("btn-story-next")?.addEventListener("click", () => {
       if (SOUND) SOUND.playSe("click");
-      storyIndex += 1;
-      if (storyIndex < storyQueue.length) {
+      if (storyIndex + 1 < storyQueue.length) {
+        storyIndex += 1;
         renderCurrentStoryLine();
       } else {
         finishStorySequence();
@@ -1663,49 +1561,54 @@
 
     document.getElementById("btn-story-home")?.addEventListener("click", () => {
       if (SOUND) SOUND.playSe("click");
-      finishStorySequence();
+      storyOnComplete = null;
+      showScreen("screen-top");
     });
 
     document
       .getElementById("btn-endroll-finish")
       ?.addEventListener("click", () => {
         if (SOUND) SOUND.playSe("click");
-        const cb = storyOnComplete;
-        storyOnComplete = null;
-        if (typeof cb === "function") cb();
-        else showScreen("screen-top");
+        finishStorySequence();
       });
 
-    document.getElementById("top-status-bar")?.addEventListener("click", () => {
-      if (SOUND) SOUND.playSe("click");
-      openHeroDetailModal();
-    });
-    document.getElementById("camp-hero-art")?.addEventListener("click", () => {
-      if (SOUND) SOUND.playSe("click");
-      openHeroDetailModal();
-    });
+    document
+      .getElementById("top-status-bar")
+      ?.addEventListener("click", openHeroDetailModal);
+    document
+      .getElementById("camp-hero-art")
+      ?.addEventListener("click", openHeroDetailModal);
+
     document
       .getElementById("btn-top-settings-circle")
       ?.addEventListener("click", (e) => {
         e.stopPropagation();
-        if (SOUND) SOUND.playSe("click");
-        openSettingsModal();
+        handleModalAction("settings");
       });
 
-    document.getElementById("btn-top-news")?.addEventListener("click", () => {
-      if (SOUND) SOUND.playSe("click");
-      openNewsModal();
-    });
-    document.getElementById("btn-top-terms")?.addEventListener("click", () => {
-      if (SOUND) SOUND.playSe("click");
-      openTermsModal();
-    });
+    document
+      .getElementById("btn-title-news")
+      ?.addEventListener("click", () => handleModalAction("news"));
+    document
+      .getElementById("btn-title-terms")
+      ?.addEventListener("click", () => handleModalAction("terms"));
+    document
+      .getElementById("btn-title-transfer")
+      ?.addEventListener("click", () => handleModalAction("transfer"));
+
+    document
+      .getElementById("btn-top-news")
+      ?.addEventListener("click", () => handleModalAction("news"));
+    document
+      .getElementById("btn-top-terms")
+      ?.addEventListener("click", () => handleModalAction("terms"));
     document
       .getElementById("btn-top-transfer")
-      ?.addEventListener("click", () => {
-        if (SOUND) SOUND.playSe("click");
-        openTransferModal();
-      });
+      ?.addEventListener("click", () => handleModalAction("transfer"));
+
+    document.querySelectorAll(".bottom-nav-grid .nav-btn").forEach((btn) => {
+      btn.addEventListener("click", () => handleModalAction(btn.dataset.modal));
+    });
 
     document
       .getElementById("btn-enter-dungeon")
@@ -1714,18 +1617,17 @@
         launchDungeon();
       });
 
-    document.querySelectorAll(".bottom-nav-grid .nav-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        handleNavModal(btn.dataset.modal);
-      });
-    });
-
     document
       .getElementById("btn-dungeon-home")
       ?.addEventListener("click", () => {
         if (SOUND) SOUND.playSe("click");
         DUNGEON.returnToCamp();
       });
+
+    document.getElementById("btn-dng-bag")?.addEventListener("click", () => {
+      if (SOUND) SOUND.playSe("click");
+      openBagModal(true);
+    });
 
     document
       .getElementById("btn-open-fullmap")
@@ -1734,31 +1636,33 @@
         openModal("全体マップ", DUNGEON.buildFullMapHtml());
       });
 
-    document.getElementById("btn-dng-bag")?.addEventListener("click", () => {
-      if (SOUND) SOUND.playSe("click");
-      openBagModal(true);
-    });
-
-    document.getElementById("btn-close-modal")?.addEventListener("click", () => {
-      if (SOUND) SOUND.playSe("click");
-      closeModal();
-    });
-
     document.getElementById("btn-modal-home")?.addEventListener("click", () => {
       if (SOUND) SOUND.playSe("click");
       closeModal();
       DUNGEON.stop();
       showScreen("screen-top");
     });
+
+    document
+      .getElementById("btn-close-modal")
+      ?.addEventListener("click", () => {
+        if (SOUND) SOUND.playSe("click");
+        closeModal();
+      });
+
+    document
+      .getElementById("modal-backdrop")
+      ?.addEventListener("click", (e) => {
+        if (e.target.id === "modal-backdrop") closeModal();
+      });
   }
 
   window.addEventListener("DOMContentLoaded", () => {
-    STATE.loadGame();
     const st = STATE.get();
-    if (SOUND && typeof SOUND.setEnabled === "function") {
-      SOUND.setEnabled(st.settings.soundEnabled !== false);
+    if (SOUND && st.settings && st.settings.soundEnabled === false) {
+      SOUND.setEnabled(false);
     }
-    bindEvents();
+    bindUiEvents();
     startSplashSequence();
   });
 })();
