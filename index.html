@@ -7,7 +7,7 @@
       content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
     />
     <title>abyss -深淵のダンジョン-</title>
-    <link rel="stylesheet" href="css/style.css" />
+    <link rel="stylesheet" href="./css/styles.css" />
   </head>
   <body>
     <div id="app-shell">
@@ -38,7 +38,9 @@
         data-bg="assets/img/bg_title.png"
       >
         <div class="title-top-meta">
-          <span id="title-version-label" class="title-version-badge">Ver. 1.0.0</span>
+          <span id="title-version-label" class="title-version-badge"
+            >Ver. 1.0.0</span
+          >
         </div>
         <div class="bg-overlay-dark"></div>
         <div class="title-content">
@@ -61,7 +63,11 @@
               <button type="button" id="btn-title-terms" class="icon-text-link">
                 <span class="link-icon">📜</span><span>規約</span>
               </button>
-              <button type="button" id="btn-title-transfer" class="icon-text-link">
+              <button
+                type="button"
+                id="btn-title-transfer"
+                class="icon-text-link"
+              >
                 <span class="link-icon">🔗</span><span>連携・引継ぎ</span>
               </button>
             </div>
@@ -78,7 +84,14 @@
           <h2>冒険者登録</h2>
           <div class="header-right-actions">
             <span class="step-tag">PROLOGUE SETUP</span>
-            <button type="button" id="btn-create-to-title" class="btn-home-pill" title="タイトルへ戻る">タイトル</button>
+            <button
+              type="button"
+              id="btn-create-to-title"
+              class="btn-home-pill"
+              title="タイトルへ戻る"
+            >
+              タイトル
+            </button>
           </div>
         </div>
         <div class="scroll-body">
@@ -116,7 +129,11 @@
             <span class="field-label">初期職業選択（全10種）</span>
             <div id="job-preview-box" class="job-preview-box">
               <div id="job-preview-art" class="art-placeholder portrait-sm">
-                <img id="job-preview-img" class="art-img hidden" alt="職業立ち絵" />
+                <img
+                  id="job-preview-img"
+                  class="art-img hidden"
+                  alt="職業立ち絵"
+                />
                 <span id="job-preview-art-label">立ち絵枠 (768×1024)</span>
               </div>
               <div class="job-preview-info">
@@ -147,14 +164,24 @@
         <div class="story-header">
           <span id="story-chapter-label" class="chapter-pill">PROLOGUE</span>
           <div class="header-right-actions">
-            <button type="button" id="btn-story-home" class="btn-ghost-sm hidden">ホーム</button>
+            <button
+              type="button"
+              id="btn-story-home"
+              class="btn-ghost-sm hidden"
+            >
+              ホーム
+            </button>
             <button id="btn-story-skip" class="btn-ghost-sm">スキップ ≫</button>
           </div>
         </div>
         <div id="story-normal-view" class="story-normal-view">
           <div class="story-art-frame">
             <div id="story-art-box" class="art-placeholder story-ratio">
-              <img id="story-art-img" class="art-img hidden" alt="ストーリー挿絵" />
+              <img
+                id="story-art-img"
+                class="art-img hidden"
+                alt="ストーリー挿絵"
+              />
               <span id="story-art-label">挿絵枠 (1080×720)</span>
             </div>
           </div>
@@ -189,7 +216,9 @@
             </div>
             <div class="endroll-block">
               <h4>深淵の果てへ</h4>
-              <p>古の秘宝を手にし、愛する人への希望を抱いて。<br>そしてB100Fの無限の深淵へ……。</p>
+              <p>
+                古の秘宝を手にし、愛する人への希望を抱いて。<br />そしてB100Fの無限の深淵へ……。
+              </p>
             </div>
           </div>
           <button id="btn-endroll-finish" class="btn-primary-abyss">
@@ -201,8 +230,15 @@
       <!-- ==================== 4. ゲーム内トップ画面（安置エリア） ==================== -->
       <section id="screen-top" class="screen" data-bg="assets/img/bg_camp.png">
         <div id="camp-fullscreen-bg" class="camp-fullscreen-bg">
-          <img id="camp-bg-img" class="camp-bg-img hidden" src="assets/img/bg_camp.png" alt="安置エリア背景" />
-          <span id="camp-bg-hint" class="camp-bg-hint">背景差し込み枠 (assets/img/bg_camp.png)</span>
+          <img
+            id="camp-bg-img"
+            class="camp-bg-img hidden"
+            src="assets/img/bg_camp.png"
+            alt="安置エリア背景"
+          />
+          <span id="camp-bg-hint" class="camp-bg-hint"
+            >背景差し込み枠 (assets/img/bg_camp.png)</span
+          >
         </div>
         <div class="bg-overlay-camp"></div>
 
@@ -254,8 +290,12 @@
           <div class="currency-row">
             <div class="currency-chips-group">
               <span class="curr-chip gold">G: <b id="top-gold">500</b></span>
-              <span class="curr-chip stone">錬成石: <b id="top-stones">10</b></span>
-              <span class="curr-chip soul">英霊魂: <b id="top-souls">10</b></span>
+              <span class="curr-chip stone"
+                >錬成石: <b id="top-stones">10</b></span
+              >
+              <span class="curr-chip soul"
+                >英霊魂: <b id="top-souls">10</b></span
+              >
             </div>
             <button
               type="button"
@@ -263,7 +303,9 @@
               class="btn-settings-circle"
               title="設定・管理"
               aria-label="設定"
-            >⚙</button>
+            >
+              ⚙
+            </button>
           </div>
         </header>
 
@@ -277,7 +319,11 @@
               role="button"
               tabindex="0"
             >
-              <img id="camp-hero-img" class="art-img hidden" alt="主人公立ち絵" />
+              <img
+                id="camp-hero-img"
+                class="art-img hidden"
+                alt="主人公立ち絵"
+              />
               <span id="camp-hero-art-label">主人公立ち絵 (768×1024)</span>
             </div>
             <div class="hero-pedestal"></div>
@@ -347,7 +393,9 @@
               <span class="minimap-label">MAP</span>
             </button>
             <div class="zoom-pill-row">
-              <button id="btn-dungeon-home" class="btn-hud-xs home-btn">ホーム</button>
+              <button id="btn-dungeon-home" class="btn-hud-xs home-btn">
+                ホーム
+              </button>
               <button id="btn-zoom-reset" class="btn-hud-xs">1.0x</button>
             </div>
           </div>
@@ -375,8 +423,12 @@
             <h4>リスポーン（安置エリア）へ移動</h4>
             <p>現在の進行状態を保存し、安全地帯である安置エリアへ戻ります。</p>
             <div class="esc-respawn-actions">
-              <button type="button" id="btn-esc-confirm" class="btn-primary-sm">リスポーンに戻る</button>
-              <button type="button" id="btn-esc-cancel" class="btn-ghost-sm">探索を続ける</button>
+              <button type="button" id="btn-esc-confirm" class="btn-primary-sm">
+                リスポーンに戻る
+              </button>
+              <button type="button" id="btn-esc-cancel" class="btn-ghost-sm">
+                探索を続ける
+              </button>
             </div>
           </div>
         </div>
@@ -390,14 +442,28 @@
 
         <!-- 右下：押しやすい攻撃・スキル・魔法・かばんボタン -->
         <div class="action-buttons-zone">
-          <button id="btn-dng-bag" class="btn-skill-circle bag-btn" title="かばん">
+          <button
+            id="btn-dng-bag"
+            class="btn-skill-circle bag-btn"
+            title="かばん"
+          >
             <span>かばん</span>
           </button>
-          <button id="btn-dng-magic" class="btn-skill-circle magic-btn" data-skill="1" title="魔法">
+          <button
+            id="btn-dng-magic"
+            class="btn-skill-circle magic-btn"
+            data-skill="1"
+            title="魔法"
+          >
             <span>魔法</span>
             <small id="cd-skill-2"></small>
           </button>
-          <button id="btn-skill-1" class="btn-skill-circle sub" data-skill="0" title="スキル">
+          <button
+            id="btn-skill-1"
+            class="btn-skill-circle sub"
+            data-skill="0"
+            title="スキル"
+          >
             <span>スキル</span>
             <small id="cd-skill-1"></small>
           </button>
@@ -408,7 +474,9 @@
         <div class="dungeon-bottom-stack">
           <div id="dng-log-box" class="dng-log-box"></div>
           <div class="dungeon-control-strip">
-            <button id="btn-toggle-auto" class="btn-ctrl active">AUTO: ON</button>
+            <button id="btn-toggle-auto" class="btn-ctrl active">
+              AUTO: ON
+            </button>
             <button id="btn-cycle-speed" class="btn-ctrl">1x</button>
             <button id="btn-manual-save" class="btn-ctrl">セーブ</button>
             <button id="btn-escape-dungeon" class="btn-ctrl danger">
@@ -424,7 +492,11 @@
             <h4 id="chest-popup-title">秘宝の宝箱を開封！</h4>
             <p id="chest-popup-desc">黄金と英霊魂を手に入れた</p>
             <div id="chest-popup-items" class="chest-popup-items"></div>
-            <button type="button" id="btn-close-chest-popup" class="btn-primary-sm chest-close-btn">
+            <button
+              type="button"
+              id="btn-close-chest-popup"
+              class="btn-primary-sm chest-close-btn"
+            >
               閉じる
             </button>
           </div>
@@ -457,7 +529,9 @@
           <div class="modal-header">
             <h3 id="modal-title">メニュー</h3>
             <div class="modal-header-actions">
-              <button type="button" id="btn-modal-home" class="btn-home-pill">ホーム</button>
+              <button type="button" id="btn-modal-home" class="btn-home-pill">
+                ホーム
+              </button>
               <button id="btn-close-modal" class="btn-close-x">✕</button>
             </div>
           </div>
