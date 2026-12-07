@@ -899,21 +899,25 @@ body {
   flex-shrink: 0;
 }
 
-/* 中央：主人公立ち絵強調・浮き出し演出 */
+/* 中央：特大主人公全身立ち絵・インパクト演出 */
 .camp-center {
   position: relative;
   z-index: 2;
   flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-end;
   gap: 8px;
-  padding: 4px 0;
+  padding: 2px 0 4px;
 }
 
 .camp-hero-showcase {
   position: relative;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -922,16 +926,16 @@ body {
 
 .hero-aura-ring {
   position: absolute;
-  width: 175px;
-  height: 175px;
+  width: 240px;
+  height: 240px;
   border-radius: 50%;
   background: radial-gradient(
     circle,
-    rgba(167, 139, 250, 0.36) 0%,
-    rgba(228, 190, 106, 0.14) 52%,
+    rgba(167, 139, 250, 0.42) 0%,
+    rgba(228, 190, 106, 0.18) 52%,
     transparent 72%
   );
-  filter: blur(6px);
+  filter: blur(8px);
   pointer-events: none;
   animation: auraPulse 2.8s ease-in-out infinite;
 }
@@ -940,10 +944,10 @@ body {
   0%,
   100% {
     transform: scale(0.96);
-    opacity: 0.75;
+    opacity: 0.78;
   }
   50% {
-    transform: scale(1.06);
+    transform: scale(1.07);
     opacity: 1;
   }
 }
@@ -951,30 +955,141 @@ body {
 .hero-stand-featured {
   position: relative;
   z-index: 2;
-  width: 214px;
-  height: 286px;
+  height: 100%;
+  max-height: 365px;
+  aspect-ratio: 3 / 4;
+  width: auto;
   cursor: pointer;
-  border: 1.5px solid rgba(228, 190, 106, 0.78);
-  background: rgba(15, 19, 34, 0.74);
+  border: 1.5px solid rgba(228, 190, 106, 0.85);
+  background: rgba(15, 19, 34, 0.58);
   box-shadow:
-    0 0 32px rgba(139, 92, 246, 0.55),
-    0 0 18px rgba(228, 190, 106, 0.28),
-    0 16px 30px rgba(0, 0, 0, 0.82),
-    inset 0 0 18px rgba(228, 190, 106, 0.2);
+    0 0 38px rgba(139, 92, 246, 0.6),
+    0 0 22px rgba(228, 190, 106, 0.35),
+    0 18px 34px rgba(0, 0, 0, 0.85),
+    inset 0 0 20px rgba(228, 190, 106, 0.24);
+}
+
+.hero-stand-featured .art-img {
+  object-fit: contain;
 }
 
 .hero-pedestal {
-  width: 186px;
-  height: 16px;
-  margin-top: -6px;
+  width: 230px;
+  height: 18px;
+  margin-top: -8px;
   border-radius: 50%;
   background: radial-gradient(
     ellipse at center,
-    rgba(228, 190, 106, 0.68) 0%,
-    rgba(124, 58, 237, 0.34) 58%,
+    rgba(228, 190, 106, 0.75) 0%,
+    rgba(124, 58, 237, 0.38) 58%,
     transparent 100%
   );
   filter: blur(3px);
+}
+
+/* ==================== 4-2 / 4-3. 英霊商店・英霊の義（スマホ全画面専用スクリーン） ==================== */
+.fullscreen-feature-screen {
+  background: #0a0c16;
+  justify-content: space-between;
+}
+
+.feature-hero-stage {
+  position: relative;
+  width: 100%;
+  height: 46%;
+  min-height: 250px;
+  max-height: 390px;
+  background: radial-gradient(circle at 50% 40%, #2a1d44 0%, #0d101d 100%);
+  border-bottom: 1.5px solid rgba(228, 190, 106, 0.45);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.feature-stage-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: 1;
+}
+
+.feature-stage-fallback {
+  position: relative;
+  z-index: 0;
+  font-size: 12px;
+  color: rgba(228, 190, 106, 0.55);
+  border: 1px dashed rgba(228, 190, 106, 0.35);
+  padding: 10px 16px;
+  border-radius: 10px;
+}
+
+.feature-stage-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: linear-gradient(
+    180deg,
+    rgba(8, 10, 18, 0.62) 0%,
+    rgba(8, 10, 18, 0.12) 48%,
+    rgba(10, 12, 22, 0.96) 100%
+  );
+  pointer-events: none;
+}
+
+.feature-top-bar {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  left: 12px;
+  right: 12px;
+  z-index: 3;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.feature-title-pill {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  color: #f4cf72;
+  background: rgba(10, 12, 22, 0.78);
+  border: 1px solid rgba(228, 190, 106, 0.45);
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+
+.feature-stage-caption {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 10px;
+  z-index: 3;
+}
+
+.feature-stage-caption h2 {
+  font-size: 20px;
+  font-weight: 900;
+  color: #fff;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.85);
+}
+
+.feature-stage-caption p {
+  font-size: 11px;
+  color: #cbd5e1;
+  margin-top: 2px;
+}
+
+.feature-scroll-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px 14px calc(16px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
 .dive-cta-box {

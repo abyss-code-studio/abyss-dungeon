@@ -313,8 +313,8 @@
 
   function renderSpiritShowcaseHtml(spirit, sizeClass) {
     const star = spirit.star || 1;
-    const bgPath = `assets/img/spirit_bg_star${star}.png`;
-    const spPath = `assets/img/spirit_sp_${spirit.id.replace("sp_", "")}.png`;
+    const bgPath = `assets/img/spirit_bg_${spirit.id}.png`;
+    const spPath = `assets/img/spirit_${spirit.id}.png`;
     const fxClass = `rarity-fx-star${star}`;
     const starLabel = "★".repeat(star);
     return `
@@ -1389,6 +1389,11 @@
   function openShopModal() {
     const st = STATE.get();
     const curGold = st.currencies.gold || 0;
+    const bodyEl = document.getElementById("shop-screen-body");
+    if (!bodyEl) return;
+
+    showScreen("screen-shop");
+    if (SOUND) SOUND.playBgm("shop");
 
     const itemsHtml = DATA.consumables
       .map((c) => {
@@ -1416,16 +1421,10 @@
 
     const soulOverInit = 150 > curGold;
 
-    openModal(
-      "英霊商店",
-      `
+    bodyEl.innerHTML = `
       <div class="card-dark" style="display:flex;justify-content:space-around;align-items:center;padding:8px 10px;border-color:rgba(228,190,106,0.5);">
         <span>現在のゴールド：<strong style="color:#f4cf72;font-size:15px;">${curGold}G</strong></span>
         <span>所持英霊魂：<strong style="color:#d8a8ff;font-size:14px;">${st.currencies.souls}個</strong></span>
-      </div>
-      <div class="art-placeholder shop-banner-art-lg">
-        <img class="art-img" src="assets/img/banner_shop.png" alt="英霊商店" onload="this.classList.remove('hidden')" onerror="this.classList.add('hidden')" />
-        <span>英霊商店バナー (assets/img/banner_shop.png)</span>
       </div>
       <div class="card-dark" style="display:flex;flex-direction:column;gap:6px;">
         <div style="display:flex;justify-content:space-between;align-items:center;">
@@ -1444,8 +1443,7 @@
         </div>
       </div>
       ${itemsHtml}
-    `,
-    );
+    `;
 
     const parseQty = (raw) => {
       const n = Math.floor(Number(raw));
@@ -1483,7 +1481,6 @@
       st.currencies.gold -= total;
       st.currencies.souls += q;
       STATE.saveGame();
-      renderTopScreen();
       openShopModal();
     });
 
@@ -1513,7 +1510,6 @@
         st.currencies.gold -= total;
         st.consumables[c.id] = (st.consumables[c.id] || 0) + q;
         STATE.saveGame();
-        renderTopScreen();
         openShopModal();
       });
     });
@@ -1521,6 +1517,12 @@
 
   function openGachaModal(batchRes) {
     const st = STATE.get();
+    const bodyEl = document.getElementById("gacha-screen-body");
+    if (!bodyEl) return;
+
+    showScreen("screen-gacha");
+    if (SOUND) SOUND.playBgm("ritual");
+
     let bannerHtml = `
       <div class="gacha-banner">
         <strong>英霊の義（★3: 6% / ★2: 30% / ★1: 64%）</strong>
@@ -1556,36 +1558,26 @@
         `</div>`;
     }
 
-    openModal(
-      "英霊の義",
-      `
+    bodyEl.innerHTML = `
       <div class="card-dark" style="text-align:center;padding:8px 10px;border-color:rgba(216,168,255,0.45);">
         <span>現在の所持英霊魂：<strong style="color:#d8a8ff;font-size:15px;">${st.currencies.souls}個</strong></span>
       </div>
-
-      <div class="art-placeholder gacha-banner-art-lg">
-        <img class="art-img" src="assets/img/banner_gacha.png" alt="英霊の義" onload="this.classList.remove('hidden')" onerror="this.classList.add('hidden')" />
-        <span>英霊の義バナー (assets/img/banner_gacha.png)</span>
-      </div>
       ${bannerHtml}
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px;">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px;">
         <button type="button" id="btn-gacha-1" class="btn-primary-abyss" ${st.currencies.souls >= 1 ? "" : "disabled"}>単発（魂1）</button>
         <button type="button" id="btn-gacha-10" class="btn-secondary-abyss" ${st.currencies.souls >= 10 ? "" : "disabled"}>10連（魂10）</button>
       </div>
       ${resultsHtml}
-    `,
-    );
+    `;
 
     document.getElementById("btn-gacha-1")?.addEventListener("click", () => {
       const res = FORGE_GACHA.runGachaBatch(1);
       STATE.saveGame();
-      renderTopScreen();
       openGachaModal(res);
     });
     document.getElementById("btn-gacha-10")?.addEventListener("click", () => {
       const res = FORGE_GACHA.runGachaBatch(10);
       STATE.saveGame();
-      renderTopScreen();
       openGachaModal(res);
     });
   }
@@ -1939,15 +1931,14 @@
       .getElementById("btn-title-transfer")
       ?.addEventListener("click", () => handleModalAction("transfer"));
 
-    document
-      .getElementById("btn-top-news")
-      ?.addEventListener("click", () => handleModalAction("news"));
-    document
-      .getElementById("btn-top-terms")
-      ?.addEventListener("click", () => handleModalAction("terms"));
-    document
-      .getElementById("btn-top-transfer")
-      ?.addEventListener("click", () => handleModalAction("transfer"));
+    document.getElementById("btn-shop-back")?.addEventListener("click", () => {
+      if (SOUND) SOUND.playSe("click");
+      showScreen("screen-top");
+    });
+    document.getElementById("btn-gacha-back")?.addEventListener("click", () => {
+      if (SOUND) SOUND.playSe("click");
+      showScreen("screen-top");
+    });
 
     document.querySelectorAll(".bottom-nav-grid .nav-btn").forEach((btn) => {
       btn.addEventListener("click", () => handleModalAction(btn.dataset.modal));

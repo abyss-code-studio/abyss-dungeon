@@ -267,7 +267,7 @@
           </div>
         </header>
 
-        <!-- 中央：強調演出付き大型主人公立ち絵＆ダンジョン突入ボタン -->
+            <!-- 中央：特大主人公全身立ち絵＆ダンジョン突入ボタン -->
         <main class="camp-center">
           <div class="camp-hero-showcase">
             <div class="hero-aura-ring"></div>
@@ -281,18 +281,6 @@
               <span id="camp-hero-art-label">主人公立ち絵 (768×1024)</span>
             </div>
             <div class="hero-pedestal"></div>
-          </div>
-
-          <div class="camp-icon-links">
-            <button type="button" id="btn-top-news" class="icon-text-link">
-              <span class="link-icon">📢</span><span>お知らせ</span>
-            </button>
-            <button type="button" id="btn-top-terms" class="icon-text-link">
-              <span class="link-icon">📜</span><span>規約</span>
-            </button>
-            <button type="button" id="btn-top-transfer" class="icon-text-link">
-              <span class="link-icon">🔗</span><span>連携・引継ぎ</span>
-            </button>
           </div>
 
           <div class="dive-cta-box">
@@ -321,6 +309,57 @@
           <button class="nav-btn" data-modal="bestiary">図鑑</button>
         </nav>
       </section>
+
+      <!-- ==================== 4-2. 英霊商店（全画面専用スクリーン） ==================== -->
+      <section id="screen-shop" class="screen fullscreen-feature-screen">
+        <div class="feature-hero-stage">
+          <img
+            id="shop-stage-img"
+            class="feature-stage-img hidden"
+            src="assets/img/banner_shop.png"
+            alt="英霊商店"
+            onload="this.classList.remove('hidden')"
+            onerror="this.classList.add('hidden')"
+          />
+          <div class="feature-stage-fallback">英霊商店ビジュアル (1080×960)</div>
+          <div class="feature-stage-overlay"></div>
+          <div class="feature-top-bar">
+            <span class="feature-title-pill">ABYSS RELIC SHOP</span>
+            <button type="button" id="btn-shop-back" class="btn-home-pill">ホームへ戻る</button>
+          </div>
+          <div class="feature-stage-caption">
+            <h2>英霊商店</h2>
+            <p>深淵の探索を支える秘薬と英霊魂の交易場</p>
+          </div>
+        </div>
+        <div id="shop-screen-body" class="feature-scroll-body"></div>
+      </section>
+
+      <!-- ==================== 4-3. 英霊の義（全画面専用スクリーン） ==================== -->
+      <section id="screen-gacha" class="screen fullscreen-feature-screen">
+        <div class="feature-hero-stage">
+          <img
+            id="gacha-stage-img"
+            class="feature-stage-img hidden"
+            src="assets/img/banner_gacha.png"
+            alt="英霊の義"
+            onload="this.classList.remove('hidden')"
+            onerror="this.classList.add('hidden')"
+          />
+          <div class="feature-stage-fallback">英霊の義ビジュアル (1080×960)</div>
+          <div class="feature-stage-overlay"></div>
+          <div class="feature-top-bar">
+            <span class="feature-title-pill">RITUAL OF SPIRITS</span>
+            <button type="button" id="btn-gacha-back" class="btn-home-pill">ホームへ戻る</button>
+          </div>
+          <div class="feature-stage-caption">
+            <h2>英霊の義</h2>
+            <p>深淵に眠る歴戦の英霊を召喚する古の儀式</p>
+          </div>
+        </div>
+        <div id="gacha-screen-body" class="feature-scroll-body"></div>
+      </section>
+    
 
       <!-- ==================== 5. ダンジョン探索・2D完全見下ろし戦闘画面 ==================== -->
       <section id="screen-dungeon" class="screen">
