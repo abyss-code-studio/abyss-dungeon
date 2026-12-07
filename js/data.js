@@ -399,7 +399,7 @@ window.ABYSS_DATA = {
       id: "waste", name: "荒野", chapters: "第3〜4章",
       floorColor: "#2b2318", gridColor: "#3d3121", accent: "#f59e0b",
       imgs: ["assets/img/bg_waste_1.png", "assets/img/bg_waste_2.png", "assets/img/bg_waste_3.png"],
-      desc: "乾いた砂塵と崩れた古遺跡が続く荒涼の層。視界を遮る砂嵐と岩塊ゴーレムが冒険者の行く手を阻む。",
+      desc: "乾いた砂塵と崩れた遺跡が続く荒涼の層。視界を遮る砂嵐と岩塊ゴーレムが冒険者の行く手を阻む。",
       lore: "かつて栄えた古代の採掘跡や試練の荒地。砂塵の向こうに朽ちた石像と凶暴な獣が潜む。",
       soundNote: "乾いた砂の擦れる音と遠くで唸る砂嵐の低音SE。"
     },
