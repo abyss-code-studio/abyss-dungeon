@@ -18,7 +18,7 @@
   let rafId = null;
   let lastTime = 0;
   let accTime = 0;
-    let chestAutoTimer = null;
+  let chestAutoTimer = null;
   let descendingFloor = false;
   let respawnConfirmOpen = false;
 
@@ -43,13 +43,17 @@
         </div>
       `;
       document.body.appendChild(panel);
-      document.getElementById("btn-respawn-cancel")?.addEventListener("click", () => {
-        closeRespawnConfirmPanel();
-      });
-      document.getElementById("btn-respawn-confirm")?.addEventListener("click", () => {
-        closeRespawnConfirmPanel();
-        escapeDungeon();
-      });
+      document
+        .getElementById("btn-respawn-cancel")
+        ?.addEventListener("click", () => {
+          closeRespawnConfirmPanel();
+        });
+      document
+        .getElementById("btn-respawn-confirm")
+        ?.addEventListener("click", () => {
+          closeRespawnConfirmPanel();
+          escapeDungeon();
+        });
     }
     panel.classList.remove("hidden");
   }
@@ -58,7 +62,6 @@
     respawnConfirmOpen = false;
     document.getElementById("respawn-confirm-overlay")?.classList.add("hidden");
   }
-
 
   let floorData = {
     chapter: 1,
@@ -928,12 +931,23 @@
         );
       }
     });
-    if (!descendingFloor && floorData.stairPos && floorData.stairPos.x === ptx && floorData.stairPos.y === pty) {
+    if (
+      !descendingFloor &&
+      floorData.stairPos &&
+      floorData.stairPos.x === ptx &&
+      floorData.stairPos.y === pty
+    ) {
       if (floorData.boss && floorData.boss.hp > 0) return;
       descendingFloor = true;
       try {
-        const nextChapter = Math.max(1, Number(floorData.chapter) || st.progress.chapter || 1);
-        const nextFloor = Math.max(1, (Number(floorData.floor) || st.progress.floor || 1) + 1);
+        const nextChapter = Math.max(
+          1,
+          Number(floorData.chapter) || st.progress.chapter || 1,
+        );
+        const nextFloor = Math.max(
+          1,
+          (Number(floorData.floor) || st.progress.floor || 1) + 1,
+        );
         st.player.hp = Math.max(1, playerEnt.hp);
         st.player.mp = Math.max(0, playerEnt.mp);
         st.progress.chapter = nextChapter;
@@ -944,9 +958,6 @@
         descendingFloor = false;
       }
     }
-
-    
-
   }
 
   function updateSimulation(dt) {
@@ -1599,7 +1610,7 @@
     miniCanvas = document.getElementById("minimap-canvas");
     miniCtx = miniCanvas ? miniCanvas.getContext("2d") : null;
 
-    window.addEventListener("keydown", e => {
+    window.addEventListener("keydown", (e) => {
       if (e.code === "Escape" && active) {
         e.preventDefault();
         if (respawnConfirmOpen) closeRespawnConfirmPanel();
@@ -1608,9 +1619,8 @@
       }
       keys[e.code] = true;
     });
-    window.addEventListener("keyup", e => { keys[e.code] = false; });
-
-
+    window.addEventListener("keyup", (e) => {
+      keys[e.code] = false;
     });
 
     if (canvas) {
@@ -1784,9 +1794,11 @@
         }
       });
 
-    document.getElementById("btn-escape-dungeon")?.addEventListener("click", () => {
-      openRespawnConfirmPanel();
-    });
+    document
+      .getElementById("btn-escape-dungeon")
+      ?.addEventListener("click", () => {
+        openRespawnConfirmPanel();
+      });
   }
 
   function start(options) {
@@ -1822,12 +1834,18 @@
         let bg = "#07080d";
         if (floorData.explored[y][x]) {
           const t = floorData.tiles[y][x];
-          const hasChest = floorData.treasureChests.some(c => !c.opened && Math.floor(c.x / TILE) === x && Math.floor(c.y / TILE) === y);
+          const hasChest = floorData.treasureChests.some(
+            (c) =>
+              !c.opened &&
+              Math.floor(c.x / TILE) === x &&
+              Math.floor(c.y / TILE) === y,
+          );
           if (x === ptx && y === pty) bg = "#38bdf8";
           else if (t === 2) bg = "#fbbf24";
           else if (hasChest) bg = "#f59e0b";
           else if (t === 3 && !floorData.fountainUsed) bg = "#22d3ee";
-          else if (floorData.roomType === "monsterHouse" && t === 1) bg = "#7f1d1d";
+          else if (floorData.roomType === "monsterHouse" && t === 1)
+            bg = "#7f1d1d";
           else if (t === 1) bg = "#334155";
           else bg = "#111827";
         }
@@ -1851,7 +1869,6 @@
     useConsumableInDungeon,
     buildFullMapHtml,
     refreshParty: syncPartyEntities,
-    refreshBgm: playDungeonBgm
+    refreshBgm: playDungeonBgm,
   };
 })();
-    
