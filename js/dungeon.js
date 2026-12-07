@@ -196,6 +196,19 @@
     document.getElementById("chest-popup-overlay")?.classList.add("hidden");
   }
 
+  function openRespawnConfirmPanel() {
+    const panel = document.getElementById("esc-respawn-panel");
+    if (!panel) return;
+    if (window.ABYSS_SOUND) window.ABYSS_SOUND.playSe("click");
+    panel.classList.remove("hidden");
+  }
+
+  function closeRespawnConfirmPanel() {
+    const panel = document.getElementById("esc-respawn-panel");
+    if (!panel) return;
+    panel.classList.add("hidden");
+  }
+
   function generateFloor(chapter, floor, skipCutin) {
     const st = STATE.get();
     const biome = pickBiomeForFloor(chapter, floor, st.progress.cleared);
@@ -434,6 +447,8 @@
         radius: 10,
         hp: sv.maxHp,
         maxHp: sv.maxHp,
+        mp: sv.maxMp,
+        maxMp: sv.maxMp,
         atk: sv.atk,
         spd: sv.spd,
         atkCooldown: 0.5,
@@ -999,6 +1014,7 @@
 
   function returnToCamp() {
     closeChestPopup();
+    closeRespawnConfirmPanel();
     const st = STATE.get();
     st.player.hp = Math.max(1, playerEnt.hp);
     st.player.mp = playerEnt.mp;
@@ -1009,6 +1025,7 @@
 
   function escapeDungeon() {
     closeChestPopup();
+    closeRespawnConfirmPanel();
     const st = STATE.get();
     st.player.hp = Math.max(1, playerEnt.hp);
     st.player.mp = playerEnt.mp;
@@ -1270,6 +1287,7 @@
 
       followerEnts.forEach(f => {
         const fPct = Math.max(0, Math.min(100, (f.hp / Math.max(1, f.maxHp)) * 100));
+        const fMpPct = Math.max(0, Math.min(100, ((f.mp || 0) / Math.max(1, f.maxMp || 1)) * 100));
         html += `
           <div class="pt-unit-block">
             <div class="pt-unit-header">
@@ -1279,6 +1297,7 @@
             </div>
             <div class="pt-unit-bars">
               <div class="gauge-track"><div class="gauge-fill hp" style="width:${fPct}%"></div></div>
+              <div class="gauge-track"><div class="gauge-fill mp" style="width:${fMpPct}%"></div></div>
             </div>
           </div>`;
       });
@@ -1350,8 +1369,26 @@
     miniCanvas = document.getElementById("minimap-canvas");
     miniCtx = miniCanvas ? miniCanvas.getContext("2d") : null;
 
-    window.addEventListener("keydown", e => { keys[e.code] = true; });
+    window.addEventListener("keydown", e => {
+      keys[e.code] = true;
+      if (e.key === "Escape" && active) {
+        e.preventDefault();
+        const panel = document.getElementById("esc-respawn-panel");
+        if (panel && !panel.classList.contains("hidden")) {
+          closeRespawnConfirmPanel();
+        } else {
+          openRespawnConfirmPanel();
+        }
+      }
+    });
     window.addEventListener("keyup", e => { keys[e.code] = false; });
+
+    document.getElementById("btn-esc-respawn-confirm")?.addEventListener("click", () => {
+      returnToCamp();
+    });
+    document.getElementById("btn-esc-respawn-cancel")?.addEventListener("click", () => {
+      closeRespawnConfirmPanel();
+    });
 
     if (canvas) {
       canvas.addEventListener("wheel", e => {
@@ -1483,6 +1520,7 @@
     onChapterClearCallback = options?.onChapterClear || null;
     onEndingCallback = options?.onEnding || null;
     if (!canvas) bindControls();
+    closeRespawnConfirmPanel();
     const st = STATE.get();
     active = true;
     lastTime = 0;
@@ -1495,6 +1533,7 @@
   function stop() {
     active = false;
     closeChestPopup();
+    closeRespawnConfirmPanel();
     if (rafId) {
       cancelAnimationFrame(rafId);
       rafId = null;
