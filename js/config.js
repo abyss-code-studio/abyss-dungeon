@@ -1,26 +1,26 @@
 /* =========================================================
    abyss -深淵のダンジョン- 設定・バランス定数管理
-   ※数値調整・確率・Admin初期値はここで一元管理
 ========================================================= */
 window.ABYSS_CONFIG = {
   appName: "abyss -深淵のダンジョン-",
+  version: "Ver. 1.0.0",
+  developer: "abyss_code",
+  studio: "abyss_code Studio",
   storageKey: "abyss_dungeon_save_v1",
   maxChapter: 10,
   endlessStartFloor: 100,
 
-  // ガチャ（英霊の義）排出確率（合計 100%）
   gacha: {
     costSingle: 1,
     costTen: 10,
     rates: {
-      3: 6,   // ★3: 6%
-      2: 30,  // ★2: 30%
-      1: 64   // ★1: 64%
+      3: 6,
+      2: 30,
+      1: 64
     },
     maxLimitBreak: 10
   },
 
-  // 鍛冶強化（+1〜+10）テーブル
   forge: {
     maxEnhance: 10,
     levels: {
@@ -37,22 +37,22 @@ window.ABYSS_CONFIG = {
     }
   },
 
-  // リソース獲得・特殊部屋・ダンジョン倍率
+  // 100階層クリア想定バランス調整
   rewards: {
-    chapterClearSouls: 100,
-    treasureRoomSoulChance: 85,
-    treasureRoomSoulAmount: 10,
-    mobSoulChance: 2,
-    bossSoulChance: 25,
-    monsterHouseMult: 1.6,
+    expPerFloorStep: 42,
+    chapterClearSouls: 120,
+    treasureRoomSoulChance: 88,
+    treasureRoomSoulAmount: 12,
+    mobSoulChance: 3,
+    bossSoulChance: 30,
+    monsterHouseMult: 1.65,
     roomChances: {
       monsterHouse: 12,
-      treasure: 12,
+      treasure: 13,
       fountain: 14
     }
   },
 
-  // ダンジョン画面の縮小・ズーム・速度設定
   dungeonView: {
     defaultZoom: 1.0,
     minZoom: 0.65,
@@ -61,7 +61,6 @@ window.ABYSS_CONFIG = {
     speeds: [1, 2, 4, 8]
   },
 
-  // Adminモード初期値（デバッグ・検証用）
   adminDefaults: {
     startChapter: 1,
     startFloor: 1,
@@ -70,6 +69,6 @@ window.ABYSS_CONFIG = {
     stones: 100,
     souls: 100,
     topPotionCount: 10,
-    grantEnhanceLevel: 6
+    grantEnhanceLevel: 8
   }
 };

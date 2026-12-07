@@ -1,6 +1,8 @@
 /* =========================================================
    abyss -深淵のダンジョン- 完全見下ろし2Dダンジョン探索・戦闘
-   ※オート時の壁はまり完全防止（タイル経路探索＋スタック回避）搭載
+   ※B100Fエンドレス毎階層ランダムバイオーム / 特殊部屋固定背景
+   ※同行PTメンバー壁はまり完全防止 / エスケープ専用帰還処理
+   ※宝箱ポップアップ＆レジェンダリー/ミシック特別演出
 ========================================================= */
 (function () {
   const CFG = window.ABYSS_CONFIG;
@@ -16,11 +18,13 @@
   let rafId = null;
   let lastTime = 0;
   let accTime = 0;
+  let chestAutoTimer = null;
 
   let floorData = {
     chapter: 1,
     floor: 1,
     biome: DATA.biomes[0],
+    bgImagePath: "assets/img/bg_grass_1.png",
     roomType: "normal",
     tiles: [],
     explored: [],
@@ -53,9 +57,7 @@
     skillCooldowns: [0, 0],
     stuckTimer: 0,
     lastCheckX: 0,
-    lastCheckY: 0,
-    escapeAngle: null,
-    escapeTimer: 0
+    lastCheckY: 0
   };
 
   let followerEnts = [];
@@ -77,10 +79,12 @@
 
   let camera = { x: 0, y: 0 };
   let onEscapeCallback = null;
+  let onChapterClearCallback = null;
+  let onEndingCallback = null;
 
   function pushLog(msg) {
     floorData.logs.unshift(msg);
-    if (floorData.logs.length > 5) floorData.logs.pop();
+    if (floorData.logs.length > 4) floorData.logs.pop();
     const box = document.getElementById("dng-log-box");
     if (box) {
       box.innerHTML = floorData.logs.map(l => `<div>${escapeHtml(l)}</div>`).join("");
@@ -88,15 +92,27 @@
   }
 
   function escapeHtml(str) {
-    return String(str)
+    return String(str || "")
       .replace(/&/g, "&amp;")
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;");
   }
 
-  function getBiomeForChapter(ch) {
-    const idx = Math.floor((ch - 1) / 2) % DATA.biomes.length;
+  // 本編は章に応じたバイオーム、B100F以上のエンドレスは階段降下ごとに完全ランダム切替
+  function pickBiomeForFloor(chapter, floor, isCleared) {
+    if (isCleared && floor >= CFG.endlessStartFloor) {
+      return DATA.biomes[Math.floor(Math.random() * DATA.biomes.length)];
+    }
+    const idx = Math.floor((chapter - 1) / 2) % DATA.biomes.length;
     return DATA.biomes[idx];
+  }
+
+  function pickBgImagePath(biome, roomType) {
+    if (roomType === "monsterHouse") return DATA.specialRoomBgs.monsterHouse;
+    if (roomType === "treasure") return DATA.specialRoomBgs.treasure;
+    if (roomType === "boss") return DATA.specialRoomBgs.boss;
+    const arr = biome.imgs || [biome.img];
+    return arr[Math.floor(Math.random() * arr.length)];
   }
 
   function showTransitionOverlay(subText, titleText, descText, themeClass) {
@@ -115,9 +131,58 @@
     }, 950);
   }
 
+  function showRareDropCelebration(rarityKey, itemName) {
+    if (window.ABYSS_SOUND) window.ABYSS_SOUND.playSe("rare");
+    const toast = document.getElementById("rare-drop-toast");
+    const badge = document.getElementById("rare-drop-badge");
+    const nameEl = document.getElementById("rare-drop-name");
+    if (!toast || !badge || !nameEl) return;
+    const isMythic = rarityKey === "mythic";
+    badge.textContent = isMythic ? "✦ MYTHIC DROP ✦" : "★ LEGENDARY DROP ★";
+    badge.style.background = isMythic ? "#ff2a55" : "#f59e0b";
+    badge.style.color = isMythic ? "#fff" : "#141008";
+    nameEl.textContent = itemName;
+    toast.classList.remove("hidden");
+    setTimeout(() => {
+      toast.classList.add("hidden");
+    }, 2400);
+  }
+
+  function openChestPopup(title, desc, itemsList) {
+    const st = STATE.get();
+    if (window.ABYSS_SOUND) window.ABYSS_SOUND.playSe("chest");
+    const overlay = document.getElementById("chest-popup-overlay");
+    if (!overlay) return;
+    document.getElementById("chest-popup-title").textContent = title;
+    document.getElementById("chest-popup-desc").textContent = desc;
+    document.getElementById("chest-popup-items").innerHTML = (itemsList || [])
+      .map(it => `<div class="chest-reward-chip">${escapeHtml(it)}</div>`)
+      .join("");
+    overlay.classList.remove("hidden");
+
+    if (chestAutoTimer) {
+      clearTimeout(chestAutoTimer);
+      chestAutoTimer = null;
+    }
+    // オート中は約3秒で自動クローズ、手動時は「閉じる」ボタンでクローズ
+    if (st.settings.autoBattle) {
+      chestAutoTimer = setTimeout(() => {
+        closeChestPopup();
+      }, 3000);
+    }
+  }
+
+  function closeChestPopup() {
+    if (chestAutoTimer) {
+      clearTimeout(chestAutoTimer);
+      chestAutoTimer = null;
+    }
+    document.getElementById("chest-popup-overlay")?.classList.add("hidden");
+  }
+
   function generateFloor(chapter, floor, skipCutin) {
     const st = STATE.get();
-    const biome = getBiomeForChapter(chapter);
+    const biome = pickBiomeForFloor(chapter, floor, st.progress.cleared);
     const isBossFloor = (floor % 10 === 0);
 
     const tiles = Array.from({ length: MAP_H }, () => Array(MAP_W).fill(0));
@@ -169,7 +234,7 @@
 
     let roomType = "normal";
     let themeClass = "";
-    let cutinTitle = `第${chapter}章 B${floor}F`;
+    let cutinTitle = st.progress.cleared ? `ENDLESS B${floor}F` : `第${chapter}章 B${floor}F`;
     let cutinDesc = `${biome.name}の深淵へ足を踏み入れた`;
 
     if (isBossFloor) {
@@ -184,18 +249,20 @@
         roomType = "monsterHouse";
         themeClass = "monster-house";
         cutinTitle = "MONSTER HOUSE!";
-        cutinDesc = "魔物の群れに囲まれた！高報酬の好機でもある";
+        cutinDesc = "魔物の群れに囲まれた！高報酬の好機";
       } else if (roll < rc.monsterHouse + rc.treasure) {
         roomType = "treasure";
         themeClass = "treasure";
         cutinTitle = "TREASURE ROOM";
-        cutinDesc = "黄金と英霊魂の輝きが眠る秘宝の間";
+        cutinDesc = "秘宝の宝箱が眠るお宝部屋";
       } else if (roll < rc.monsterHouse + rc.treasure + rc.fountain) {
         roomType = "fountain";
         cutinTitle = "MYSTIC FOUNTAIN";
         cutinDesc = "神秘の泉がHPとMPを清める";
       }
     }
+
+    const bgImagePath = pickBgImagePath(biome, roomType);
 
     const startRoom = rooms[0];
     const endRoom = rooms[rooms.length - 1];
@@ -207,14 +274,12 @@
     playerEnt.stuckTimer = 0;
     playerEnt.lastCheckX = playerEnt.x;
     playerEnt.lastCheckY = playerEnt.y;
-    playerEnt.escapeAngle = null;
-    playerEnt.escapeTimer = 0;
 
     const stairPos = { x: endRoom.cx, y: endRoom.cy };
     tiles[stairPos.y][stairPos.x] = 2;
 
     let fountainPos = null;
-    if (roomType === "fountain" && rooms.length > 1) {
+    if (roomType === "fountain") {
       fountainPos = { x: startRoom.cx + 1, y: startRoom.cy };
       if (tiles[fountainPos.y]?.[fountainPos.x] === 1) {
         tiles[fountainPos.y][fountainPos.x] = 3;
@@ -238,7 +303,8 @@
 
     const biomeMobs = DATA.mobs.filter(m => m.biome === biome.id);
     const poolMobs = biomeMobs.length ? biomeMobs : DATA.mobs;
-    const scaleMult = (1 + (chapter - 1) * 0.35 + (floor - 1) * 0.08) * (roomType === "monsterHouse" ? CFG.rewards.monsterHouseMult : 1.0);
+    const endlessBoost = st.progress.cleared ? (1 + Math.max(0, floor - CFG.endlessStartFloor) * 0.06) : 1.0;
+    const scaleMult = (1 + (chapter - 1) * 0.35 + (floor - 1) * 0.08) * endlessBoost * (roomType === "monsterHouse" ? CFG.rewards.monsterHouseMult : 1.0);
 
     const enemies = [];
     const mobCount = roomType === "monsterHouse" ? 12 : (isBossFloor ? 2 : 6);
@@ -268,13 +334,14 @@
     let boss = null;
     if (isBossFloor) {
       const bTpl = DATA.bosses.find(b => b.chapter === chapter) || DATA.bosses[DATA.bosses.length - 1];
-      const bMult = 1 + Math.floor((floor - 1) / 10) * 0.4;
+      const bMult = (1 + Math.floor((floor - 1) / 10) * 0.4) * endlessBoost;
       const bHp = Math.round(bTpl.hp * bMult);
       boss = {
         uid: "boss_" + chapter + "_" + floor,
         tplId: bTpl.id,
         name: bTpl.name,
         isBoss: true,
+        keyItem: bTpl.keyItem,
         x: (endRoom.cx + 0.5) * TILE,
         y: (endRoom.cy - 1 + 0.5) * TILE,
         radius: 19,
@@ -293,6 +360,7 @@
       chapter,
       floor,
       biome,
+      bgImagePath,
       roomType,
       tiles,
       explored,
@@ -315,7 +383,7 @@
 
     if (!skipCutin) {
       showTransitionOverlay(
-        roomType === "boss" ? "BOSS FLOOR" : "ABYSS FLOOR",
+        roomType === "boss" ? "BOSS FLOOR" : (st.progress.cleared ? "ENDLESS ABYSS" : "ABYSS FLOOR"),
         cutinTitle,
         cutinDesc,
         themeClass
@@ -342,14 +410,19 @@
         id: spId,
         name: sv.spirit.name,
         star: sv.spirit.star,
-        x: playerEnt.x + (idx + 1) * 12,
-        y: playerEnt.y + 10,
+        jobName: sv.job.name,
+        lv: sv.level,
+        x: playerEnt.x + (idx + 1) * 10,
+        y: playerEnt.y + 8,
         radius: 10,
         hp: sv.maxHp,
         maxHp: sv.maxHp,
         atk: sv.atk,
         spd: sv.spd,
-        atkCooldown: 0.5
+        atkCooldown: 0.5,
+        stuckTime: 0,
+        lastX: playerEnt.x,
+        lastY: playerEnt.y
       };
     });
   }
@@ -370,12 +443,13 @@
     return true;
   }
 
-  // BFSタイル経路探索で次の通過タイル中心座標を返す（L字・U字通路での壁はまり防止）
   function findNextWaypoint(fromX, fromY, goalX, goalY) {
     const sx = Math.floor(fromX / TILE);
     const sy = Math.floor(fromY / TILE);
     const gx = Math.floor(goalX / TILE);
     const gy = Math.floor(goalY / TILE);
+    if (sx < 0 || sx >= MAP_W || sy < 0 || sy >= MAP_H) return { x: goalX, y: goalY };
+    if (gx < 0 || gx >= MAP_W || gy < 0 || gy >= MAP_H) return { x: goalX, y: goalY };
     if (sx === gx && sy === gy) return { x: goalX, y: goalY };
 
     const visited = Array.from({ length: MAP_H }, () => Array(MAP_W).fill(false));
@@ -414,7 +488,6 @@
     };
   }
 
-  // 壁スリップ＋広角360度迂回移動（引っかかり完全防止）
   function tryMoveWithDetour(ent, ang, speedPx) {
     const startX = ent.x;
     const startY = ent.y;
@@ -426,7 +499,6 @@
 
     const actualMoved = Math.hypot(ent.x - startX, ent.y - startY);
     if (actualMoved < speedPx * 0.45) {
-      // 15度刻みで進行可能な方向を全探索し、目標角度に最も近い空き方向へ進む
       let bestAngle = null;
       let bestScore = -Infinity;
       for (let step = 1; step <= 12; step++) {
@@ -498,8 +570,10 @@
       }
       playerEnt.mp -= mpCost;
       playerEnt.skillCooldowns[skillIdx] = skillIdx === 0 ? 3.0 : 5.5;
+      if (window.ABYSS_SOUND) window.ABYSS_SOUND.playSe("skill");
     } else {
       playerEnt.atkCooldown = Math.max(0.22, 0.52 / Math.max(0.7, playerEnt.spd));
+      if (window.ABYSS_SOUND) window.ABYSS_SOUND.playSe("attack");
     }
 
     const mult = isSkill ? (skillIdx === 0 ? 1.85 : 2.75) : 1.0;
@@ -546,8 +620,8 @@
         continue;
       }
       const mhMult = en.isMH ? CFG.rewards.monsterHouseMult : 1.0;
-      const goldGain = Math.round((en.isBoss ? 260 : 22) * (1 + (floorData.chapter - 1) * 0.3) * mhMult);
-      const expGain = Math.round((en.isBoss ? 140 : 18) * (1 + (floorData.chapter - 1) * 0.25) * mhMult);
+      const goldGain = Math.round((en.isBoss ? 300 : 28) * (1 + (floorData.chapter - 1) * 0.35) * mhMult);
+      const expGain = Math.round((en.isBoss ? 180 : 26) * (1 + (floorData.chapter - 1) * 0.28) * mhMult);
       st.currencies.gold += goldGain;
       const lvUp = STATE.addExp(expGain);
 
@@ -557,11 +631,15 @@
         pushLog(`★ ${en.name}から英霊魂を1個獲得！`);
       }
 
-      if (Math.random() * 100 < (en.isBoss ? 85 : 14)) {
+      if (Math.random() * 100 < (en.isBoss ? 88 : 16)) {
         const dropped = generateRandomEquip(floorData.chapter, en.isBoss);
         st.equips.push(dropped);
-        const tag = (dropped.rarity === "legendary" || dropped.rarity === "mythic") ? "【希少ドロップ】" : "";
-        pushLog(`${tag}装備入手：「${dropped.name}」`);
+        if (dropped.rarity === "legendary" || dropped.rarity === "mythic") {
+          showRareDropCelebration(dropped.rarity, dropped.name);
+          pushLog(`✦【希少獲得】${dropped.name}を入手！`);
+        } else {
+          pushLog(`装備入手：「${dropped.name}」`);
+        }
       }
 
       if (lvUp) {
@@ -570,7 +648,7 @@
       }
 
       if (en.isBoss) {
-        handleBossDefeated();
+        handleBossDefeated(en);
       }
     }
     floorData.enemies = survivors;
@@ -581,13 +659,13 @@
 
   function generateRandomEquip(chapter, isBoss) {
     const slot = DATA.equipSlots[Math.floor(Math.random() * DATA.equipSlots.length)];
-    const rRoll = Math.random() * 100 + (isBoss ? 25 : 0) + chapter * 3;
+    const rRoll = Math.random() * 100 + (isBoss ? 28 : 0) + chapter * 3.5;
     let rarity = DATA.rarities[0];
-    if (rRoll > 115) rarity = DATA.rarities[5];
-    else if (rRoll > 95) rarity = DATA.rarities[4];
-    else if (rRoll > 75) rarity = DATA.rarities[3];
-    else if (rRoll > 50) rarity = DATA.rarities[2];
-    else if (rRoll > 25) rarity = DATA.rarities[1];
+    if (rRoll > 112) rarity = DATA.rarities[5];
+    else if (rRoll > 92) rarity = DATA.rarities[4];
+    else if (rRoll > 72) rarity = DATA.rarities[3];
+    else if (rRoll > 48) rarity = DATA.rarities[2];
+    else if (rRoll > 24) rarity = DATA.rarities[1];
 
     const prefixes = ["深淵の", "黒曜の", "星辰の", "古の", "紅蓮の"];
     const name = `${rarity.name === "コモン" ? "" : prefixes[chapter % prefixes.length]}${slot}具`;
@@ -605,28 +683,43 @@
     };
   }
 
-  function handleBossDefeated() {
+  function handleBossDefeated(bossEnt) {
     const st = STATE.get();
     st.currencies.souls += CFG.rewards.chapterClearSouls;
-    pushLog(`ボス撃破！第${floorData.chapter}章クリア報酬：英霊魂+${CFG.rewards.chapterClearSouls}`);
 
-    if (floorData.chapter < CFG.maxChapter) {
-      st.progress.chapter = floorData.chapter + 1;
+    if (bossEnt && bossEnt.keyItem && !st.keyItems.includes(bossEnt.keyItem)) {
+      st.keyItems.push(bossEnt.keyItem);
+      pushLog(`★ 大事なもの「${bossEnt.keyItem}」を獲得！`);
+    }
+
+    const clearedCh = floorData.chapter;
+    if (!st.progress.clearedChapters.includes(clearedCh)) {
+      st.progress.clearedChapters.push(clearedCh);
+    }
+
+    if (clearedCh < CFG.maxChapter) {
+      st.progress.chapter = clearedCh + 1;
       st.progress.floor = 1;
       STATE.saveGame();
-      setTimeout(() => {
-        if (!active) return;
+      stop();
+      if (typeof onChapterClearCallback === "function") {
+        onChapterClearCallback(clearedCh);
+      } else {
+        active = true;
+        rafId = requestAnimationFrame(loop);
         generateFloor(st.progress.chapter, st.progress.floor, false);
-      }, 950);
+      }
     } else {
       st.progress.cleared = true;
       if (!st.keyItems.includes("古の秘宝")) {
         st.keyItems.push("古の秘宝");
-        pushLog("★ 大事なもの「古の秘宝」を獲得！");
       }
       st.progress.floor = Math.max(st.progress.floor + 1, CFG.endlessStartFloor);
       STATE.saveGame();
-      pushLog(`第10章制覇！エンドレス深淵（B${st.progress.floor}F）へ突入！`);
+      stop();
+      if (typeof onEndingCallback === "function") {
+        onEndingCallback();
+      }
     }
   }
 
@@ -651,15 +744,24 @@
       if (ch.opened) return;
       if (Math.hypot(playerEnt.x - ch.x, playerEnt.y - ch.y) < 26) {
         ch.opened = true;
-        const goldAmt = 120 * floorData.chapter;
+        const goldAmt = 140 * floorData.chapter;
         st.currencies.gold += goldAmt;
-        let msg = `宝箱を開けた！+${goldAmt}G`;
+        const rewardItems = [`ゴールド +${goldAmt}G`];
         if (Math.random() * 100 < CFG.rewards.treasureRoomSoulChance) {
           st.currencies.souls += CFG.rewards.treasureRoomSoulAmount;
-          msg += ` / 英霊魂+${CFG.rewards.treasureRoomSoulAmount}個！`;
+          rewardItems.push(`英霊魂 +${CFG.rewards.treasureRoomSoulAmount}個`);
         }
-        spawnBurst(ch.x, ch.y, "#f4cf72", 12);
-        pushLog(msg);
+        if (Math.random() < 0.45) {
+          const eq = generateRandomEquip(floorData.chapter, false);
+          st.equips.push(eq);
+          rewardItems.push(`装備「${eq.name}」`);
+          if (eq.rarity === "legendary" || eq.rarity === "mythic") {
+            showRareDropCelebration(eq.rarity, eq.name);
+          }
+        }
+        spawnBurst(ch.x, ch.y, "#f4cf72", 14);
+        pushLog(`宝箱開封：${rewardItems.join(" / ")}`);
+        openChestPopup("秘宝の宝箱を開封！", "深淵の財宝を獲得しました", rewardItems);
       }
     });
 
@@ -719,13 +821,11 @@
         goalY = target.y;
       }
 
-      // BFS経路探索で次の通路タイル中心を取得（壁越し直線移動によるスタック防止）
       const wp = findNextWaypoint(playerEnt.x, playerEnt.y, goalX, goalY);
       const ang = Math.atan2(wp.y - playerEnt.y, wp.x - playerEnt.x);
       playerEnt.facingAngle = ang;
 
       if (!target || bestDist > 54) {
-        // スタック検知（0.45秒間ほとんど動けていなければ現在タイル中心へスナップ＆迂回）
         playerEnt.stuckTimer += dt;
         if (playerEnt.stuckTimer >= 0.45) {
           const movedSinceCheck = Math.hypot(playerEnt.x - playerEnt.lastCheckX, playerEnt.y - playerEnt.lastCheckY);
@@ -756,20 +856,46 @@
     revealAround(playerEnt.x, playerEnt.y, 5);
     checkRoomInteractions();
 
+    // 同行PTメンバーの追従＆壁・ブロック引っかかり完全防止
     followerEnts.forEach((f, idx) => {
       f.atkCooldown = Math.max(0, f.atkCooldown - dt);
       const angOffset = (idx - 1) * 0.9 + Math.PI;
-      const tx = playerEnt.x + Math.cos(playerEnt.facingAngle + angOffset) * 34;
-      const ty = playerEnt.y + Math.sin(playerEnt.facingAngle + angOffset) * 34;
-      const dToSlot = Math.hypot(tx - f.x, ty - f.y);
-      if (dToSlot > 220) {
-        f.x = playerEnt.x;
-        f.y = playerEnt.y;
-      } else if (dToSlot > 8) {
-        tryMoveWithDetour(f, Math.atan2(ty - f.y, tx - f.x), 125 * f.spd * dt);
+      const tx = playerEnt.x + Math.cos(playerEnt.facingAngle + angOffset) * 32;
+      const ty = playerEnt.y + Math.sin(playerEnt.facingAngle + angOffset) * 32;
+      const dToPlayer = Math.hypot(playerEnt.x - f.x, playerEnt.y - f.y);
+
+      if (dToPlayer > 170) {
+        // 離れすぎたりブロック裏に回り込んだ場合は歩行可能タイルへワープ追従
+        const cx = (Math.floor(playerEnt.x / TILE) + 0.5) * TILE;
+        const cy = (Math.floor(playerEnt.y / TILE) + 0.5) * TILE;
+        f.x = cx;
+        f.y = cy;
+        f.stuckTime = 0;
+      } else {
+        const dToSlot = Math.hypot(tx - f.x, ty - f.y);
+        if (dToSlot > 8) {
+          const fwp = findNextWaypoint(f.x, f.y, tx, ty);
+          const fAng = Math.atan2(fwp.y - f.y, fwp.x - f.x);
+          tryMoveWithDetour(f, fAng, 136 * Math.max(1.0, f.spd) * dt);
+        }
+        f.stuckTime += dt;
+        if (f.stuckTime >= 0.5) {
+          if (Math.hypot(f.x - f.lastX, f.y - f.lastY) < 5) {
+            const tileCenterX = (Math.floor(f.x / TILE) + 0.5) * TILE;
+            const tileCenterY = (Math.floor(f.y / TILE) + 0.5) * TILE;
+            if (isWalkable(tileCenterX, tileCenterY, f.radius)) {
+              f.x = tileCenterX;
+              f.y = tileCenterY;
+            }
+          }
+          f.lastX = f.x;
+          f.lastY = f.y;
+          f.stuckTime = 0;
+        }
       }
+
       if (f.atkCooldown <= 0) {
-        const nearEn = floorData.enemies.find(e => e.hp > 0 && Math.hypot(e.x - f.x, e.y - f.y) < 95);
+        const nearEn = floorData.enemies.find(e => e.hp > 0 && Math.hypot(e.x - f.x, e.y - f.y) < 98);
         if (nearEn) {
           f.atkCooldown = 0.85;
           const dmg = Math.max(2, Math.round(f.atk - nearEn.def * 0.4));
@@ -785,7 +911,8 @@
       en.atkCooldown = Math.max(0, en.atkCooldown - dt);
       const dist = Math.hypot(playerEnt.x - en.x, playerEnt.y - en.y);
       if (dist < 260) {
-        const ang = Math.atan2(playerEnt.y - en.y, playerEnt.x - en.x);
+        const ewp = findNextWaypoint(en.x, en.y, playerEnt.x, playerEnt.y);
+        const ang = Math.atan2(ewp.y - en.y, ewp.x - en.x);
         if (dist > playerEnt.radius + en.radius + 6) {
           tryMoveWithDetour(en, ang, 76 * en.spd * dt);
         } else if (en.atkCooldown <= 0) {
@@ -850,16 +977,51 @@
     playerEnt.hp = Math.max(1, Math.round(playerEnt.maxHp * 0.5));
     st.player.hp = playerEnt.hp;
     STATE.saveGame();
-    escapeToCamp();
+    returnToCamp();
   }
 
-  function escapeToCamp() {
+  // 右上「ホーム」ボタン用（セーブして安置エリアへ戻る）
+  function returnToCamp() {
+    closeChestPopup();
     const st = STATE.get();
     st.player.hp = Math.max(1, playerEnt.hp);
     st.player.mp = playerEnt.mp;
     STATE.saveGame();
     stop();
-    if (typeof onEscapeCallback === "function") onEscapeCallback();
+    if (typeof onEscapeCallback === "function") onEscapeCallback("home");
+  }
+
+  // 「エスケープ」ボタン専用処理（探索中断・帰還処理）
+  function escapeDungeon() {
+    closeChestPopup();
+    const st = STATE.get();
+    st.player.hp = Math.max(1, playerEnt.hp);
+    st.player.mp = playerEnt.mp;
+    STATE.saveGame();
+    stop();
+    if (typeof onEscapeCallback === "function") onEscapeCallback("escape");
+  }
+
+  function useConsumableInDungeon(potId) {
+    const st = STATE.get();
+    const cnt = st.consumables[potId] || 0;
+    if (cnt <= 0) return false;
+    const tpl = DATA.consumables.find(c => c.id === potId);
+    if (!tpl) return false;
+    st.consumables[potId] -= 1;
+    if (tpl.type === "hp") {
+      playerEnt.hp = Math.min(playerEnt.maxHp, playerEnt.hp + tpl.power);
+      st.player.hp = playerEnt.hp;
+      addFloatingText(playerEnt.x, playerEnt.y - 14, `HP+${tpl.power}`, "#4ade80");
+      pushLog(`${tpl.name}を使用（HP回復）`);
+    } else if (tpl.type === "mp") {
+      playerEnt.mp = Math.min(playerEnt.maxMp, playerEnt.mp + tpl.power);
+      st.player.mp = playerEnt.mp;
+      addFloatingText(playerEnt.x, playerEnt.y - 14, `MP+${tpl.power}`, "#60a5fa");
+      pushLog(`${tpl.name}を使用（MP回復）`);
+    }
+    updateHudDom();
+    return true;
   }
 
   function renderCanvas() {
@@ -935,6 +1097,7 @@
       ctx.strokeRect(ch.x - 9, ch.y - 7, 18, 14);
     });
 
+    // 戦闘中は透過立ち絵・純粋キャラ描画のみ（背景カード枠なし）
     followerEnts.forEach(f => {
       ctx.fillStyle = f.star === 3 ? "#f59e0b" : (f.star === 2 ? "#60a5fa" : "#a7f3d0");
       ctx.beginPath();
@@ -1027,6 +1190,17 @@
       }
     }
 
+    if (!floorData.fountainUsed && floorData.fountainPos) {
+      miniCtx.fillStyle = "#38bdf8";
+      miniCtx.fillRect(floorData.fountainPos.x * cellW, floorData.fountainPos.y * cellH, cellW, cellH);
+    }
+
+    floorData.treasureChests.forEach(ch => {
+      if (ch.opened) return;
+      miniCtx.fillStyle = "#f59e0b";
+      miniCtx.fillRect((ch.x / TILE) * cellW - 1, (ch.y / TILE) * cellH - 1, 2.5, 2.5);
+    });
+
     miniCtx.fillStyle = "#ff4d6d";
     floorData.enemies.forEach(en => {
       if (en.hp <= 0) return;
@@ -1039,9 +1213,11 @@
     miniCtx.fill();
   }
 
+  // 左上PTステータス：名前・Lv・職業・ビルドを表示し、その下にHP/MPバーを配置
   function updateHudDom() {
     const st = STATE.get();
-    const job = STATE.getJob(st.player.jobId);
+    const comp = STATE.getPlayerComputedStats();
+    const job = comp.job;
     const roomMap = {
       normal: "通常エリア",
       monsterHouse: "モンスターハウス",
@@ -1067,23 +1243,30 @@
       const hpPct = Math.max(0, Math.min(100, (playerEnt.hp / Math.max(1, playerEnt.maxHp)) * 100));
       const mpPct = Math.max(0, Math.min(100, (playerEnt.mp / Math.max(1, playerEnt.maxMp)) * 100));
       let html = `
-        <div class="pt-mini-card">
-          <span>${escapeHtml(st.player.name)}</span>
-          <div class="pt-mini-bars">
+        <div class="pt-unit-block">
+          <div class="pt-unit-header">
+            <strong>${escapeHtml(st.player.name)}</strong>
+            <span>Lv.${st.player.level}</span>
+            <small>${escapeHtml(job.name)} / ${escapeHtml(comp.buildName)}</small>
+          </div>
+          <div class="pt-unit-bars">
             <div class="gauge-track"><div class="gauge-fill hp" style="width:${hpPct}%"></div></div>
             <div class="gauge-track"><div class="gauge-fill mp" style="width:${mpPct}%"></div></div>
           </div>
-          <span>${playerEnt.hp}</span>
         </div>`;
+
       followerEnts.forEach(f => {
         const fPct = Math.max(0, Math.min(100, (f.hp / Math.max(1, f.maxHp)) * 100));
         html += `
-          <div class="pt-mini-card">
-            <span>${escapeHtml(f.name)}</span>
-            <div class="pt-mini-bars">
+          <div class="pt-unit-block">
+            <div class="pt-unit-header">
+              <strong>${escapeHtml(f.name)}</strong>
+              <span>Lv.${f.lv}</span>
+              <small>${escapeHtml(f.jobName)} / 同行英霊</small>
+            </div>
+            <div class="pt-unit-bars">
               <div class="gauge-track"><div class="gauge-fill hp" style="width:${fPct}%"></div></div>
             </div>
-            <span>${f.hp}</span>
           </div>`;
       });
       ptHud.innerHTML = html;
@@ -1247,6 +1430,7 @@
     document.getElementById("btn-attack-main")?.addEventListener("click", () => performAttack(false, 0));
     document.getElementById("btn-skill-1")?.addEventListener("click", () => performAttack(true, 0));
     document.getElementById("btn-skill-2")?.addEventListener("click", () => performAttack(true, 1));
+    document.getElementById("btn-close-chest-popup")?.addEventListener("click", closeChestPopup);
 
     document.getElementById("btn-toggle-auto")?.addEventListener("click", () => {
       const st = STATE.get();
@@ -1271,17 +1455,20 @@
       st.player.hp = playerEnt.hp;
       st.player.mp = playerEnt.mp;
       if (STATE.saveGame()) {
+        if (window.ABYSS_SOUND) window.ABYSS_SOUND.playSe("click");
         pushLog("セーブ完了！");
       }
     });
 
     document.getElementById("btn-escape-dungeon")?.addEventListener("click", () => {
-      escapeToCamp();
+      escapeDungeon();
     });
   }
 
   function start(options) {
     onEscapeCallback = options?.onEscape || null;
+    onChapterClearCallback = options?.onChapterClear || null;
+    onEndingCallback = options?.onEnding || null;
     if (!canvas) bindControls();
     const st = STATE.get();
     active = true;
@@ -1294,6 +1481,7 @@
 
   function stop() {
     active = false;
+    closeChestPopup();
     if (rafId) {
       cancelAnimationFrame(rafId);
       rafId = null;
@@ -1309,9 +1497,12 @@
         let bg = "#07080d";
         if (floorData.explored[y][x]) {
           const t = floorData.tiles[y][x];
+          const hasChest = floorData.treasureChests.some(c => !c.opened && Math.floor(c.x / TILE) === x && Math.floor(c.y / TILE) === y);
           if (x === ptx && y === pty) bg = "#38bdf8";
           else if (t === 2) bg = "#fbbf24";
-          else if (t === 3 && !floorData.fountainUsed) bg = "#38bdf8";
+          else if (hasChest) bg = "#f59e0b";
+          else if (t === 3 && !floorData.fountainUsed) bg = "#22d3ee";
+          else if (floorData.roomType === "monsterHouse" && t === 1) bg = "#7f1d1d";
           else if (t === 1) bg = "#334155";
           else bg = "#111827";
         }
@@ -1320,8 +1511,8 @@
     }
     gridHtml += `</div>`;
     return `
-      <div style="font-size:11px;color:#9aa0b8;margin-bottom:6px;">
-        青：現在地 / 黄：階段 / 灰：探索済み床
+      <div style="font-size:11px;color:#9aa0b8;margin-bottom:6px;line-height:1.5;">
+        ■ 青：現在地　■ 黄：階段　■ 橙：宝箱　■ 水色：神秘の泉　■ 暗赤：MH床
       </div>
       ${gridHtml}
     `;
@@ -1330,7 +1521,9 @@
   window.ABYSS_DUNGEON = {
     start,
     stop,
-    escapeToCamp,
+    returnToCamp,
+    escapeDungeon,
+    useConsumableInDungeon,
     buildFullMapHtml,
     refreshParty: syncPartyEntities
   };

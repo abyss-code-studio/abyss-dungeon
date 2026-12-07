@@ -1,9 +1,14 @@
 /* =========================================================
-   abyss -深淵のダンジョン- 状態管理・短い合言葉セーブ・キャラ別装備連動
+   abyss -深淵のダンジョン- 状態管理・合言葉連携・キャラ別装備連動
 ========================================================= */
 (function () {
   const CFG = window.ABYSS_CONFIG;
   const DATA = window.ABYSS_DATA;
+
+  function getTodayKey() {
+    const d = new Date();
+    return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+  }
 
   function emptyEquipMap() {
     return { "頭": null, "鎧": null, "腕": null, "腰": null, "足": null, "武器": null, "盾": null };
@@ -28,7 +33,9 @@
       progress: {
         chapter: 1,
         floor: 1,
-        cleared: false
+        cleared: false,
+        clearedChapters: [],
+        endingSeen: false
       },
       currencies: {
         gold: 500,
@@ -45,14 +52,12 @@
         { uid: "eq_init_1", name: "見習いの刃", slot: "武器", rarity: "common", enhance: 0, atk: 6, def: 1, hp: 10, isStaff: false, armorType: null },
         { uid: "eq_init_2", name: "旅人の軽鎧", slot: "鎧", rarity: "common", enhance: 0, atk: 0, def: 5, hp: 25, isStaff: false, armorType: "light" }
       ],
-      // 主人公の装備スロット
       equippedIds: {
         "頭": null, "鎧": "eq_init_2", "腕": null, "腰": null, "足": null, "武器": "eq_init_1", "盾": null
       },
-      // 英霊ごとの装備スロット { [spiritId]: { "頭": uid|null, ... } }
       spiritEquippedIds: {},
-      spiritsOwned: {}, // { [spiritId]: { count: 1, lb: 0, obtainedOrder: 1 } }
-      partySpiritIds: [], // 最大3体の英霊＋主人公＝4人PT
+      spiritsOwned: {},
+      partySpiritIds: [],
       settings: {
         soundEnabled: true,
         autoBattle: true,
@@ -60,11 +65,18 @@
         zoom: CFG.dungeonView.defaultZoom
       },
       bestiarySeen: {},
-      shopDailyBought: {}
+      shopDailyBought: { date: getTodayKey(), counts: {} }
     };
   }
 
   let state = createDefaultState();
+
+  function ensureDailyShop() {
+    const today = getTodayKey();
+    if (!state.shopDailyBought || state.shopDailyBought.date !== today) {
+      state.shopDailyBought = { date: today, counts: {} };
+    }
+  }
 
   function getJob(jobId) {
     return DATA.jobs.find(j => j.id === jobId) || DATA.jobs[0];
@@ -145,7 +157,7 @@
 
   function getUnlockedSpiritSkills(spId, level) {
     const sp = DATA.spirits.find(s => s.id === spId);
-    if (!sp) return [];
+    if (!sp) return { jobSkills: [], spSkills: [] };
     const jobSkills = getUnlockedJobSkills(sp.jobId, level);
     const spSkills = (sp.skills || []).map(s => Object.assign({}, s, { unlocked: level >= s.lv, isUnique: true }));
     return { jobSkills, spSkills };
@@ -212,6 +224,7 @@
 
   function saveGame() {
     try {
+      ensureDailyShop();
       localStorage.setItem(CFG.storageKey, JSON.stringify(state));
       return true;
     } catch (e) {
@@ -225,12 +238,17 @@
       const raw = localStorage.getItem(CFG.storageKey);
       if (!raw) return false;
       const parsed = JSON.parse(raw);
-      state = Object.assign(createDefaultState(), parsed);
-      state.player = Object.assign(createDefaultState().player, parsed.player || {});
-      state.progress = Object.assign(createDefaultState().progress, parsed.progress || {});
-      state.currencies = Object.assign(createDefaultState().currencies, parsed.currencies || {});
-      state.settings = Object.assign(createDefaultState().settings, parsed.settings || {});
+      const def = createDefaultState();
+      state = Object.assign(def, parsed);
+      state.player = Object.assign(def.player, parsed.player || {});
+      state.progress = Object.assign(def.progress, parsed.progress || {});
+      state.currencies = Object.assign(def.currencies, parsed.currencies || {});
+      state.settings = Object.assign(def.settings, parsed.settings || {});
       if (!state.spiritEquippedIds) state.spiritEquippedIds = {};
+      if (!state.keyItems || !state.keyItems.includes("恋人の写真")) {
+        state.keyItems = ["恋人の写真", ...(state.keyItems || [])];
+      }
+      ensureDailyShop();
       const comp = getPlayerComputedStats();
       state.player.hp = Math.min(Math.max(1, state.player.hp || comp.maxHp), comp.maxHp);
       state.player.mp = Math.min(Math.max(0, state.player.mp || comp.maxMp), comp.maxMp);
@@ -245,7 +263,6 @@
     return Boolean(localStorage.getItem(CFG.storageKey));
   }
 
-  // ==================== 短い合言葉（10文字の英数字パスフレーズ）方式 ====================
   const PASS_PREFIX = "ABYSS-";
   const PASS_STORE_PREFIX = "abyss_pass_vault_";
   const PASS_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -274,7 +291,6 @@
     return code.slice(0, 5) + "-" + code.slice(5, 10);
   }
 
-  // 短い合言葉（例：ABYSS-K7M9P-2X4RQ）を発行し、端末内ストレージにも紐付け保存
   function encodePassphrase() {
     saveGame();
     const raw = JSON.stringify(state);
@@ -288,7 +304,6 @@
     return fullCode;
   }
 
-  // 短い合言葉から復元（現行セーブまたは発行済み合言葉データと照合・復元）
   function decodePassphrase(code) {
     const clean = (code || "").trim().toUpperCase();
     if (!clean) throw new Error("合言葉を入力してください");
@@ -302,7 +317,6 @@
       return;
     }
 
-    // 現在のセーブデータの合言葉と一致する場合も復元成功とする
     const currentRaw = localStorage.getItem(CFG.storageKey);
     if (currentRaw) {
       const currentCode = PASS_PREFIX + computeShortHash(currentRaw);
@@ -318,8 +332,8 @@
   function addExp(amount) {
     state.player.exp += amount;
     let leveledUp = false;
-    while (state.player.exp >= state.player.level * 50) {
-      state.player.exp -= state.player.level * 50;
+    while (state.player.exp >= state.player.level * CFG.rewards.expPerFloorStep) {
+      state.player.exp -= state.player.level * CFG.rewards.expPerFloorStep;
       state.player.level += 1;
       state.player.statPoints += 3;
       leveledUp = true;
@@ -328,6 +342,7 @@
       const comp = getPlayerComputedStats();
       state.player.hp = comp.maxHp;
       state.player.mp = comp.maxMp;
+      if (window.ABYSS_SOUND) window.ABYSS_SOUND.playSe("levelup");
     }
     return leveledUp;
   }
@@ -335,6 +350,7 @@
   window.ABYSS_STATE = {
     get: () => state,
     resetToDefault: () => { state = createDefaultState(); },
+    ensureDailyShop,
     getJob,
     getAvailableBuilds,
     getBuildName,

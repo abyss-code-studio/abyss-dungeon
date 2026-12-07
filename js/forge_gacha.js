@@ -37,7 +37,6 @@
     }
   }
 
-  // 英霊詳細画面からの限界突破（重複所持数または英霊魂を消費して+1凸）
   function limitBreakSpirit(spId) {
     const st = STATE.get();
     const own = st.spiritsOwned[spId];
@@ -45,10 +44,10 @@
     if (!own || !sp) return { ok: false, msg: "未所持の英霊です" };
     if (own.lb >= CFG.gacha.maxLimitBreak) return { ok: false, msg: "すでに最大限界突破(+10)です" };
 
-    // 重複所持分がある場合は優先消費、なければ英霊魂(レア度×2)で突破
     const spareCopies = Math.max(0, (own.count || 1) - 1 - (own.lb || 0));
     if (spareCopies > 0) {
       own.lb += 1;
+      if (window.ABYSS_SOUND) window.ABYSS_SOUND.playSe("gacha_rare");
       return { ok: true, msg: `${sp.name}が限界突破！ +${own.lb}凸へ到達（重複魂使用）` };
     }
     const soulCost = sp.star * 2;
@@ -57,6 +56,7 @@
     }
     st.currencies.souls -= soulCost;
     own.lb += 1;
+    if (window.ABYSS_SOUND) window.ABYSS_SOUND.playSe("gacha_rare");
     return { ok: true, msg: `${sp.name}が限界突破！ +${own.lb}凸へ到達（英霊魂-${soulCost}）` };
   }
 
@@ -81,10 +81,14 @@
       tier = "mythic";
       bannerTitle = "✦ 大当たり・深淵の煌めき演出 ✦";
       bannerSub = `★3英霊が ${star3Count}体 顕現！古の秘宝へ導く圧倒的奇跡`;
+      if (window.ABYSS_SOUND) window.ABYSS_SOUND.playSe("rare");
     } else if (star3Count === 1 || star2Count >= 2) {
       tier = "grand";
       bannerTitle = "◆ 当たり・黄金の魂共鳴演出 ◆";
       bannerSub = star3Count === 1 ? "★3英霊が降臨！" : `★2英霊が ${star2Count}体 参陣！`;
+      if (window.ABYSS_SOUND) window.ABYSS_SOUND.playSe("gacha_rare");
+    } else if (window.ABYSS_SOUND) {
+      window.ABYSS_SOUND.playSe("chest");
     }
 
     return { results, tier, bannerTitle, bannerSub };
@@ -109,6 +113,7 @@
     if (r < rule.success) {
       item.enhance = nextLv;
       const auraNote = rule.aura >= 6 ? `【Lv.${rule.aura}オーラ覚醒！】` : "";
+      if (window.ABYSS_SOUND) window.ABYSS_SOUND.playSe(rule.aura >= 8 ? "rare" : "skill");
       return {
         ok: true,
         status: "success",
