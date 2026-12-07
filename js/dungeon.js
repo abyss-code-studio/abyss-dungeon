@@ -85,12 +85,18 @@
   function playDungeonBgm() {
     const SOUND = window.ABYSS_SOUND;
     if (!SOUND || typeof SOUND.playBgm !== "function") return;
-    if (floorData.roomType === "boss") {
-      SOUND.playBgm("boss");
-    } else if (floorData.roomType === "monsterHouse") {
-      SOUND.playBgm("monsterHouse");
+    const isBossActive = floorData.roomType === "boss" && Boolean(floorData.boss && floorData.boss.hp > 0);
+    const contextInfo = {
+      chapter: floorData.chapter,
+      floor: floorData.floor,
+      biomeId: floorData.biome ? floorData.biome.id : "grass",
+      roomType: floorData.roomType,
+      isBossFloor: isBossActive
+    };
+    if (isBossActive) {
+      SOUND.playBgm("boss", contextInfo);
     } else {
-      SOUND.playBgm("dungeon");
+      SOUND.playBgm("dungeon", contextInfo);
     }
   }
 
@@ -110,7 +116,6 @@
       .replace(/>/g, "&gt;");
   }
 
-  // 本編は章に応じたバイオーム、B100F以上のエンドレスは階段降下ごとに完全ランダム切替
   function pickBiomeForFloor(chapter, floor, isCleared) {
     if (isCleared && floor >= CFG.endlessStartFloor) {
       return DATA.biomes[Math.floor(Math.random() * DATA.biomes.length)];
@@ -176,7 +181,6 @@
       clearTimeout(chestAutoTimer);
       chestAutoTimer = null;
     }
-    // オート中は約3秒で自動クローズ、手動時は「閉じる」ボタンでクローズ
     if (st.settings.autoBattle) {
       chestAutoTimer = setTimeout(() => {
         closeChestPopup();
@@ -661,6 +665,8 @@
       }
 
       if (en.isBoss) {
+        floorData.boss = null;
+        if (active) playDungeonBgm();
         handleBossDefeated(en);
       }
     }
@@ -869,7 +875,6 @@
     revealAround(playerEnt.x, playerEnt.y, 5);
     checkRoomInteractions();
 
-    // 同行PTメンバーの追従＆壁・ブロック引っかかり完全防止
     followerEnts.forEach((f, idx) => {
       f.atkCooldown = Math.max(0, f.atkCooldown - dt);
       const angOffset = (idx - 1) * 0.9 + Math.PI;
@@ -878,7 +883,6 @@
       const dToPlayer = Math.hypot(playerEnt.x - f.x, playerEnt.y - f.y);
 
       if (dToPlayer > 170) {
-        // 離れすぎたりブロック裏に回り込んだ場合は歩行可能タイルへワープ追従
         const cx = (Math.floor(playerEnt.x / TILE) + 0.5) * TILE;
         const cy = (Math.floor(playerEnt.y / TILE) + 0.5) * TILE;
         f.x = cx;
@@ -993,7 +997,6 @@
     returnToCamp();
   }
 
-  // 右上「ホーム」ボタン用（セーブして安置エリアへ戻る）
   function returnToCamp() {
     closeChestPopup();
     const st = STATE.get();
@@ -1004,7 +1007,6 @@
     if (typeof onEscapeCallback === "function") onEscapeCallback("home");
   }
 
-  // 「エスケープ」ボタン専用処理（探索中断・帰還処理）
   function escapeDungeon() {
     closeChestPopup();
     const st = STATE.get();
@@ -1110,7 +1112,6 @@
       ctx.strokeRect(ch.x - 9, ch.y - 7, 18, 14);
     });
 
-    // 戦闘中は透過立ち絵・純粋キャラ描画のみ（背景カード枠なし）
     followerEnts.forEach(f => {
       ctx.fillStyle = f.star === 3 ? "#f59e0b" : (f.star === 2 ? "#60a5fa" : "#a7f3d0");
       ctx.beginPath();
@@ -1226,7 +1227,6 @@
     miniCtx.fill();
   }
 
-  // 左上PTステータス：名前・Lv・職業・ビルドを表示し、その下にHP/MPバーを配置
   function updateHudDom() {
     const st = STATE.get();
     const comp = STATE.getPlayerComputedStats();
@@ -1538,6 +1538,7 @@
     escapeDungeon,
     useConsumableInDungeon,
     buildFullMapHtml,
-    refreshParty: syncPartyEntities
+    refreshParty: syncPartyEntities,
+    refreshBgm: playDungeonBgm
   };
 })();

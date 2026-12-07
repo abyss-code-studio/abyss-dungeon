@@ -1,6 +1,6 @@
 /* =========================================================
    abyss -深淵のダンジョン- ストーリー楽曲設計版サウンドエンジン
-   単調ループ脱却（A→B→C→A'セクション展開・多層シンセ・ハイブリッド外部音源対応）
+   単調ループ脱却（A→B→C→Dセクション展開・多層シンセ・ハイブリッド外部音源対応）
    全パート専用BGM割り当て＆既存システム・セーブ・B100F非干渉
 ========================================================= */
 (function () {
@@ -30,6 +30,7 @@
     bgm_bio_mystic: "assets/bgm/bgm_bio_mystic.mp3",
     bgm_monster_house: "assets/bgm/bgm_monster_house.mp3",
     bgm_treasure_room: "assets/bgm/bgm_treasure_room.mp3",
+    bgm_mystic_fountain: "assets/bgm/bgm_mystic_fountain.mp3",
     bgm_boss_room: "assets/bgm/bgm_boss_room.mp3",
     bgm_boss_ch01_greedbear: "assets/bgm/bgm_boss_ch01_greedbear.mp3",
     bgm_boss_ch02_valzak: "assets/bgm/bgm_boss_ch02_valzak.mp3",
@@ -164,32 +165,27 @@
       const rootFreq = rootPool[Math.floor(s / 4) % rootPool.length];
       const leadFreq = scalePool[(s + bar * 2) % scalePool.length];
 
-      // セクションごとに旋律・低音・パッド・リズミックパルスのレイヤーを変化
       let bassFreq = 0;
       let padFreq = 0;
       let leadNote = 0;
       let pulseFreq = 0;
 
       if (section === "A") {
-        // 導入：静謐・世界観の提示
         bassFreq = (s % 4 === 0) ? rootFreq * 0.5 : 0;
         padFreq = (s % 8 === 0) ? leadFreq : 0;
         leadNote = (s % 2 === 0) ? leadFreq : 0;
         pulseFreq = cfg.hasPulse && (s % 4 === 2) ? rootFreq * 1.5 : 0;
       } else if (section === "B") {
-        // 展開・高揚：テーマ旋律と厚みを拡大
         bassFreq = (s % 2 === 0) ? rootFreq * 0.5 : rootFreq;
         padFreq = (s % 4 === 0) ? leadFreq * 0.75 : 0;
         leadNote = leadFreq;
         pulseFreq = cfg.hasPulse ? rootFreq * 2 : 0;
       } else if (section === "C") {
-        // 転換・陰影：転調・緊張・叙情の深まり
         bassFreq = (s % 2 === 1) ? rootFreq * 0.5 : rootFreq * 0.75;
         padFreq = (s % 8 === 0) ? leadFreq * 1.25 : 0;
         leadNote = (s % 3 !== 2) ? scalePool[(s * 3 + 1) % scalePool.length] : 0;
         pulseFreq = cfg.hasPulse && (s % 2 === 0) ? rootFreq * 1.5 : 0;
       } else {
-        // 回帰・余韻：テーマの回帰と次周回への自然な繋ぎ
         bassFreq = (s % 4 === 0) ? rootFreq * 0.5 : ((s === 30) ? rootFreq * 0.75 : 0);
         padFreq = (s === 24) ? rootFreq * 1.5 : 0;
         leadNote = (s < 30 && s % 2 === 0) ? scalePool[(totalSteps - 1 - s) % scalePool.length] : 0;
@@ -219,17 +215,10 @@
     };
   }
 
-  // 全25専用BGM設計（仕様書3.1 / 3.2 / 3.3 完全準拠）
   const TRACK_CONFIGS = {
-    // 3.1 拠点・システム系
     bgm_title_grand: buildStorySong({
       bpm: 73, hasPulse: false, leadType: "triangle", bassType: "sine", padType: "sine", cutoff: 1850,
-      roots: {
-        A: [110.0, 98.0],
-        B: [130.81, 146.83],
-        C: [123.47, 110.0],
-        D: [98.0, 110.0]
-      },
+      roots: { A: [110.0, 98.0], B: [130.81, 146.83], C: [123.47, 110.0], D: [98.0, 110.0] },
       scales: {
         A: [220.0, 261.63, 329.63, 392.0, 329.63, 293.66],
         B: [329.63, 392.0, 440.0, 523.25, 493.88, 392.0],
@@ -239,12 +228,7 @@
     }),
     bgm_home_sanctuary: buildStorySong({
       bpm: 79, hasPulse: false, leadType: "sine", bassType: "triangle", padType: "sine", cutoff: 1700,
-      roots: {
-        A: [130.81, 110.0],
-        B: [146.83, 130.81],
-        C: [110.0, 98.0],
-        D: [130.81, 146.83]
-      },
+      roots: { A: [130.81, 110.0], B: [146.83, 130.81], C: [110.0, 98.0], D: [130.81, 146.83] },
       scales: {
         A: [261.63, 329.63, 392.0, 440.0, 392.0, 329.63],
         B: [392.0, 440.0, 523.25, 493.88, 440.0, 392.0],
@@ -254,12 +238,7 @@
     }),
     bgm_ritual_spirits: buildStorySong({
       bpm: 88, hasPulse: false, leadType: "sine", bassType: "sine", padType: "triangle", cutoff: 2300,
-      roots: {
-        A: [146.83, 130.81],
-        B: [174.61, 196.0],
-        C: [164.81, 146.83],
-        D: [130.81, 146.83]
-      },
+      roots: { A: [146.83, 130.81], B: [174.61, 196.0], C: [164.81, 146.83], D: [130.81, 146.83] },
       scales: {
         A: [293.66, 349.23, 440.0, 523.25, 440.0, 349.23],
         B: [440.0, 523.25, 587.33, 659.25, 587.33, 523.25],
@@ -269,12 +248,7 @@
     }),
     bgm_shop_relics: buildStorySong({
       bpm: 100, hasPulse: true, leadType: "triangle", bassType: "triangle", padType: "sine", cutoff: 2500,
-      roots: {
-        A: [146.83, 164.81],
-        B: [196.0, 174.61],
-        C: [155.56, 146.83],
-        D: [164.81, 146.83]
-      },
+      roots: { A: [146.83, 164.81], B: [196.0, 174.61], C: [155.56, 146.83], D: [164.81, 146.83] },
       scales: {
         A: [293.66, 369.99, 440.0, 493.88, 440.0, 369.99],
         B: [392.0, 493.88, 587.33, 659.25, 587.33, 493.88],
@@ -283,15 +257,9 @@
       }
     }),
 
-    // 3.2 バイオーム・特殊部屋
     bgm_bio_grass: buildStorySong({
       bpm: 93, hasPulse: false, leadType: "triangle", bassType: "sine", padType: "sine", cutoff: 2100,
-      roots: {
-        A: [130.81, 146.83],
-        B: [164.81, 174.61],
-        C: [146.83, 123.47],
-        D: [130.81, 146.83]
-      },
+      roots: { A: [130.81, 146.83], B: [164.81, 174.61], C: [146.83, 123.47], D: [130.81, 146.83] },
       scales: {
         A: [261.63, 329.63, 392.0, 440.0, 392.0, 329.63],
         B: [329.63, 392.0, 440.0, 523.25, 493.88, 440.0],
@@ -301,12 +269,7 @@
     }),
     bgm_bio_waste: buildStorySong({
       bpm: 102, hasPulse: true, leadType: "sawtooth", bassType: "triangle", padType: "sine", cutoff: 1750,
-      roots: {
-        A: [110.0, 123.47],
-        B: [130.81, 110.0],
-        C: [103.83, 110.0],
-        D: [123.47, 110.0]
-      },
+      roots: { A: [110.0, 123.47], B: [130.81, 110.0], C: [103.83, 110.0], D: [123.47, 110.0] },
       scales: {
         A: [220.0, 261.63, 277.18, 329.63, 277.18, 220.0],
         B: [261.63, 329.63, 392.0, 349.23, 329.63, 261.63],
@@ -316,12 +279,7 @@
     }),
     bgm_bio_ice: buildStorySong({
       bpm: 85, hasPulse: false, leadType: "sine", bassType: "sine", padType: "sine", cutoff: 2600,
-      roots: {
-        A: [146.83, 130.81],
-        B: [174.61, 164.81],
-        C: [130.81, 116.54],
-        D: [146.83, 130.81]
-      },
+      roots: { A: [146.83, 130.81], B: [174.61, 164.81], C: [130.81, 116.54], D: [146.83, 130.81] },
       scales: {
         A: [293.66, 349.23, 440.0, 523.25, 587.33, 440.0],
         B: [440.0, 523.25, 659.25, 587.33, 523.25, 440.0],
@@ -331,12 +289,7 @@
     }),
     bgm_bio_lava: buildStorySong({
       bpm: 118, hasPulse: true, leadType: "sawtooth", bassType: "sawtooth", padType: "triangle", cutoff: 1650,
-      roots: {
-        A: [98.0, 110.0],
-        B: [116.54, 130.81],
-        C: [123.47, 110.0],
-        D: [98.0, 116.54]
-      },
+      roots: { A: [98.0, 110.0], B: [116.54, 130.81], C: [123.47, 110.0], D: [98.0, 116.54] },
       scales: {
         A: [196.0, 233.08, 261.63, 293.66, 261.63, 196.0],
         B: [233.08, 293.66, 349.23, 392.0, 349.23, 293.66],
@@ -346,12 +299,7 @@
     }),
     bgm_bio_mystic: buildStorySong({
       bpm: 92, hasPulse: false, leadType: "sine", bassType: "triangle", padType: "sine", cutoff: 2450,
-      roots: {
-        A: [130.81, 164.81],
-        B: [174.61, 196.0],
-        C: [155.56, 130.81],
-        D: [146.83, 130.81]
-      },
+      roots: { A: [130.81, 164.81], B: [174.61, 196.0], C: [155.56, 130.81], D: [146.83, 130.81] },
       scales: {
         A: [261.63, 329.63, 392.0, 493.88, 587.33, 493.88],
         B: [440.0, 523.25, 659.25, 783.99, 659.25, 523.25],
@@ -361,12 +309,7 @@
     }),
     bgm_monster_house: buildStorySong({
       bpm: 134, hasPulse: true, leadType: "sawtooth", bassType: "sawtooth", padType: "triangle", cutoff: 2200,
-      roots: {
-        A: [110.0, 130.81],
-        B: [146.83, 164.81],
-        C: [155.56, 130.81],
-        D: [123.47, 110.0]
-      },
+      roots: { A: [110.0, 130.81], B: [146.83, 164.81], C: [155.56, 130.81], D: [123.47, 110.0] },
       scales: {
         A: [220.0, 261.63, 329.63, 349.23, 329.63, 261.63],
         B: [293.66, 349.23, 440.0, 523.25, 440.0, 349.23],
@@ -376,12 +319,7 @@
     }),
     bgm_treasure_room: buildStorySong({
       bpm: 108, hasPulse: true, leadType: "triangle", bassType: "triangle", padType: "sine", cutoff: 2700,
-      roots: {
-        A: [130.81, 196.0],
-        B: [174.61, 196.0],
-        C: [146.83, 164.81],
-        D: [130.81, 196.0]
-      },
+      roots: { A: [130.81, 196.0], B: [174.61, 196.0], C: [146.83, 164.81], D: [130.81, 196.0] },
       scales: {
         A: [329.63, 392.0, 523.25, 659.25, 587.33, 523.25],
         B: [523.25, 659.25, 783.99, 659.25, 587.33, 523.25],
@@ -389,16 +327,20 @@
         D: [392.0, 523.25, 659.25, 523.25, 392.0, 329.63]
       }
     }),
+    bgm_mystic_fountain: buildStorySong({
+      bpm: 74, hasPulse: false, leadType: "sine", bassType: "sine", padType: "sine", cutoff: 2550,
+      roots: { A: [130.81, 164.81], B: [174.61, 196.0], C: [146.83, 130.81], D: [130.81, 164.81] },
+      scales: {
+        A: [329.63, 392.0, 493.88, 659.25, 587.33, 493.88],
+        B: [440.0, 523.25, 659.25, 783.99, 659.25, 523.25],
+        C: [392.0, 493.88, 587.33, 493.88, 392.0, 329.63],
+        D: [392.0, 329.63, 293.66, 329.63, 392.0, 329.63]
+      }
+    }),
 
-    // 3.3 ボス部屋・各章ボス・ラストボス・会話・エンディング
     bgm_boss_room: buildStorySong({
       bpm: 86, hasPulse: true, leadType: "sine", bassType: "sine", padType: "triangle", cutoff: 1450,
-      roots: {
-        A: [82.41, 87.31],
-        B: [98.0, 110.0],
-        C: [103.83, 98.0],
-        D: [87.31, 82.41]
-      },
+      roots: { A: [82.41, 87.31], B: [98.0, 110.0], C: [103.83, 98.0], D: [87.31, 82.41] },
       scales: {
         A: [164.81, 174.61, 196.0, 220.0, 196.0, 164.81],
         B: [220.0, 246.94, 261.63, 293.66, 261.63, 220.0],
@@ -409,67 +351,132 @@
     bgm_boss_ch01_greedbear: buildStorySong({
       bpm: 123, hasPulse: true, leadType: "sawtooth", bassType: "sawtooth", padType: "triangle", cutoff: 1850,
       roots: { A: [98.0, 110.0], B: [130.81, 146.83], C: [116.54, 98.0], D: [110.0, 98.0] },
-      scales: { A: [196.0, 220.0, 261.63, 293.66, 261.63, 220.0], B: [261.63, 329.63, 392.0, 349.23, 329.63, 261.63], C: [233.08, 293.66, 349.23, 311.13, 261.63, 220.0], D: [220.0, 196.0, 261.63, 220.0, 196.0, 174.61] }
+      scales: {
+        A: [196.0, 220.0, 261.63, 293.66, 261.63, 220.0],
+        B: [261.63, 329.63, 392.0, 349.23, 329.63, 261.63],
+        C: [233.08, 293.66, 349.23, 311.13, 261.63, 220.0],
+        D: [220.0, 196.0, 261.63, 220.0, 196.0, 174.61]
+      }
     }),
     bgm_boss_ch02_valzak: buildStorySong({
       bpm: 127, hasPulse: true, leadType: "sawtooth", bassType: "triangle", padType: "sine", cutoff: 1950,
       roots: { A: [110.0, 103.83], B: [123.47, 130.81], C: [110.0, 92.5], D: [103.83, 110.0] },
-      scales: { A: [220.0, 261.63, 311.13, 277.18, 261.63, 220.0], B: [246.94, 311.13, 369.99, 329.63, 311.13, 246.94], C: [220.0, 277.18, 329.63, 293.66, 246.94, 220.0], D: [207.65, 220.0, 261.63, 220.0, 196.0, 220.0] }
+      scales: {
+        A: [220.0, 261.63, 311.13, 277.18, 261.63, 220.0],
+        B: [246.94, 311.13, 369.99, 329.63, 311.13, 246.94],
+        C: [220.0, 277.18, 329.63, 293.66, 246.94, 220.0],
+        D: [207.65, 220.0, 261.63, 220.0, 196.0, 220.0]
+      }
     }),
     bgm_boss_ch03_freyja: buildStorySong({
       bpm: 125, hasPulse: true, leadType: "triangle", bassType: "sine", padType: "sine", cutoff: 2600,
       roots: { A: [130.81, 146.83], B: [164.81, 174.61], C: [146.83, 123.47], D: [130.81, 146.83] },
-      scales: { A: [261.63, 349.23, 440.0, 523.25, 440.0, 349.23], B: [392.0, 523.25, 659.25, 587.33, 523.25, 440.0], C: [349.23, 440.0, 523.25, 466.16, 392.0, 349.23], D: [329.63, 293.66, 261.63, 349.23, 329.63, 261.63] }
+      scales: {
+        A: [261.63, 349.23, 440.0, 523.25, 440.0, 349.23],
+        B: [392.0, 523.25, 659.25, 587.33, 523.25, 440.0],
+        C: [349.23, 440.0, 523.25, 466.16, 392.0, 349.23],
+        D: [329.63, 293.66, 261.63, 349.23, 329.63, 261.63]
+      }
     }),
     bgm_boss_ch04_ignis: buildStorySong({
       bpm: 132, hasPulse: true, leadType: "sawtooth", bassType: "sawtooth", padType: "triangle", cutoff: 2050,
       roots: { A: [92.5, 110.0], B: [123.47, 146.83], C: [130.81, 110.0], D: [110.0, 92.5] },
-      scales: { A: [185.0, 220.0, 277.18, 329.63, 277.18, 220.0], B: [246.94, 329.63, 392.0, 440.0, 392.0, 329.63], C: [261.63, 311.13, 369.99, 329.63, 277.18, 220.0], D: [220.0, 185.0, 246.94, 220.0, 196.0, 185.0] }
+      scales: {
+        A: [185.0, 220.0, 277.18, 329.63, 277.18, 220.0],
+        B: [246.94, 329.63, 392.0, 440.0, 392.0, 329.63],
+        C: [261.63, 311.13, 369.99, 329.63, 277.18, 220.0],
+        D: [220.0, 185.0, 246.94, 220.0, 196.0, 185.0]
+      }
     }),
     bgm_boss_ch05_luminus: buildStorySong({
       bpm: 122, hasPulse: true, leadType: "sine", bassType: "triangle", padType: "sine", cutoff: 2400,
       roots: { A: [146.83, 164.81], B: [174.61, 196.0], C: [155.56, 130.81], D: [146.83, 164.81] },
-      scales: { A: [293.66, 369.99, 440.0, 554.37, 493.88, 440.0], B: [440.0, 554.37, 659.25, 739.99, 659.25, 554.37], C: [392.0, 466.16, 523.25, 440.0, 369.99, 329.63], D: [369.99, 329.63, 293.66, 369.99, 329.63, 293.66] }
+      scales: {
+        A: [293.66, 369.99, 440.0, 554.37, 493.88, 440.0],
+        B: [440.0, 554.37, 659.25, 739.99, 659.25, 554.37],
+        C: [392.0, 466.16, 523.25, 440.0, 369.99, 329.63],
+        D: [369.99, 329.63, 293.66, 369.99, 329.63, 293.66]
+      }
     }),
     bgm_boss_ch06_chronos: buildStorySong({
       bpm: 128, hasPulse: true, leadType: "triangle", bassType: "sawtooth", padType: "sine", cutoff: 1900,
       roots: { A: [110.0, 123.47], B: [130.81, 146.83], C: [116.54, 98.0], D: [110.0, 123.47] },
-      scales: { A: [220.0, 246.94, 293.66, 329.63, 293.66, 246.94], B: [261.63, 329.63, 392.0, 440.0, 392.0, 329.63], C: [233.08, 293.66, 349.23, 311.13, 261.63, 220.0], D: [246.94, 220.0, 196.0, 220.0, 246.94, 220.0] }
+      scales: {
+        A: [220.0, 246.94, 293.66, 329.63, 293.66, 246.94],
+        B: [261.63, 329.63, 392.0, 440.0, 392.0, 329.63],
+        C: [233.08, 293.66, 349.23, 311.13, 261.63, 220.0],
+        D: [246.94, 220.0, 196.0, 220.0, 246.94, 220.0]
+      }
     }),
     bgm_boss_ch07_titania: buildStorySong({
       bpm: 130, hasPulse: true, leadType: "sine", bassType: "triangle", padType: "sine", cutoff: 2650,
       roots: { A: [130.81, 164.81], B: [174.61, 196.0], C: [164.81, 146.83], D: [130.81, 164.81] },
-      scales: { A: [329.63, 392.0, 493.88, 587.33, 523.25, 493.88], B: [440.0, 587.33, 659.25, 783.99, 659.25, 587.33], C: [392.0, 493.88, 587.33, 523.25, 440.0, 392.0], D: [392.0, 329.63, 293.66, 329.63, 392.0, 329.63] }
+      scales: {
+        A: [329.63, 392.0, 493.88, 587.33, 523.25, 493.88],
+        B: [440.0, 587.33, 659.25, 783.99, 659.25, 587.33],
+        C: [392.0, 493.88, 587.33, 523.25, 440.0, 392.0],
+        D: [392.0, 329.63, 293.66, 329.63, 392.0, 329.63]
+      }
     }),
     bgm_boss_ch08_abyssdragon: buildStorySong({
       bpm: 136, hasPulse: true, leadType: "sawtooth", bassType: "sawtooth", padType: "triangle", cutoff: 2150,
       roots: { A: [98.0, 116.54], B: [130.81, 146.83], C: [155.56, 130.81], D: [116.54, 98.0] },
-      scales: { A: [196.0, 261.63, 293.66, 349.23, 311.13, 261.63], B: [261.63, 349.23, 392.0, 523.25, 440.0, 392.0], C: [311.13, 392.0, 466.16, 440.0, 349.23, 311.13], D: [233.08, 261.63, 293.66, 261.63, 220.0, 196.0] }
+      scales: {
+        A: [196.0, 261.63, 293.66, 349.23, 311.13, 261.63],
+        B: [261.63, 349.23, 392.0, 523.25, 440.0, 392.0],
+        C: [311.13, 392.0, 466.16, 440.0, 349.23, 311.13],
+        D: [233.08, 261.63, 293.66, 261.63, 220.0, 196.0]
+      }
     }),
     bgm_boss_ch09_nox: buildStorySong({
       bpm: 128, hasPulse: true, leadType: "sine", bassType: "sine", padType: "triangle", cutoff: 2100,
       roots: { A: [110.0, 130.81], B: [146.83, 123.47], C: [103.83, 110.0], D: [130.81, 110.0] },
-      scales: { A: [220.0, 277.18, 329.63, 392.0, 349.23, 329.63], B: [293.66, 349.23, 440.0, 392.0, 329.63, 277.18], C: [207.65, 261.63, 311.13, 277.18, 220.0, 207.65], D: [261.63, 220.0, 277.18, 220.0, 196.0, 220.0] }
+      scales: {
+        A: [220.0, 277.18, 329.63, 392.0, 349.23, 329.63],
+        B: [293.66, 349.23, 440.0, 392.0, 329.63, 277.18],
+        C: [207.65, 261.63, 311.13, 277.18, 220.0, 207.65],
+        D: [261.63, 220.0, 277.18, 220.0, 196.0, 220.0]
+      }
     }),
     bgm_boss_ch10_abyscore: buildStorySong({
       bpm: 141, hasPulse: true, leadType: "sawtooth", bassType: "sawtooth", padType: "triangle", cutoff: 2450,
       roots: { A: [110.0, 130.81], B: [146.83, 164.81], C: [174.61, 155.56], D: [146.83, 130.81] },
-      scales: { A: [220.0, 329.63, 392.0, 440.0, 392.0, 329.63], B: [293.66, 440.0, 523.25, 659.25, 587.33, 523.25], C: [349.23, 466.16, 587.33, 659.25, 587.33, 466.16], D: [440.0, 392.0, 329.63, 440.0, 523.25, 440.0] }
+      scales: {
+        A: [220.0, 329.63, 392.0, 440.0, 392.0, 329.63],
+        B: [293.66, 440.0, 523.25, 659.25, 587.33, 523.25],
+        C: [349.23, 466.16, 587.33, 659.25, 587.33, 466.16],
+        D: [440.0, 392.0, 329.63, 440.0, 523.25, 440.0]
+      }
     }),
     bgm_talk_story: buildStorySong({
       bpm: 75, hasPulse: false, leadType: "sine", bassType: "sine", padType: "sine", cutoff: 1650,
       roots: { A: [130.81, 110.0], B: [146.83, 130.81], C: [110.0, 98.0], D: [130.81, 110.0] },
-      scales: { A: [261.63, 293.66, 329.63, 392.0, 329.63, 293.66], B: [329.63, 392.0, 440.0, 392.0, 329.63, 293.66], C: [293.66, 261.63, 246.94, 220.0, 246.94, 261.63], D: [261.63, 293.66, 329.63, 261.63, 220.0, 261.63] }
+      scales: {
+        A: [261.63, 293.66, 329.63, 392.0, 329.63, 293.66],
+        B: [329.63, 392.0, 440.0, 392.0, 329.63, 293.66],
+        C: [293.66, 261.63, 246.94, 220.0, 246.94, 261.63],
+        D: [261.63, 293.66, 329.63, 261.63, 220.0, 261.63]
+      }
     }),
     bgm_ending_talk: buildStorySong({
       bpm: 77, hasPulse: false, leadType: "sine", bassType: "triangle", padType: "sine", cutoff: 2100,
       roots: { A: [130.81, 146.83], B: [164.81, 174.61], C: [196.0, 174.61], D: [130.81, 196.0] },
-      scales: { A: [261.63, 329.63, 392.0, 440.0, 392.0, 329.63], B: [392.0, 440.0, 523.25, 659.25, 587.33, 523.25], C: [440.0, 523.25, 587.33, 659.25, 587.33, 440.0], D: [392.0, 440.0, 523.25, 440.0, 392.0, 329.63] }
+      scales: {
+        A: [261.63, 329.63, 392.0, 440.0, 392.0, 329.63],
+        B: [392.0, 440.0, 523.25, 659.25, 587.33, 523.25],
+        C: [440.0, 523.25, 587.33, 659.25, 587.33, 440.0],
+        D: [392.0, 440.0, 523.25, 440.0, 392.0, 329.63]
+      }
     }),
     bgm_ending_credits: buildStorySong({
       bpm: 84, hasPulse: false, leadType: "triangle", bassType: "sine", padType: "sine", cutoff: 2350,
       roots: { A: [130.81, 196.0], B: [146.83, 174.61], C: [196.0, 164.81], D: [130.81, 110.0] },
-      scales: { A: [261.63, 329.63, 392.0, 523.25, 440.0, 392.0], B: [392.0, 440.0, 523.25, 587.33, 659.25, 523.25], C: [523.25, 659.25, 783.99, 659.25, 587.33, 523.25], D: [440.0, 392.0, 329.63, 293.66, 261.63, 293.66] }
+      scales: {
+        A: [261.63, 329.63, 392.0, 523.25, 440.0, 392.0],
+        B: [392.0, 440.0, 523.25, 587.33, 659.25, 523.25],
+        C: [523.25, 659.25, 783.99, 659.25, 587.33, 523.25],
+        D: [440.0, 392.0, 329.63, 293.66, 261.63, 293.66]
+      }
     })
   };
 
@@ -491,7 +498,6 @@
     stopCustomAudio();
   }
 
-  // 外部オーディオファイルが存在する場合は優先再生し、無ければ多層シンセ楽曲を再生
   function tryPlayExternalAudio(trackKey) {
     const src = EXTERNAL_AUDIO_MAP[trackKey];
     if (!src || !enabled) return false;
@@ -505,7 +511,6 @@
     customAudioEl.oncanplaythrough = () => {
       if (currentTrackKey !== trackKey || !enabled) return;
       customAudioEl.dataset.ready = "1";
-      // 外部ファイル再生時は重複防止のためシンセタイマーを停止
       if (bgmTimer) {
         clearInterval(bgmTimer);
         bgmTimer = null;
@@ -555,7 +560,6 @@
     tryPlayExternalAudio(validKey);
   }
 
-  // バイオーム＆部屋種別から専用トラックキーを決定
   function resolveDungeonTrack(contextInfo) {
     const info = contextInfo || {};
     if (info.isBossFloor) {
@@ -576,6 +580,7 @@
     }
     if (info.roomType === "monsterHouse") return "bgm_monster_house";
     if (info.roomType === "treasure") return "bgm_treasure_room";
+    if (info.roomType === "fountain") return "bgm_mystic_fountain";
     if (info.roomType === "boss") return "bgm_boss_room";
 
     const bioId = info.biomeId || "grass";
@@ -589,7 +594,6 @@
     return bioMap[bioId] || "bgm_bio_grass";
   }
 
-  // 既存呼び出し（playBgm("title" / "camp" / "story" / "dungeon" / "boss" / "endroll")）互換＆専用曲制御
   function playBgm(modeOrKey, contextInfo) {
     if (TRACK_CONFIGS[modeOrKey]) {
       playTrack(modeOrKey);
@@ -608,9 +612,19 @@
       case "shop":
         playTrack("bgm_shop_relics");
         break;
+      case "monsterHouse":
+        playTrack("bgm_monster_house");
+        break;
+      case "treasure":
+        playTrack("bgm_treasure_room");
+        break;
+      case "fountain":
+        playTrack("bgm_mystic_fountain");
+        break;
       case "story":
         playTrack("bgm_talk_story");
         break;
+      case "ending":
       case "ending_talk":
         playTrack("bgm_ending_talk");
         break;

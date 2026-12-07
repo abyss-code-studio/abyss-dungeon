@@ -34,10 +34,10 @@
     if (isEndrollMode) return "endroll";
     const labelText = document.getElementById("story-chapter-label")?.textContent || "";
     if (labelText.includes("PROLOGUE") || labelText.includes("プロローグ")) {
-      return "prologue";
+      return "story";
     }
     if (labelText.includes("エンディング") || labelText.includes("ENDING")) {
-      return "ending";
+      return "ending_talk";
     }
     return "story";
   }
@@ -272,7 +272,6 @@
       return;
     }
     showScreen("screen-dungeon");
-    if (SOUND) SOUND.playBgm("dungeon");
 
     DUNGEON.start({
       onEscape: () => {
@@ -444,6 +443,16 @@
 
   function closeModal() {
     document.getElementById("modal-backdrop").classList.add("hidden");
+    if (SOUND) {
+      if (document.getElementById("screen-top")?.classList.contains("active")) {
+        SOUND.playBgm("camp");
+      } else if (
+        document.getElementById("screen-dungeon")?.classList.contains("active") &&
+        typeof DUNGEON.refreshBgm === "function"
+      ) {
+        DUNGEON.refreshBgm();
+      }
+    }
   }
 
   function openSettingsModal() {
@@ -1430,9 +1439,11 @@ ${lore.story}`);
         openForgeModal();
         break;
       case "shop":
+        if (SOUND) SOUND.playBgm("shop");
         openShopModal();
         break;
       case "gacha":
+        if (SOUND) SOUND.playBgm("ritual");
         openGachaModal(null);
         break;
       case "bestiary":
