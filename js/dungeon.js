@@ -1597,159 +1597,173 @@
     if (enhLv < 6) return;
     const paletteMap = {
       6: {
-        main: "14, 165, 233",
-        bright: "#38bdf8",
-        sub: "186, 230, 253",
-        scale: 1.08,
+        core: "186, 230, 253",
+        mid: "56, 189, 248",
+        outer: "2, 132, 199",
+        scale: 1.0,
       },
       7: {
-        main: "234, 179, 8",
-        bright: "#facc15",
-        sub: "254, 249, 195",
-        scale: 1.16,
+        core: "254, 249, 195",
+        mid: "250, 204, 21",
+        outer: "202, 138, 4",
+        scale: 1.08,
       },
       8: {
-        main: "168, 85, 247",
-        bright: "#d8b4fe",
-        sub: "243, 232, 255",
-        scale: 1.24,
+        core: "243, 232, 255",
+        mid: "192, 132, 252",
+        outer: "126, 34, 206",
+        scale: 1.16,
       },
       9: {
-        main: "225, 29, 72",
-        bright: "#fb7185",
-        sub: "255, 228, 230",
-        scale: 1.34,
+        core: "255, 228, 230",
+        mid: "244, 63, 94",
+        outer: "190, 18, 60",
+        scale: 1.25,
       },
       10: {
-        main: "239, 68, 68",
-        bright: "#fde047",
-        sub: "255, 255, 255",
-        scale: 1.65,
+        core: "255, 255, 255",
+        mid: "253, 224, 71",
+        outer: "244, 63, 94",
+        scale: 1.48,
       },
     };
     const cfg = paletteMap[Math.min(10, enhLv)] || paletteMap[6];
-    const pulse = 0.94 + Math.sin(timeSec * (enhLv >= 10 ? 8.0 : 5.0)) * 0.1;
-    const baseR = 26 * cfg.scale * pulse;
+    const flicker =
+      0.92 + Math.sin(timeSec * 9.5) * 0.08 + Math.cos(timeSec * 6.2) * 0.05;
+    const r = 28 * cfg.scale * flicker;
 
     ctx.save();
-    // 0. 明るい背景と同化しないための漆黒コントラスト下地シャドウ
-    const darkBack = ctx.createRadialGradient(
-      cx,
-      cy - 4,
-      4,
-      cx,
-      cy - 4,
-      baseR * 1.35,
-    );
-    darkBack.addColorStop(0, "rgba(4, 6, 14, 0.72)");
-    darkBack.addColorStop(0.65, "rgba(4, 6, 14, 0.42)");
-    darkBack.addColorStop(1, "rgba(4, 6, 14, 0)");
-    ctx.fillStyle = darkBack;
+    ctx.globalCompositeOperation = "lighter";
+
+    // 1. 立ち絵全体を優しく包み込む多層光ハロー（物体感のない純粋発光）
+    const halo = ctx.createRadialGradient(cx, cy - 6, 2, cx, cy - 6, r * 1.35);
+    halo.addColorStop(0, `rgba(${cfg.core}, ${enhLv >= 10 ? 0.62 : 0.42})`);
+    halo.addColorStop(0.45, `rgba(${cfg.mid}, ${enhLv >= 10 ? 0.48 : 0.32})`);
+    halo.addColorStop(0.8, `rgba(${cfg.outer}, ${enhLv >= 10 ? 0.24 : 0.14})`);
+    halo.addColorStop(1, `rgba(${cfg.outer}, 0)`);
+    ctx.fillStyle = halo;
     ctx.beginPath();
-    ctx.arc(cx, cy - 4, baseR * 1.35, 0, Math.PI * 2);
+    ctx.arc(cx, cy - 6, r * 1.35, 0, Math.PI * 2);
     ctx.fill();
 
-    // 1. 立ち絵全体を力強く包み込む濃厚なネオンオーラ
-    const grad = ctx.createRadialGradient(
+    // 2. 足元から立ち昇るゆらめく光の炎柱（ライトピラー）
+    const pillarGrad = ctx.createLinearGradient(
       cx,
-      cy - 4,
-      2,
+      cy + 16,
       cx,
-      cy - 4,
-      baseR * 1.28,
+      cy - 34 * cfg.scale,
     );
-    grad.addColorStop(0, `rgba(${cfg.sub}, ${enhLv >= 10 ? 0.88 : 0.68})`);
-    grad.addColorStop(0.5, `rgba(${cfg.main}, ${enhLv >= 10 ? 0.78 : 0.58})`);
-    grad.addColorStop(1, `rgba(${cfg.main}, 0)`);
-    ctx.fillStyle = grad;
+    pillarGrad.addColorStop(
+      0,
+      `rgba(${cfg.mid}, ${enhLv >= 10 ? 0.52 : 0.34})`,
+    );
+    pillarGrad.addColorStop(
+      0.55,
+      `rgba(${cfg.core}, ${enhLv >= 10 ? 0.34 : 0.2})`,
+    );
+    pillarGrad.addColorStop(1, `rgba(${cfg.outer}, 0)`);
+    ctx.fillStyle = pillarGrad;
     ctx.beginPath();
-    ctx.arc(cx, cy - 4, baseR * 1.28, 0, Math.PI * 2);
+    ctx.ellipse(cx, cy - 6, r * 0.62, r * 1.25, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // 2. 太めの高輝度マジックリング（二重縁取り）
-    ctx.strokeStyle = "rgba(0, 0, 0, 0.85)";
-    ctx.lineWidth = enhLv >= 10 ? 5.0 : 3.6;
-    ctx.beginPath();
-    ctx.ellipse(cx, cy + 12, baseR * 0.95, baseR * 0.4, 0, 0, Math.PI * 2);
-    ctx.stroke();
+    // 3. ゆらめきながら上昇する光の粒子（スパークダスト）
+    const sparkCount = enhLv >= 10 ? 16 : 7;
+    for (let i = 0; i < sparkCount; i++) {
+      const seed = i * 1.73;
+      const life = (timeSec * (enhLv >= 10 ? 1.15 : 0.85) + seed) % 1;
+      const sway = Math.sin(timeSec * 4.5 + seed * 3.1) * (r * 0.58);
+      const sx = cx + sway;
+      const sy = cy + 14 - life * (44 * cfg.scale);
+      const alpha = Math.sin(life * Math.PI) * (enhLv >= 10 ? 0.95 : 0.78);
+      const sparkR = (enhLv >= 10 ? 3.6 : 2.5) * (1 - life * 0.45);
 
-    ctx.strokeStyle = cfg.bright;
-    ctx.lineWidth = enhLv >= 10 ? 3.2 : 2.2;
-    ctx.beginPath();
-    ctx.ellipse(cx, cy + 12, baseR * 0.95, baseR * 0.4, 0, 0, Math.PI * 2);
-    ctx.stroke();
-
-    // 3. キャラ周囲を旋回するオーラエネルギー球（+6〜+9は4個、+10は10個＋特大二重リング）
-    const orbCount = enhLv >= 10 ? 10 : 4;
-    for (let i = 0; i < orbCount; i++) {
-      const ang =
-        timeSec * (enhLv >= 10 ? 4.2 : 2.6) + (Math.PI * 2 * i) / orbCount;
-      const ox = cx + Math.cos(ang) * (baseR * 0.88);
-      const oy = cy - 5 + Math.sin(ang) * (baseR * 0.82);
-      ctx.fillStyle = "#090b12";
+      const sGrad = ctx.createRadialGradient(sx, sy, 0, sx, sy, sparkR * 2.2);
+      sGrad.addColorStop(0, `rgba(${cfg.core}, ${alpha})`);
+      sGrad.addColorStop(0.5, `rgba(${cfg.mid}, ${alpha * 0.75})`);
+      sGrad.addColorStop(1, `rgba(${cfg.outer}, 0)`);
+      ctx.fillStyle = sGrad;
       ctx.beginPath();
-      ctx.arc(ox, oy, enhLv >= 10 ? 4.8 : 3.5, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle =
-        enhLv >= 10 ? (i % 2 === 0 ? "#ff1e42" : "#fde047") : cfg.bright;
-      ctx.beginPath();
-      ctx.arc(ox, oy, enhLv >= 10 ? 3.4 : 2.3, 0, Math.PI * 2);
+      ctx.arc(sx, sy, sparkR * 2.2, 0, Math.PI * 2);
       ctx.fill();
     }
 
+    // 4. +10専用：十字に煌めく聖魔の光条フレア
     if (enhLv >= 10) {
-      // +10専用：特大外周紅蓮×黄金ダブルリング
-      ctx.strokeStyle = "#ff1e42";
-      ctx.lineWidth = 3.0;
+      const flareW = r * 1.65;
+      const flareH = 4.5 * flicker;
+      const fGradH = ctx.createLinearGradient(
+        cx - flareW,
+        cy - 6,
+        cx + flareW,
+        cy - 6,
+      );
+      fGradH.addColorStop(0, "rgba(244, 63, 94, 0)");
+      fGradH.addColorStop(0.5, "rgba(255, 250, 220, 0.78)");
+      fGradH.addColorStop(1, "rgba(244, 63, 94, 0)");
+      ctx.fillStyle = fGradH;
       ctx.beginPath();
-      ctx.ellipse(cx, cy + 12, baseR * 1.28, baseR * 0.54, 0, 0, Math.PI * 2);
-      ctx.stroke();
-
-      ctx.strokeStyle = "#fde047";
-      ctx.lineWidth = 2.0;
-      ctx.beginPath();
-      ctx.arc(cx, cy - 5, baseR * 1.05, 0, Math.PI * 2);
-      ctx.stroke();
+      ctx.ellipse(cx, cy - 6, flareW, flareH, 0, 0, Math.PI * 2);
+      ctx.fill();
     }
     ctx.restore();
   }
 
   function drawBossDarkAura(cx, cy, timeSec) {
-    const pulse = 0.94 + Math.sin(timeSec * 3.8) * 0.1;
-    const r = 64 * pulse;
+    const pulse = 0.94 + Math.sin(timeSec * 4.2) * 0.08;
+    const r = 68 * pulse;
     ctx.save();
 
-    const grad = ctx.createRadialGradient(cx, cy - 6, 8, cx, cy - 6, r * 1.35);
-    grad.addColorStop(0, "rgba(10, 4, 18, 0.78)");
-    grad.addColorStop(0.45, "rgba(126, 34, 206, 0.56)");
-    grad.addColorStop(0.78, "rgba(59, 7, 100, 0.38)");
-    grad.addColorStop(1, "rgba(0, 0, 0, 0)");
-    ctx.fillStyle = grad;
+    // 1. 深淵から滲み出す漆黒の闇霧（通常合成で背後に深い影を作る）
+    const darkMist = ctx.createRadialGradient(
+      cx,
+      cy - 8,
+      10,
+      cx,
+      cy - 8,
+      r * 1.32,
+    );
+    darkMist.addColorStop(0, "rgba(6, 2, 14, 0.78)");
+    darkMist.addColorStop(0.55, "rgba(24, 6, 46, 0.52)");
+    darkMist.addColorStop(1, "rgba(0, 0, 0, 0)");
+    ctx.fillStyle = darkMist;
     ctx.beginPath();
-    ctx.arc(cx, cy - 6, r * 1.35, 0, Math.PI * 2);
+    ctx.arc(cx, cy - 8, r * 1.32, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.strokeStyle = "rgba(192, 132, 252, 0.85)";
-    ctx.lineWidth = 2.8;
+    // 2. 加算合成による禍々しい深紫〜紅紫の魔力フレア＆立ち昇る鬼火粒子
+    ctx.globalCompositeOperation = "lighter";
+    const violetFlare = ctx.createRadialGradient(
+      cx,
+      cy - 10,
+      6,
+      cx,
+      cy - 10,
+      r * 1.18,
+    );
+    violetFlare.addColorStop(0, "rgba(216, 180, 254, 0.34)");
+    violetFlare.addColorStop(0.45, "rgba(147, 51, 234, 0.42)");
+    violetFlare.addColorStop(0.8, "rgba(190, 24, 93, 0.22)");
+    violetFlare.addColorStop(1, "rgba(88, 28, 135, 0)");
+    ctx.fillStyle = violetFlare;
     ctx.beginPath();
-    ctx.ellipse(cx, cy + 28, r * 0.92, r * 0.36, 0, 0, Math.PI * 2);
-    ctx.stroke();
+    ctx.arc(cx, cy - 10, r * 1.18, 0, Math.PI * 2);
+    ctx.fill();
 
-    ctx.strokeStyle = "rgba(15, 5, 28, 0.92)";
-    ctx.lineWidth = 3.8;
-    ctx.beginPath();
-    ctx.ellipse(cx, cy + 28, r * 1.12, r * 0.44, 0, 0, Math.PI * 2);
-    ctx.stroke();
-
-    for (let i = 0; i < 10; i++) {
-      const ang = -timeSec * 2.2 + (Math.PI * 2 * i) / 10;
-      const px = cx + Math.cos(ang) * (r * 0.98);
-      const py = cy - 6 + Math.sin(ang) * (r * 0.85);
-      ctx.fillStyle =
-        i % 2 === 0 ? "rgba(168, 85, 247, 0.9)" : "rgba(12, 6, 22, 0.92)";
+    // 3. ボスの周囲から立ち昇る紫黒の魔力火の粉
+    for (let i = 0; i < 14; i++) {
+      const seed = i * 2.17;
+      const life = (timeSec * 0.75 + seed) % 1;
+      const bx = cx + Math.sin(timeSec * 2.8 + seed * 2.4) * (r * 0.72);
+      const by = cy + 26 - life * 84;
+      const alpha = Math.sin(life * Math.PI) * 0.85;
+      const pGrad = ctx.createRadialGradient(bx, by, 0, bx, by, 7.5);
+      pGrad.addColorStop(0, `rgba(243, 232, 255, ${alpha})`);
+      pGrad.addColorStop(0.5, `rgba(168, 85, 247, ${alpha * 0.8})`);
+      pGrad.addColorStop(1, "rgba(88, 28, 135, 0)");
+      ctx.fillStyle = pGrad;
       ctx.beginPath();
-      ctx.arc(px, py, 4.4, 0, Math.PI * 2);
+      ctx.arc(bx, by, 7.5, 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.restore();
@@ -1781,19 +1795,22 @@
     ctx.arc(cx, cy, 28 * pulse, 0, Math.PI * 2);
     ctx.fill();
 
-    // 2. 濃い縁取り付きの立体石段（3段ステップ）
-    ctx.fillStyle = "#090d1a";
-    ctx.fillRect(px + 6, py + 6, TILE - 12, TILE - 12);
-    ctx.strokeStyle = isLockedByBoss ? "#fb7185" : "#38bdf8";
-    ctx.lineWidth = 2.4;
-    ctx.strokeRect(px + 6, py + 6, TILE - 12, TILE - 12);
+    // 2. 階段専用画像（icon_stair.png）を描画（未生成時は立体石段を表示）
+    const stairImg = getDungeonImage("assets/img/icon_stair.png");
+    if (!drawSpriteCentered(stairImg, cx, cy, 36, 36, false)) {
+      ctx.fillStyle = "#090d1a";
+      ctx.fillRect(px + 6, py + 6, TILE - 12, TILE - 12);
+      ctx.strokeStyle = isLockedByBoss ? "#fb7185" : "#38bdf8";
+      ctx.lineWidth = 2.4;
+      ctx.strokeRect(px + 6, py + 6, TILE - 12, TILE - 12);
 
-    const stepColors = isLockedByBoss
-      ? ["#9f1239", "#e11d48", "#fda4af"]
-      : ["#0284c7", "#38bdf8", "#fde047"];
-    for (let s = 0; s < 3; s++) {
-      ctx.fillStyle = stepColors[s];
-      ctx.fillRect(px + 9 + s * 2, py + 10 + s * 7, TILE - 18 - s * 4, 5);
+      const stepColors = isLockedByBoss
+        ? ["#9f1239", "#e11d48", "#fda4af"]
+        : ["#0284c7", "#38bdf8", "#fde047"];
+      for (let s = 0; s < 3; s++) {
+        ctx.fillStyle = stepColors[s];
+        ctx.fillRect(px + 9 + s * 2, py + 10 + s * 7, TILE - 18 - s * 4, 5);
+      }
     }
 
     // 3. 黒縁取り付き高視認性ラベル

@@ -300,16 +300,27 @@
             <div class="hero-pedestal"></div>
           </div>
 
-          <div class="dive-cta-box">
-            <div class="floor-indicator">
-              <span class="floor-sub">現在の到達階層</span>
-              <strong id="top-current-floor">第1章 B1F</strong>
-            </div>
-            <button id="btn-enter-dungeon" class="btn-dive-abyss">
-              <span class="dive-main">ダンジョンへ潜る</span>
-              <span class="dive-sub">DIVE INTO ABYSS</span>
+                   <div class="dive-cta-box">
+            <button id="btn-enter-dungeon" class="btn-dive-abyss" type="button">
+              <img
+                id="btn-dive-art-img"
+                class="dive-btn-art-img"
+                src="assets/img/btn_dive_abyss.png"
+                alt="深淵へ潜る"
+                onload="this.parentElement.classList.add('art-loaded')"
+                onerror="this.style.display='none';this.parentElement.classList.remove('art-loaded')"
+              />
+              <div class="dive-top-slot-text">
+                <span class="floor-sub">現在の到達階層</span>
+                <strong id="top-current-floor">第1章 B1F</strong>
+              </div>
+              <div class="dive-fallback-labels">
+                <span class="dive-main">深淵へ潜る</span>
+                <span class="dive-sub">DIVE INTO ABYSS</span>
+              </div>
             </button>
           </div>
+ 
         </main>
 
         <!-- 下部メニューボタン群 -->

@@ -1274,30 +1274,18 @@ body {
   gap: 10px;
 }
 
+/* 主人公画像と下部メニューのちょうど真ん中に配置 */
 .dive-cta-box {
   width: 100%;
-  max-width: 340px;
-  background: rgba(15, 18, 32, 0.88);
-  border: 1px solid rgba(228, 190, 106, 0.4);
-  border-radius: 14px;
-  padding: 8px 12px;
-  text-align: center;
-}
-
-.floor-indicator {
+  max-width: 365px;
+  margin: auto 0;
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  font-size: 12px;
-  margin-bottom: 6px;
-  color: #cbd5e1;
-}
-
-.floor-indicator strong {
-  color: #f4cf72;
+  justify-content: center;
 }
 
 .btn-dive-abyss {
+  position: relative;
   width: 100%;
   padding: 10px 14px;
   border-radius: 12px;
@@ -1306,6 +1294,78 @@ body {
   color: #fff;
   cursor: pointer;
   box-shadow: 0 6px 20px rgba(225, 29, 72, 0.35);
+  transition:
+    transform 0.14s ease,
+    filter 0.14s ease;
+}
+
+.btn-dive-abyss:active {
+  transform: scale(0.97);
+  filter: brightness(1.08);
+}
+
+/* 1枚組透過画像（btn_dive_abyss.png）読み込み時 */
+.btn-dive-abyss.art-loaded {
+  background: transparent;
+  box-shadow: none;
+  padding: 0;
+  border-radius: 0;
+}
+
+.dive-btn-art-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+  pointer-events: none;
+  filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.85));
+}
+
+/* 画像上部のダーク枠スペース内にピタリと収まるシステム文字 */
+.btn-dive-abyss.art-loaded .dive-top-slot-text {
+  position: absolute;
+  top: 15.5%;
+  left: 24%;
+  right: 24%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  font-size: 10.5px;
+  line-height: 1;
+  pointer-events: none;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
+}
+
+.btn-dive-abyss.art-loaded .dive-top-slot-text .floor-sub {
+  color: #cbd5e1;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.btn-dive-abyss.art-loaded .dive-top-slot-text strong {
+  color: #f4cf72;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.btn-dive-abyss.art-loaded .dive-fallback-labels {
+  display: none;
+}
+
+/* 画像未配置時のフォールバック表示 */
+.btn-dive-abyss:not(.art-loaded) .dive-top-slot-text {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+  margin-bottom: 4px;
+  color: #e2e8f0;
+}
+
+.btn-dive-abyss:not(.art-loaded) .dive-top-slot-text strong {
+  color: #fde047;
 }
 
 .dive-main {
