@@ -511,7 +511,7 @@
         </div>
       </div>
 
-      <!-- ==================== 7. 全画面イラスト拡大ビューワー ==================== -->
+            <!-- ==================== 7. 全画面イラスト拡大ビューワー ==================== -->
       <div id="image-zoom-lightbox" class="image-zoom-lightbox hidden">
         <div class="lightbox-top-bar">
           <span id="lightbox-caption" class="lightbox-caption">イラスト詳細</span>
@@ -520,7 +520,21 @@
         <div id="lightbox-stage" class="lightbox-stage"></div>
         <div class="lightbox-hint">画面タップで閉じる</div>
       </div>
+
+      <!-- ==================== 8. 中央強調通知・確認パネル（alert代替） ==================== -->
+      <div id="abyss-notice-overlay" class="abyss-notice-overlay hidden">
+        <div id="abyss-notice-card" class="abyss-notice-card">
+          <div id="abyss-notice-badge" class="abyss-notice-badge">NOTICE</div>
+          <h4 id="abyss-notice-title" class="abyss-notice-title">お知らせ</h4>
+          <p id="abyss-notice-body" class="abyss-notice-body"></p>
+          <div id="abyss-notice-guide" class="abyss-notice-guide">▼ 下のボタンを押して続行してください</div>
+          <div id="abyss-notice-actions" class="abyss-notice-actions">
+            <button type="button" id="btn-abyss-notice-ok" class="btn-primary-abyss">確認（OK）</button>
+          </div>
+        </div>
+      </div>
     </div>
+
       
 
     <!-- 分割JS読み込み（依存順） -->

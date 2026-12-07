@@ -155,10 +155,93 @@ body {
   vertical-align: middle;
 }
 
+/* ==================== 8. 中央強調通知・確認パネル（alert代替） ==================== */
+.abyss-notice-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: rgba(4, 6, 12, 0.82);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.abyss-notice-card {
+  width: 100%;
+  max-width: 360px;
+  background: linear-gradient(160deg, #211936 0%, #101322 100%);
+  border: 2px solid #f4cf72;
+  border-radius: 18px;
+  padding: 22px 18px 18px;
+  text-align: center;
+  box-shadow:
+    0 0 36px rgba(244, 207, 114, 0.42),
+    0 16px 36px rgba(0, 0, 0, 0.88);
+  animation: popupPop 0.22s ease;
+}
+
+.abyss-notice-card.danger-theme {
+  border-color: #ff4d6d;
+  background: linear-gradient(160deg, #33101c 0%, #120d1a 100%);
+  box-shadow:
+    0 0 36px rgba(255, 77, 109, 0.5),
+    0 16px 36px rgba(0, 0, 0, 0.88);
+}
+
+.abyss-notice-badge {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  color: #f4cf72;
+  background: rgba(244, 207, 114, 0.14);
+  border: 1px solid rgba(244, 207, 114, 0.5);
+  padding: 3px 12px;
+  border-radius: 999px;
+  margin-bottom: 10px;
+}
+
+.abyss-notice-card.danger-theme .abyss-notice-badge {
+  color: #ff9eb0;
+  background: rgba(255, 77, 109, 0.2);
+  border-color: rgba(255, 77, 109, 0.55);
+}
+
+.abyss-notice-title {
+  font-size: 17px;
+  font-weight: 900;
+  color: #ffffff;
+  margin-bottom: 8px;
+}
+
+.abyss-notice-body {
+  font-size: 13px;
+  color: #e2e8f0;
+  line-height: 1.65;
+  margin-bottom: 12px;
+  white-space: pre-line;
+}
+
+.abyss-notice-guide {
+  font-size: 11px;
+  font-weight: 700;
+  color: #fde68a;
+  margin-bottom: 10px;
+  letter-spacing: 0.04em;
+}
+
+.abyss-notice-actions {
+  display: flex;
+  gap: 10px;
+}
+
 /* ==================== 7. 全画面イラスト拡大ビューワー ==================== */
 .image-zoom-lightbox {
   position: fixed;
   inset: 0;
+
   z-index: 90;
   background: rgba(4, 6, 12, 0.94);
   backdrop-filter: blur(8px);

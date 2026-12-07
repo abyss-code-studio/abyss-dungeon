@@ -449,9 +449,14 @@
   function triggerReminiscencePlayback(itemKey) {
     if (!isReminiscenceUnlocked(itemKey)) {
       if (SOUND) SOUND.playSe("click");
-      alert("未クリアの回想です。本編を進めると解放されます。");
+      showAbyssNotice(
+        "未クリアの回想です。\n本編のストーリーを進めると解放されます。",
+        "未解放の回想",
+        true,
+      );
       return;
     }
+
     closeModal();
     if (itemKey === "prologue") {
       playStorySequence(
@@ -539,6 +544,73 @@
     });
   }
 
+  function showAbyssNotice(message, title = "システム通知", isDanger = false) {
+    const overlay = document.getElementById("abyss-notice-overlay");
+    const card = document.getElementById("abyss-notice-card");
+    const badge = document.getElementById("abyss-notice-badge");
+    const titleEl = document.getElementById("abyss-notice-title");
+    const bodyEl = document.getElementById("abyss-notice-body");
+    const guideEl = document.getElementById("abyss-notice-guide");
+    const actionsEl = document.getElementById("abyss-notice-actions");
+    if (!overlay || !card || !bodyEl || !actionsEl) return;
+
+    card.classList.toggle("danger-theme", Boolean(isDanger));
+    if (badge) badge.textContent = isDanger ? "WARNING" : "NOTICE";
+    if (titleEl) titleEl.textContent = title;
+    bodyEl.textContent = message;
+    if (guideEl) guideEl.textContent = "▼ 下のボタンを押して閉じてください";
+
+    actionsEl.innerHTML = `<button type="button" id="btn-abyss-notice-ok" class="btn-primary-abyss">確認（OK）</button>`;
+    overlay.classList.remove("hidden");
+
+    document
+      .getElementById("btn-abyss-notice-ok")
+      ?.addEventListener("click", () => {
+        if (SOUND) SOUND.playSe("click");
+        overlay.classList.add("hidden");
+      });
+  }
+
+  function showAbyssConfirm(message, title, onConfirm, isDanger = true) {
+    const overlay = document.getElementById("abyss-notice-overlay");
+    const card = document.getElementById("abyss-notice-card");
+    const badge = document.getElementById("abyss-notice-badge");
+    const titleEl = document.getElementById("abyss-notice-title");
+    const bodyEl = document.getElementById("abyss-notice-body");
+    const guideEl = document.getElementById("abyss-notice-guide");
+    const actionsEl = document.getElementById("abyss-notice-actions");
+    if (!overlay || !card || !bodyEl || !actionsEl) return;
+
+    card.classList.toggle("danger-theme", Boolean(isDanger));
+    if (badge) badge.textContent = isDanger ? "CONFIRM" : "CHECK";
+    if (titleEl) titleEl.textContent = title || "最終確認";
+    bodyEl.textContent = message;
+    if (guideEl)
+      guideEl.textContent = "▼ 実行するかキャンセルを選択してください";
+
+    actionsEl.innerHTML = `
+      <button type="button" id="btn-abyss-confirm-no" class="btn-ghost-abyss">キャンセル</button>
+      <button type="button" id="btn-abyss-confirm-yes" class="${isDanger ? "btn-danger-abyss" : "btn-primary-abyss"}" style="flex:1;">実行する</button>
+    `;
+    overlay.classList.remove("hidden");
+
+    document
+      .getElementById("btn-abyss-confirm-no")
+      ?.addEventListener("click", () => {
+        if (SOUND) SOUND.playSe("click");
+        overlay.classList.add("hidden");
+      });
+    document
+      .getElementById("btn-abyss-confirm-yes")
+      ?.addEventListener("click", () => {
+        if (SOUND) SOUND.playSe("click");
+        overlay.classList.add("hidden");
+        if (typeof onConfirm === "function") onConfirm();
+      });
+  }
+
+  window.ABYSS_NOTIFY = showAbyssNotice;
+
   function openModal(title, htmlContent) {
     document.getElementById("modal-title").textContent = title;
     document.getElementById("modal-body").innerHTML = htmlContent;
@@ -599,7 +671,7 @@
     document.getElementById("set-btn-save")?.addEventListener("click", () => {
       STATE.saveGame();
       if (SOUND) SOUND.playSe("click");
-      alert("セーブしました。");
+      showAbyssNotice("現在の進行状況をセーブしました。", "セーブ完了");
     });
 
     document.getElementById("set-btn-title")?.addEventListener("click", () => {
@@ -643,12 +715,17 @@
     });
 
     document.getElementById("set-btn-reset")?.addEventListener("click", () => {
-      if (confirm("全セーブデータを初期化し、プロローグからやり直しますか？")) {
-        DUNGEON.stop();
-        STATE.resetAllData();
-        closeModal();
-        showScreen("screen-create");
-      }
+      showAbyssConfirm(
+        "全セーブデータを初期化し、プロローグからやり直しますか？\n（この操作は取り消せません）",
+        "データ初期化の確認",
+        () => {
+          DUNGEON.stop();
+          STATE.resetAllData();
+          closeModal();
+          showScreen("screen-create");
+        },
+        true,
+      );
     });
 
     document
@@ -661,7 +738,6 @@
         }
       });
   }
-
   function openNewsModal() {
     const items = Array.isArray(DATA.newsItems) ? DATA.newsItems : [];
     const html = items.length
@@ -718,7 +794,7 @@
       ?.addEventListener("click", () => {
         const val = document.getElementById("input-transfer-code")?.value || "";
         const res = STATE.applyTransferCode(val);
-        alert(res.msg);
+        showAbyssNotice(res.msg, res.ok ? "連携完了" : "入力エラー", !res.ok);
         if (res.ok) {
           closeModal();
           if (
@@ -734,36 +810,98 @@
   function openAdminModal() {
     const st = STATE.get();
     openModal(
-      "Admin モード",
+      "Admin 管理者モード",
       `
-      <div class="card-dark" style="display:flex;flex-direction:column;gap:8px;">
-        <button type="button" id="adm-grant-res" class="btn-primary-sm">ゴールド+10000 / 錬成石+100 / 英霊魂+100</button>
-        <button type="button" id="adm-lv-up" class="btn-secondary-abyss">主人公 Lv +10</button>
-        <button type="button" id="adm-unlock-all-rem" class="btn-ghost-abyss">全回想を解放</button>
+      <div class="card-dark" style="display:flex;flex-direction:column;gap:8px;border-color:rgba(244,207,114,0.45);">
+        <div class="field-label" style="color:#f4cf72;margin-bottom:2px;">▼ 資源・レベル・階層チート機能</div>
+        <button type="button" id="adm-grant-9999" class="btn-primary-abyss">ゴールド・錬成石・英霊魂を 9999 に設定</button>
+        <button type="button" id="adm-lv-9999" class="btn-secondary-abyss">主人公レベルを Lv.9999 に設定</button>
+        <button type="button" id="adm-grant-mythic10" class="btn-primary-abyss" style="background:linear-gradient(135deg,#e11d48 0%,#9333ea 100%);">最強ミシック+10装備一式付与＆即装備</button>
+        <button type="button" id="adm-unlock-all-floors" class="btn-secondary-abyss">全階層開放（B100F到達＆全章・全回想解放）</button>
+      </div>
+      <div class="card-dark" style="display:flex;flex-direction:column;gap:8px;border-color:rgba(255,77,109,0.5);">
+        <div class="field-label" style="color:#ff9eb0;margin-bottom:2px;">▼ データリセット管理</div>
+        <button type="button" id="adm-full-reset" class="btn-danger-abyss">管理者初期化（すべて初期値へ完全リセット）</button>
       </div>
     `,
     );
-    document.getElementById("adm-grant-res")?.addEventListener("click", () => {
-      st.currencies.gold += 10000;
-      st.currencies.stones += 100;
-      st.currencies.souls += 100;
+
+    document.getElementById("adm-grant-9999")?.addEventListener("click", () => {
+      st.currencies.gold = 9999;
+      st.currencies.stones = 9999;
+      st.currencies.souls = 9999;
       STATE.saveGame();
       renderTopScreen();
-      alert("資源を付与しました。");
+      showAbyssNotice(
+        "ゴールド：9999G\n錬成石：9999個\n英霊魂：9999個\nに設定しました！",
+        "Admin：資源設定完了",
+      );
     });
-    document.getElementById("adm-lv-up")?.addEventListener("click", () => {
-      st.player.level += 10;
-      st.player.sp += 30;
+
+    document.getElementById("adm-lv-9999")?.addEventListener("click", () => {
+      st.player.level = 9999;
+      st.player.sp += 9999;
       const comp = STATE.getPlayerComputedStats();
       st.player.hp = comp.maxHp;
       st.player.mp = comp.maxMp;
       STATE.saveGame();
       renderTopScreen();
-      alert(`Lv.${st.player.level} になりました。`);
+      showAbyssNotice(
+        `主人公を Lv.9999（HP:${comp.maxHp} / MP:${comp.maxMp} / 攻:${comp.atk}）に設定しました！`,
+        "Admin：レベル設定完了",
+      );
     });
+
     document
-      .getElementById("adm-unlock-all-rem")
+      .getElementById("adm-grant-mythic10")
       ?.addEventListener("click", () => {
+        const mythicNames = {
+          頭: "深淵王の冠",
+          鎧: "深淵王の魔装鎧",
+          腕: "深淵王の覇手甲",
+          腰: "深淵王の星帯",
+          足: "深淵王の天駆具足",
+          武器: "創世の深淵聖魔剣",
+          盾: "不滅のアイギス神盾",
+        };
+        DATA.equipSlots.forEach((slot, idx) => {
+          const uid = `eq_adm_${Date.now()}_${idx}`;
+          const eqObj = {
+            uid,
+            name: mythicNames[slot] || `深淵の${slot}具`,
+            slot,
+            rarity: "mythic",
+            enhance: 10,
+            atk: slot === "武器" ? 180 : slot === "腕" ? 65 : 20,
+            def: slot === "武器" ? 20 : 120,
+            hp: 450,
+            isStaff: false,
+            armorType: slot === "鎧" ? "light" : null,
+          };
+          st.equips.push(eqObj);
+          st.player.equipment[slot] = uid;
+        });
+        const comp = STATE.getPlayerComputedStats();
+        st.player.hp = comp.maxHp;
+        st.player.mp = comp.maxMp;
+        STATE.saveGame();
+        renderTopScreen();
+        showAbyssNotice(
+          "全7部位の最強ミシック装備（+10強化済・特大赤オーラ覚醒）を付与し、主人公に装備しました！",
+          "Admin：最強装備付与完了",
+        );
+      });
+
+    document
+      .getElementById("adm-unlock-all-floors")
+      ?.addEventListener("click", () => {
+        st.progress.chapter = CFG.maxChapter;
+        st.progress.floor = CFG.endlessStartFloor;
+        st.progress.cleared = true;
+        st.progress.clearedChapters = Array.from(
+          { length: 10 },
+          (_, i) => i + 1,
+        );
         st.progress.reminiscenceCleared.prologue = true;
         st.progress.reminiscenceCleared.ending = true;
         st.progress.reminiscenceCleared.endroll = true;
@@ -771,8 +909,32 @@
           st.progress.reminiscenceCleared.chapters[c] = true;
         }
         STATE.saveGame();
-        alert("全回想を解放しました。");
+        renderTopScreen();
+        showAbyssNotice(
+          "第1章〜第10章の全階層（B100Fエンドレス深淵）および全ストーリー回想を開放しました！",
+          "Admin：全階層開放完了",
+        );
       });
+
+    document.getElementById("adm-full-reset")?.addEventListener("click", () => {
+      showAbyssConfirm(
+        "管理者初期化を実行しますか？\nレベル・資源・装備・進行階層・英霊がすべて初期値へ戻ります。",
+        "Admin：完全初期化の確認",
+        () => {
+          DUNGEON.stop();
+          const fresh = STATE.resetAllData();
+          fresh.created = true;
+          STATE.saveGame();
+          closeModal();
+          renderTopScreen();
+          showAbyssNotice(
+            "すべてのデータを初期値へリセットしました。",
+            "Admin：初期化完了",
+          );
+        },
+        true,
+      );
+    });
   }
 
   function openHeroDetailModal() {
@@ -809,6 +971,22 @@
     );
   }
 
+  function getSortedOwnedSpiritIds(sortKey) {
+    const st = STATE.get();
+    const ids = Object.keys(st.spiritsOwned || {});
+    ids.sort((a, b) => {
+      const sa = DATA.spirits.find((s) => s.id === a);
+      const sb = DATA.spirits.find((s) => s.id === b);
+      const oa = st.spiritsOwned[a] || { lb: 0, obtainedOrder: 0 };
+      const ob = st.spiritsOwned[b] || { lb: 0, obtainedOrder: 0 };
+      if (sortKey === "lb") return (ob.lb || 0) - (oa.lb || 0);
+      if (sortKey === "order")
+        return (oa.obtainedOrder || 0) - (ob.obtainedOrder || 0);
+      return (sb ? sb.star : 0) - (sa ? sa.star : 0);
+    });
+    return ids;
+  }
+
   function openPartyModal() {
     const st = STATE.get();
     const slotsHtml = [0, 1, 2]
@@ -836,7 +1014,7 @@
       })
       .join("");
 
-    const ownedIds = Object.keys(st.spiritsOwned);
+    const ownedIds = getSortedOwnedSpiritIds(activeSpiritSort);
     const poolHtml = ownedIds
       .map((id) => {
         const sv = STATE.getSpiritComputedStats(id);
@@ -845,7 +1023,7 @@
         <div class="spirit-tile ${inPt ? "in-pt" : ""}" data-assign-spirit="${id}">
           ${renderSpiritShowcaseHtml(sv.spirit, "tile-showcase")}
           <div style="font-size:11px;font-weight:700;margin-top:4px;">${escapeHtml(sv.spirit.name)}</div>
-          <div style="font-size:9px;color:#94a3b8;">${inPt ? "編成中" : "タップ編成"}</div>
+          <div style="font-size:9px;color:${inPt ? "#4ade80" : "#94a3b8"};">${inPt ? "編成中" : `+${sv.own.lb || 0}凸 / タップ編成`}</div>
         </div>`;
       })
       .join("");
@@ -858,9 +1036,22 @@
         <span class="field-label" style="margin:0;">枠${activePartySlot + 1} に割り当てる英霊を選択</span>
         <button type="button" id="btn-clear-pt-slot" class="btn-ghost-sm">枠${activePartySlot + 1}を外す</button>
       </div>
+      <div class="tab-bar">
+        <button type="button" class="tab-btn ${activeSpiritSort === "rarity" ? "active" : ""}" data-pt-sort="rarity">レアリティ順</button>
+        <button type="button" class="tab-btn ${activeSpiritSort === "lb" ? "active" : ""}" data-pt-sort="lb">限界突破順</button>
+        <button type="button" class="tab-btn ${activeSpiritSort === "order" ? "active" : ""}" data-pt-sort="order">獲得順</button>
+      </div>
       <div class="spirit-grid">${poolHtml}</div>
     `,
     );
+
+    document.querySelectorAll("[data-pt-sort]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (SOUND) SOUND.playSe("click");
+        activeSpiritSort = btn.dataset.ptSort;
+        openPartyModal();
+      });
+    });
 
     document.querySelectorAll("[data-pt-slot]").forEach((el) => {
       el.addEventListener("click", () => {
@@ -985,7 +1176,11 @@
 
     document.getElementById("btn-do-lb")?.addEventListener("click", () => {
       const res = FORGE_GACHA.limitBreakSpirit(spId);
-      alert(res.msg);
+      showAbyssNotice(
+        res.msg,
+        res.ok ? "限界突破成功！" : "限界突破不可",
+        !res.ok,
+      );
       if (res.ok) {
         STATE.saveGame();
         openSpiritDetailModal(spId);
@@ -1366,7 +1561,7 @@
       .join("");
 
     openModal(
-      "転職・ビルド編成",
+      "転職・性別・ビルド編成",
       `
       <div class="card-dark" style="display:flex;gap:12px;align-items:center;border-color:rgba(228,190,106,0.45);">
         ${renderHeroLayeredHtml(p.gender, p.jobId, comp.job.name, "portrait-sm", true)}
@@ -1378,6 +1573,14 @@
         </div>
       </div>
 
+      <div class="card-dark" style="padding:10px;">
+        <div class="field-label" style="color:#f4cf72;margin-bottom:6px;">▼ 性別切替（立ち絵連動）</div>
+        <div class="gender-selector">
+          <button type="button" class="btn-choice ${p.gender !== "female" ? "active" : ""}" data-switch-gender="male">男性</button>
+          <button type="button" class="btn-choice ${p.gender === "female" ? "active" : ""}" data-switch-gender="female">女性</button>
+        </div>
+      </div>
+
       <div class="field-label" style="color:#f4cf72;margin-top:2px;">▼ ステップ1：職業を選ぶ（いつでも転職可能）</div>
       <div class="job-list-grid">${jobsHtml}</div>
 
@@ -1385,6 +1588,16 @@
       <div style="display:flex;flex-direction:column;gap:6px;">${buildsHtml}</div>
     `,
     );
+
+    document.querySelectorAll("[data-switch-gender]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (SOUND) SOUND.playSe("click");
+        p.gender = btn.dataset.switchGender;
+        STATE.saveGame();
+        renderTopScreen();
+        openJobAndBuildModal();
+      });
+    });
 
     document.querySelectorAll("[data-change-job]").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -1508,7 +1721,13 @@
     document.querySelectorAll("[data-forge-enh]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const res = FORGE_GACHA.enhanceEquip(btn.dataset.forgeEnh);
-        alert(res.msg);
+        const isFail =
+          res.status === "demote" || res.status === "fail" || !res.ok;
+        showAbyssNotice(
+          res.msg,
+          isFail ? "鍛冶・強化結果" : "鍛冶・強化成功！",
+          isFail,
+        );
         STATE.saveGame();
         renderTopScreen();
         openForgeModal();
@@ -1518,8 +1737,9 @@
       btn.addEventListener("click", () => {
         const res = FORGE_GACHA.decomposeEquip(btn.dataset.forgeDec);
         if (res) {
-          alert(
-            `${res.name}を分解（石+${res.gainedStones} / ${res.gainedGold}G）`,
+          showAbyssNotice(
+            `${res.name}を分解しました。\n獲得：錬成石 +${res.gainedStones}個 / ${res.gainedGold}G`,
+            "装備分解完了",
           );
         }
         STATE.saveGame();
@@ -1616,11 +1836,14 @@
       const q = parseQty(soulQtyInput?.value);
       const total = q * 150;
       if (st.currencies.gold < total) {
-        alert(
-          `ゴールドが足りません！（必要：${total}G / 所持：${st.currencies.gold}G）`,
+        showAbyssNotice(
+          `ゴールドが足りません！\n必要：${total}G / 現在所持：${st.currencies.gold}G`,
+          "予算オーバーエラー",
+          true,
         );
         return;
       }
+
       st.currencies.gold -= total;
       st.currencies.souls += q;
       STATE.saveGame();
