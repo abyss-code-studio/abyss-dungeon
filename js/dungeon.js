@@ -960,7 +960,7 @@
     }
   }
 
-    function updateSimulation(dt) {
+  function updateSimulation(dt) {
     if (defeatRespawnOpen || respawnConfirmOpen) return;
     const st = STATE.get();
     playerEnt.atkCooldown = Math.max(0, playerEnt.atkCooldown - dt);
@@ -1164,13 +1164,16 @@
     document.getElementById("defeat-respawn-overlay")?.classList.add("hidden");
 
     const st = STATE.get();
-    const startRoom = (floorData.rooms && floorData.rooms[0]) || { cx: 6, cy: 6 };
+    const startRoom = (floorData.rooms && floorData.rooms[0]) || {
+      cx: 6,
+      cy: 6,
+    };
     playerEnt.x = (startRoom.cx + 0.5) * TILE;
     playerEnt.y = (startRoom.cy + 0.5) * TILE;
     playerEnt.hp = playerEnt.maxHp;
     playerEnt.mp = playerEnt.maxMp;
     playerEnt.atkCooldown = 0;
-    playerEnt.skillCooldowns =;
+    playerEnt.skillCooldowns = Array(0, 0);
     playerEnt.stuckTimer = 0;
 
     st.player.hp = playerEnt.hp;
@@ -1185,7 +1188,12 @@
     });
 
     spawnBurst(playerEnt.x, playerEnt.y, "#38bdf8", 16);
-    addFloatingText(playerEnt.x, playerEnt.y - 16, "初期地点へリスポーン！", "#7dd3fc");
+    addFloatingText(
+      playerEnt.x,
+      playerEnt.y - 16,
+      "初期地点へリスポーン！",
+      "#7dd3fc",
+    );
     pushLog(`B${floorData.floor}Fの初期地点へリスポーンしました`);
     STATE.saveGame();
     updateHudDom();
@@ -1211,9 +1219,11 @@
         </div>
       `;
       document.body.appendChild(panel);
-      document.getElementById("btn-defeat-respawn-now")?.addEventListener("click", () => {
-        respawnAtFloorStart();
-      });
+      document
+        .getElementById("btn-defeat-respawn-now")
+        ?.addEventListener("click", () => {
+          respawnAtFloorStart();
+        });
     }
 
     const descEl = document.getElementById("defeat-respawn-desc");
@@ -1252,7 +1262,6 @@
     pushLog("力尽きた……！ 初期地点へリスポーンします");
     openDefeatRespawnPanel();
   }
-
 
   function returnToCamp() {
     closeChestPopup();
@@ -1556,8 +1565,14 @@
         "display:flex;flex-direction:column;gap:5px;margin-top:6px;max-width:210px;pointer-events:none;";
 
       const renderUnitCard = (name, lv, subLabel, hp, maxHp, mp, maxMp) => {
-        const hpPct = Math.max(0, Math.min(100, (hp / Math.max(1, maxHp)) * 100));
-        const mpPct = Math.max(0, Math.min(100, (mp / Math.max(1, maxMp)) * 100));
+        const hpPct = Math.max(
+          0,
+          Math.min(100, (hp / Math.max(1, maxHp)) * 100),
+        );
+        const mpPct = Math.max(
+          0,
+          Math.min(100, (mp / Math.max(1, maxMp)) * 100),
+        );
         return `
           <div style="background:rgba(10,12,22,0.82);border:1px solid rgba(255,255,255,0.16);border-radius:8px;padding:5px 7px;backdrop-filter:blur(4px);">
             <div style="display:flex;align-items:baseline;gap:5px;font-size:11px;color:#f8fafc;margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
@@ -1608,7 +1623,6 @@
 
       ptHud.innerHTML = html;
     }
-    
 
     const bossHud = document.getElementById("dng-boss-hud");
     if (bossHud) {
