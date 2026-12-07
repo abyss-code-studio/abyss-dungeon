@@ -82,6 +82,18 @@
   let onChapterClearCallback = null;
   let onEndingCallback = null;
 
+  function playDungeonBgm() {
+    const SOUND = window.ABYSS_SOUND;
+    if (!SOUND || typeof SOUND.playBgm !== "function") return;
+    if (floorData.roomType === "boss") {
+      SOUND.playBgm("boss");
+    } else if (floorData.roomType === "monsterHouse") {
+      SOUND.playBgm("monsterHouse");
+    } else {
+      SOUND.playBgm("dungeon");
+    }
+  }
+
   function pushLog(msg) {
     floorData.logs.unshift(msg);
     if (floorData.logs.length > 4) floorData.logs.pop();
@@ -380,6 +392,7 @@
     syncPartyEntities();
     revealAround(playerEnt.x, playerEnt.y, 5);
     updateHudDom();
+    if (active) playDungeonBgm();
 
     if (!skipCutin) {
       showTransitionOverlay(

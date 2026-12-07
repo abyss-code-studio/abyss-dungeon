@@ -30,6 +30,18 @@
       .replace(/>/g, "&gt;");
   }
 
+  function getStoryBgmKey() {
+    if (isEndrollMode) return "endroll";
+    const labelText = document.getElementById("story-chapter-label")?.textContent || "";
+    if (labelText.includes("PROLOGUE") || labelText.includes("プロローグ")) {
+      return "prologue";
+    }
+    if (labelText.includes("エンディング") || labelText.includes("ENDING")) {
+      return "ending";
+    }
+    return "story";
+  }
+
   function showScreen(screenId) {
     document.querySelectorAll(".screen").forEach((sec) => {
       sec.classList.toggle("active", sec.id === screenId);
@@ -43,7 +55,7 @@
     } else if (screenId === "screen-create") {
       if (SOUND) SOUND.playBgm("title");
     } else if (screenId === "screen-story") {
-      if (SOUND) SOUND.playBgm(isEndrollMode ? "endroll" : "story");
+      if (SOUND) SOUND.playBgm(getStoryBgmKey());
     } else if (screenId === "screen-dungeon") {
       if (SOUND) SOUND.playBgm("dungeon");
     }
