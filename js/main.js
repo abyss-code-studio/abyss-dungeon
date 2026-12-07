@@ -1221,6 +1221,10 @@
     return list;
   }
 
+  let activeEquipHideEquipped = true;
+  let activeEquipSlotFilter = "all";
+  let activeEquipSort = "rarity";
+
   function openEquipModal() {
     const targets = getActiveMemberTargets();
     const curTarget =
@@ -1239,28 +1243,91 @@
       .map((slot) => {
         const uid = curTarget.eqMap[slot];
         const item = STATE.getEquipByUid(uid);
+        const rObj = item
+          ? DATA.rarities.find((r) => r.key === item.rarity) || DATA.rarities[0]
+          : null;
         return `
         <div class="card-dark" style="display:flex;justify-content:space-between;align-items:center;">
           <div>
             <small style="color:#94a3b8;">${slot}</small>
-            <div><strong>${item ? escapeHtml(item.name) + (item.enhance ? ` +${item.enhance}` : "") : "未装備"}</strong></div>
+            <div>
+              <strong style="color:${rObj ? rObj.color : "#94a3b8"};">${item ? escapeHtml(item.name) + (item.enhance ? ` +${item.enhance}` : "") : "未装備"}</strong>
+              ${item ? `<div style="font-size:10px;color:#cbd5e1;">攻+${item.atk} 防+${item.def} HP+${item.hp}</div>` : ""}
+            </div>
           </div>
           ${item ? `<button type="button" class="btn-ghost-sm" data-unequip-slot="${slot}">外す</button>` : ""}
         </div>`;
       })
       .join("");
 
-    const invHtml = st.equips
+    const allEquippedSet = new Set();
+    Object.values(st.player.equipment || {}).forEach(
+      (u) => u && allEquippedSet.add(u),
+    );
+    Object.values(st.spiritEquips || {}).forEach((map) => {
+      Object.values(map || {}).forEach((u) => u && allEquippedSet.add(u));
+    });
+
+    const rarityRankMap = {
+      mythic: 6,
+      legendary: 5,
+      epic: 4,
+      rare: 3,
+      uncommon: 2,
+      common: 1,
+    };
+
+    const filteredEquips = (st.equips || [])
+      .filter((eq) => {
+        if (activeEquipHideEquipped && allEquippedSet.has(eq.uid)) return false;
+        if (
+          activeEquipSlotFilter !== "all" &&
+          eq.slot !== activeEquipSlotFilter
+        )
+          return false;
+        return true;
+      })
+      .sort((a, b) => {
+        if (activeEquipSort === "enhance") {
+          return (b.enhance || 0) - (a.enhance || 0);
+        }
+        if (activeEquipSort === "atk") {
+          return (b.atk || 0) - (a.atk || 0);
+        }
+        if (activeEquipSort === "def") {
+          return (b.def || 0) - (a.def || 0);
+        }
+        const ra = rarityRankMap[a.rarity] || 0;
+        const rb = rarityRankMap[b.rarity] || 0;
+        if (rb !== ra) return rb - ra;
+        return (b.enhance || 0) - (a.enhance || 0);
+      });
+
+    const slotFilterBtns = [
+      { key: "all", label: "全部位" },
+      ...DATA.equipSlots.map((sl) => ({ key: sl, label: sl })),
+    ]
       .map(
-        (eq) =>
-          `<div class="card-dark" style="display:flex;justify-content:space-between;align-items:center;">
-        <div>
-          <strong>${escapeHtml(eq.name)}</strong> ${eq.enhance ? `+${eq.enhance}` : ""} <small>[${eq.slot}]</small>
-          <div style="font-size:10px;color:#94a3b8;">攻+${eq.atk} 防+${eq.def} HP+${eq.hp}</div>
-        </div>
-        <button type="button" class="btn-primary-sm" data-equip-uid="${eq.uid}">装備</button>
-      </div>`,
+        (f) =>
+          `<button type="button" class="tab-btn ${activeEquipSlotFilter === f.key ? "active" : ""}" style="padding:5px 4px;font-size:10px;" data-eq-slot-filter="${f.key}">${escapeHtml(f.label)}</button>`,
       )
+      .join("");
+
+    const invHtml = filteredEquips
+      .map((eq) => {
+        const rObj =
+          DATA.rarities.find((r) => r.key === eq.rarity) || DATA.rarities[0];
+        const isEq = allEquippedSet.has(eq.uid);
+        return `
+        <div class="card-dark" style="display:flex;justify-content:space-between;align-items:center;${isEq ? "border-color:rgba(228,190,106,0.45);" : ""}">
+          <div>
+            <strong style="color:${rObj.color};">${escapeHtml(eq.name)}</strong> ${eq.enhance ? `+${eq.enhance}` : ""} <small>[${eq.slot} / ${rObj.name}]</small>
+            ${isEq ? '<span style="font-size:9px;background:#f4cf72;color:#141008;font-weight:800;padding:1px 5px;border-radius:4px;margin-left:4px;">装備中</span>' : ""}
+            <div style="font-size:10px;color:#94a3b8;">攻+${eq.atk} 防+${eq.def} HP+${eq.hp}</div>
+          </div>
+          <button type="button" class="btn-primary-sm" data-equip-uid="${eq.uid}">装備</button>
+        </div>`;
+      })
       .join("");
 
     openModal(
@@ -1268,14 +1335,51 @@
       `
       <div class="tab-bar">${targetTabs}</div>
       ${slotsHtml}
-      <div class="field-label" style="margin-top:6px;">所持装備一覧</div>
-      ${invHtml || "<p>ダンジョンや宝箱で装備を獲得できます。</p>"}
+      <div class="field-label" style="margin-top:8px;color:#f4cf72;">▼ 所持装備一覧（絞り込み・並び替え）</div>
+      <div class="tab-bar">
+        <button type="button" class="tab-btn ${activeEquipHideEquipped ? "active" : ""}" data-eq-hide="1">未装備のみ</button>
+        <button type="button" class="tab-btn ${!activeEquipHideEquipped ? "active" : ""}" data-eq-hide="0">すべて表示</button>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;">
+        ${slotFilterBtns}
+      </div>
+      <div class="tab-bar">
+        <button type="button" class="tab-btn ${activeEquipSort === "rarity" ? "active" : ""}" data-eq-sort="rarity">レアリティ順</button>
+        <button type="button" class="tab-btn ${activeEquipSort === "enhance" ? "active" : ""}" data-eq-sort="enhance">強化値順</button>
+        <button type="button" class="tab-btn ${activeEquipSort === "atk" ? "active" : ""}" data-eq-sort="atk">攻撃順</button>
+        <button type="button" class="tab-btn ${activeEquipSort === "def" ? "active" : ""}" data-eq-sort="def">防御順</button>
+      </div>
+      ${invHtml || '<div class="card-dark" style="color:#94a3b8;">該当する装備がありません。</div>'}
     `,
     );
 
     document.querySelectorAll("[data-eq-target]").forEach((btn) => {
       btn.addEventListener("click", () => {
         activeEquipTarget = btn.dataset.eqTarget;
+        openEquipModal();
+      });
+    });
+
+    document.querySelectorAll("[data-eq-hide]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (SOUND) SOUND.playSe("click");
+        activeEquipHideEquipped = btn.dataset.eqHide === "1";
+        openEquipModal();
+      });
+    });
+
+    document.querySelectorAll("[data-eq-slot-filter]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (SOUND) SOUND.playSe("click");
+        activeEquipSlotFilter = btn.dataset.eqSlotFilter;
+        openEquipModal();
+      });
+    });
+
+    document.querySelectorAll("[data-eq-sort]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (SOUND) SOUND.playSe("click");
+        activeEquipSort = btn.dataset.eqSort;
         openEquipModal();
       });
     });
