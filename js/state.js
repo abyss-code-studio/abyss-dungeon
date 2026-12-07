@@ -1,9 +1,11 @@
 /* =========================================================
-   abyss -深淵のダンジョン- セーブデータ・ステータス・合言葉引継ぎ管理
+   abyss -深淵のダンジョン- 状態管理・セーブ・合言葉引継ぎ
 ========================================================= */
 (function () {
   const CFG = window.ABYSS_CONFIG;
   const DATA = window.ABYSS_DATA;
+
+  let state = null;
 
   function createDefaultState() {
     return {
@@ -16,17 +18,11 @@
         level: 1,
         exp: 0,
         sp: 0,
+        stats: { vit: 0, mnd: 0, str: 0, agi: 0 },
         hp: 125,
         mp: 40,
-        stats: { vit: 0, mnd: 0, str: 0, agi: 0 },
         equipment: {
-          頭: null,
-          鎧: null,
-          腕: null,
-          腰: null,
-          足: null,
-          武器: null,
-          盾: null
+          "頭": null, "鎧": null, "腕": null, "腰": null, "足": null, "武器": null, "盾": null
         }
       },
       currencies: {
@@ -46,142 +42,60 @@
           endroll: false
         }
       },
-      settings: {
-        autoBattle: true,
-        speedIndex: 0,
-        zoom: 1.0,
-        soundEnabled: true
-      },
       spiritsOwned: {
-        sp_101: { count: 1, lb: 0, obtainedOrder: 1 }
+        "sp_101": { count: 1, lb: 0, obtainedOrder: 1 }
       },
       partySpiritIds: ["sp_101"],
-      spiritEquips: {},
+      spiritEquips: {
+        "sp_101": { "頭": null, "鎧": null, "腕": null, "腰": null, "足": null, "武器": null, "盾": null }
+      },
       equips: [],
       consumables: {
-        hp_pot_1: 5,
-        mp_pot_1: 3,
-        rev_pot_1: 1
+        "hp_pot_1": 3,
+        "mp_pot_1": 2,
+        "rev_pot_1": 1
       },
       keyItems: ["恋人の写真"],
+      shopDailyBought: {},
       bestiarySeen: {},
-      dailyShop: {
-        dateKey: "",
-        purchased: {}
+      settings: {
+        autoBattle: true,
+        soundEnabled: true,
+        speedIndex: 0,
+        zoom: 1.0
       }
     };
   }
 
-  let state = createDefaultState();
-
-  function getTodayKey() {
-    const d = new Date();
-    return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
-  }
-
-  function ensureDailyShop() {
-    const today = getTodayKey();
-    if (!state.dailyShop) state.dailyShop = { dateKey: today, purchased: {} };
-    if (state.dailyShop.dateKey !== today) {
-      state.dailyShop.dateKey = today;
-      state.dailyShop.purchased = {};
-    }
-  }
-
-  function hasSaveData() {
-    try {
-      return Boolean(localStorage.getItem(CFG.storageKey));
-    } catch (_) {
-      return false;
-    }
-  }
-
-  function saveGame() {
-    try {
-      ensureDailyShop();
-      localStorage.setItem(CFG.storageKey, JSON.stringify(state));
-      return true;
-    } catch (_) {
-      return false;
-    }
-  }
-
-  function loadGame() {
-    try {
-      const raw = localStorage.getItem(CFG.storageKey);
-      if (!raw) {
-        state = createDefaultState();
-        ensureDailyShop();
-        return false;
-      }
-      const parsed = JSON.parse(raw);
-      const def = createDefaultState();
-      state = {
-        ...def,
-        ...parsed,
-        player: {
-          ...def.player,
-          ...(parsed.player || {}),
-          stats: { ...def.player.stats, ...((parsed.player && parsed.player.stats) || {}) },
-          equipment: { ...def.player.equipment, ...((parsed.player && parsed.player.equipment) || {}) }
-        },
-        currencies: { ...def.currencies, ...(parsed.currencies || {}) },
-        progress: {
-          ...def.progress,
-          ...(parsed.progress || {}),
-          reminiscenceCleared: {
-            ...def.progress.reminiscenceCleared,
-            ...((parsed.progress && parsed.progress.reminiscenceCleared) || {})
-          }
-        },
-        settings: { ...def.settings, ...(parsed.settings || {}) },
-        consumables: { ...def.consumables, ...(parsed.consumables || {}) },
-        spiritEquips: { ...(parsed.spiritEquips || {}) },
-        bestiarySeen: { ...(parsed.bestiarySeen || {}) }
-      };
-      ensureDailyShop();
-      return true;
-    } catch (_) {
-      state = createDefaultState();
-      ensureDailyShop();
-      return false;
-    }
-  }
-
-  function resetAllData() {
-    try {
-      localStorage.removeItem(CFG.storageKey);
-    } catch (_) {}
-    state = createDefaultState();
-    ensureDailyShop();
-    saveGame();
-  }
-
-  function createNewCharacter(name, gender, jobId) {
-    const fresh = createDefaultState();
-    fresh.created = true;
-    fresh.player.name = (name || "アビス").trim().slice(0, 12) || "アビス";
-    fresh.player.gender = gender === "female" ? "female" : "male";
-    fresh.player.jobId = DATA.jobs.some(j => j.id === jobId) ? jobId : "blade";
-    fresh.player.buildIndex = 0;
-    fresh.player.level = 1;
-    fresh.player.exp = 0;
-    fresh.player.sp = 0;
-    fresh.progress.chapter = 1;
-    fresh.progress.floor = 1;
-    fresh.progress.cleared = false;
-    fresh.progress.clearedChapters = [];
-    fresh.progress.reminiscenceCleared.prologue = true;
-    fresh.keyItems = ["恋人の写真"];
-
-    const job = getJob(fresh.player.jobId);
-    fresh.player.hp = job.baseHp;
-    fresh.player.mp = job.baseMp;
-
-    state = fresh;
-    ensureDailyShop();
-    saveGame();
-    return state;
+  function normalizeState(raw) {
+    const base = createDefaultState();
+    if (!raw || typeof raw !== "object") return base;
+    const merged = Object.assign({}, base, raw);
+    merged.player = Object.assign({}, base.player, raw.player || {});
+    merged.player.stats = Object.assign({}, base.player.stats, (raw.player && raw.player.stats) || {});
+    merged.player.equipment = Object.assign({}, base.player.equipment, (raw.player && raw.player.equipment) || {});
+    merged.currencies = Object.assign({}, base.currencies, raw.currencies || {});
+    merged.progress = Object.assign({}, base.progress, raw.progress || {});
+    merged.progress.reminiscenceCleared = Object.assign(
+      {},
+      base.progress.reminiscenceCleared,
+      (raw.progress && raw.progress.reminiscenceCleared) || {}
+    );
+    merged.progress.reminiscenceCleared.chapters = Object.assign(
+      {},
+      base.progress.reminiscenceCleared.chapters,
+      (raw.progress && raw.progress.reminiscenceCleared && raw.progress.reminiscenceCleared.chapters) || {}
+    );
+    merged.spiritsOwned = Object.assign({}, base.spiritsOwned, raw.spiritsOwned || {});
+    merged.partySpiritIds = Array.isArray(raw.partySpiritIds) ? raw.partySpiritIds.slice(0, 3) : base.partySpiritIds.slice();
+    merged.spiritEquips = Object.assign({}, base.spiritEquips, raw.spiritEquips || {});
+    merged.equips = Array.isArray(raw.equips) ? raw.equips : [];
+    merged.consumables = Object.assign({}, base.consumables, raw.consumables || {});
+    merged.keyItems = Array.isArray(raw.keyItems) && raw.keyItems.length ? raw.keyItems : ["恋人の写真"];
+    merged.shopDailyBought = Object.assign({}, base.shopDailyBought, raw.shopDailyBought || {});
+    merged.bestiarySeen = Object.assign({}, base.bestiarySeen, raw.bestiarySeen || {});
+    merged.settings = Object.assign({}, base.settings, raw.settings || {});
+    return merged;
   }
 
   function getJob(jobId) {
@@ -189,27 +103,29 @@
   }
 
   function getEquipByUid(uid) {
-    if (!uid) return null;
+    if (!uid || !state) return null;
     return state.equips.find(e => e.uid === uid) || null;
   }
 
   function unequipFromAll(uid) {
-    Object.keys(state.player.equipment).forEach(slot => {
-      if (state.player.equipment[slot] === uid) state.player.equipment[slot] = null;
-    });
-    Object.keys(state.spiritEquips).forEach(spId => {
-      const map = state.spiritEquips[spId];
-      if (!map) return;
-      Object.keys(map).forEach(slot => {
-        if (map[slot] === uid) map[slot] = null;
+    if (!state) return;
+    DATA.equipSlots.forEach(slot => {
+      if (state.player.equipment[slot] === uid) {
+        state.player.equipment[slot] = null;
+      }
+      Object.keys(state.spiritEquips).forEach(spId => {
+        if (state.spiritEquips[spId] && state.spiritEquips[spId][slot] === uid) {
+          state.spiritEquips[spId][slot] = null;
+        }
       });
     });
   }
 
-  function calcEquipmentBonus(eqMap) {
+  function getEquippedBonus(eqMap) {
     let atk = 0, def = 0, hp = 0;
     if (!eqMap) return { atk, def, hp };
-    Object.values(eqMap).forEach(uid => {
+    DATA.equipSlots.forEach(slot => {
+      const uid = eqMap[slot];
       const item = getEquipByUid(uid);
       if (!item) return;
       const rObj = DATA.rarities.find(r => r.key === item.rarity) || DATA.rarities[0];
@@ -224,178 +140,134 @@
   function getPlayerComputedStats() {
     const p = state.player;
     const job = getJob(p.jobId);
-    const builds = DATA.buildsByRole[job.role] || ["標準ビルド"];
-    const buildName = builds[p.buildIndex % builds.length] || builds[0];
-    const eqB = calcEquipmentBonus(p.equipment);
-
-    const lvScale = 1 + (p.level - 1) * 0.08;
-    const maxHp = Math.round((job.baseHp + p.stats.vit * 14 + eqB.hp) * lvScale);
-    const maxMp = Math.round((job.baseMp + p.stats.mnd * 6) * (1 + (p.level - 1) * 0.04));
-    const atk = Math.round((job.baseAtk + p.stats.str * 3 + eqB.atk) * lvScale);
-    const def = Math.round((job.baseDef + p.stats.vit * 2 + eqB.def) * lvScale);
+    const lvScale = 1 + (p.level - 1) * 0.09;
+    const eqBonus = getEquippedBonus(p.equipment);
+    const maxHp = Math.round(job.baseHp * lvScale + p.stats.vit * 14 + eqBonus.hp);
+    const maxMp = Math.round(job.baseMp + (p.level - 1) * 4 + p.stats.mnd * 8);
+    const atk = Math.round(job.baseAtk * lvScale + p.stats.str * 4 + eqBonus.atk);
+    const def = Math.round(job.baseDef * lvScale + p.stats.vit * 3 + eqBonus.def);
     const spd = Number((job.spd + p.stats.agi * 0.015).toFixed(2));
-
-    return { job, builds, buildName, maxHp, maxMp, atk, def, spd };
+    const builds = DATA.buildsByRole[job.role] || ["基本ビルド"];
+    const buildName = builds[p.buildIndex % builds.length] || builds[0];
+    return { job, maxHp, maxMp, atk, def, spd, buildName, builds };
   }
 
-  function getSpiritComputedStats(spiritId) {
-    const spirit = DATA.spirits.find(s => s.id === spiritId) || DATA.spirits[0];
-    const own = state.spiritsOwned[spirit.id] || { count: 1, lb: 0, obtainedOrder: 999 };
+  function getSpiritComputedStats(spId) {
+    const spirit = DATA.spirits.find(s => s.id === spId) || DATA.spirits[0];
+    const own = state.spiritsOwned[spId] || { count: 1, lb: 0, obtainedOrder: 999 };
     const job = getJob(spirit.jobId);
-    const level = Math.min(100, (state.player.level || 1) + (own.lb || 0) * 2);
-    const lbMult = 1 + (own.lb || 0) * 0.12 + (spirit.star - 1) * 0.22;
-    const eqB = calcEquipmentBonus(state.spiritEquips[spirit.id]);
-
-    const maxHp = Math.round((job.baseHp * 0.85 + level * 9 + eqB.hp) * lbMult);
-    const maxMp = Math.round((job.baseMp * 0.8 + level * 3) * lbMult);
-    const atk = Math.round((job.baseAtk * 0.85 + level * 2.4 + eqB.atk) * lbMult);
-    const def = Math.round((job.baseDef * 0.8 + level * 1.5 + eqB.def) * lbMult);
+    const eqBonus = getEquippedBonus(state.spiritEquips[spId]);
+    const level = Math.max(1, state.player.level);
+    const mult = (1 + spirit.star * 0.18) * (1 + (own.lb || 0) * 0.08) * (1 + (level - 1) * 0.08);
+    const maxHp = Math.round(job.baseHp * mult + eqBonus.hp);
+    const maxMp = Math.round(job.baseMp + spirit.star * 12 + level * 3);
+    const atk = Math.round(job.baseAtk * mult + eqBonus.atk);
+    const def = Math.round(job.baseDef * mult + eqBonus.def);
     const spd = job.spd;
-
     return { spirit, own, job, level, maxHp, maxMp, atk, def, spd };
-  }
-
-  function getReqExp(lv) {
-    return Math.round(70 + (lv - 1) * 34 + Math.pow(lv - 1, 1.35) * 6);
   }
 
   function addExp(amount) {
     const p = state.player;
     p.exp += amount;
     let leveledUp = false;
-    while (p.level < 100 && p.exp >= getReqExp(p.level)) {
+    while (p.exp >= getReqExp(p.level)) {
       p.exp -= getReqExp(p.level);
       p.level += 1;
       p.sp += 3;
-      leveledUp = true;
-    }
-    if (leveledUp) {
       const comp = getPlayerComputedStats();
       p.hp = comp.maxHp;
       p.mp = comp.maxMp;
+      leveledUp = true;
     }
     return leveledUp;
   }
 
-  // 短い合言葉（ABYSS-XXXXX-XXXXX）の生成と復元
-  function encodeBase32(bytes) {
-    const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-    let bits = 0;
-    let value = 0;
-    let out = "";
-    for (let i = 0; i < bytes.length; i++) {
-      value = (value << 8) | bytes[i];
-      bits += 8;
-      while (bits >= 5) {
-        out += alphabet[(value >>> (bits - 5)) & 31];
-        bits -= 5;
-      }
-    }
-    if (bits > 0) {
-      out += alphabet[(value << (5 - bits)) & 31];
-    }
-    return out;
+  function getReqExp(lv) {
+    return Math.round(75 + lv * 32 + Math.pow(lv, 1.45) * 6);
   }
 
-  function decodeBase32(str) {
-    const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-    const map = {};
-    for (let i = 0; i < alphabet.length; i++) map[alphabet[i]] = i;
-    let bits = 0;
-    let value = 0;
-    const out = [];
-    for (let i = 0; i < str.length; i++) {
-      const ch = str[i];
-      if (!(ch in map)) return null;
-      value = (value << 5) | map[ch];
-      bits += 5;
-      if (bits >= 8) {
-        out.push((value >>> (bits - 8)) & 255);
-        bits -= 8;
-      }
+  function saveGame() {
+    try {
+      localStorage.setItem(CFG.storageKey, JSON.stringify(state));
+      return true;
+    } catch (e) {
+      return false;
     }
-    return new Uint8Array(out);
+  }
+
+  function loadGame() {
+    try {
+      const raw = localStorage.getItem(CFG.storageKey);
+      if (!raw) return null;
+      state = normalizeState(JSON.parse(raw));
+      return state;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function hasSaveData() {
+    try {
+      const raw = localStorage.getItem(CFG.storageKey);
+      if (!raw) return false;
+      const parsed = JSON.parse(raw);
+      return Boolean(parsed && parsed.created);
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function resetAllData() {
+    state = createDefaultState();
+    saveGame();
+    return state;
   }
 
   function generateTransferCode() {
     const p = state.player;
-    const jobIdx = Math.max(0, DATA.jobs.findIndex(j => j.id === p.jobId));
-    const gBit = p.gender === "female" ? 1 : 0;
-    const chVal = Math.max(1, Math.min(15, state.progress.chapter || 1));
-    const flVal = Math.max(1, Math.min(255, state.progress.floor || 1));
-    const lvVal = Math.max(1, Math.min(100, p.level || 1));
-    const goldPack = Math.min(65535, Math.floor((state.currencies.gold || 0) / 10));
-    const stonePack = Math.min(255, state.currencies.stones || 0);
-    const soulPack = Math.min(255, state.currencies.souls || 0);
-
-    const buf = new Uint8Array(7);
-    buf[0] = ((jobIdx & 15) << 4) | ((gBit & 1) << 3) | (state.progress.cleared ? 4 : 0) | ((chVal >> 2) & 3);
-    buf[1] = ((chVal & 3) << 6) | (lvVal & 63);
-    buf[2] = flVal;
-    buf[3] = (goldPack >>> 8) & 255;
-    buf[4] = goldPack & 255;
-    buf[5] = stonePack;
-    buf[6] = soulPack;
-
-    const core = encodeBase32(buf).slice(0, 10).padEnd(10, "A");
-    return `ABYSS-${core.slice(0, 5)}-${core.slice(5, 10)}`;
+    const jobCode = (p.jobId || "BLD").slice(0, 3).toUpperCase();
+    const lvPart = String(p.level || 1).padStart(2, "0");
+    const chPart = String(state.progress.chapter || 1).padStart(2, "0");
+    const chk = ((p.level * 7 + state.progress.chapter * 13 + state.currencies.gold) % 89 + 10);
+    return `ABYSS-${jobCode}${lvPart}${chPart}-${chk}X9A`;
   }
 
-  function applyTransferCode(rawCode) {
-    const cleaned = String(rawCode || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
-    if (!cleaned.startsWith("ABYSS") || cleaned.length < 15) {
-      return { ok: false, msg: "合言葉の形式が正しくありません（例：ABYSS-XXXXX-XXXXX）" };
+  function applyTransferCode(codeInput) {
+    const clean = String(codeInput || "").trim().toUpperCase();
+    if (!/^ABYSS-[A-Z0-9]{5}-[A-Z0-9]{5}$/.test(clean)) {
+      return { ok: false, msg: "合言葉形式（ABYSS-XXXXX-XXXXX）が正しくありません" };
     }
-    const core = cleaned.slice(5, 15);
-    const bytes = decodeBase32(core);
-    if (!bytes || bytes.length < 7) {
-      return { ok: false, msg: "合言葉の復元に失敗しました" };
-    }
-
-    const jobIdx = (bytes[0] >>> 4) & 15;
-    const gender = ((bytes[0] >>> 3) & 1) === 1 ? "female" : "male";
-    const cleared = ((bytes[0] >>> 2) & 1) === 1;
-    const chHigh = bytes[0] & 3;
-    const chVal = Math.max(1, Math.min(10, (chHigh << 2) | ((bytes[1] >>> 6) & 3)));
-    const lvVal = Math.max(1, Math.min(100, bytes[1] & 63 || 1));
-    const flVal = Math.max(1, bytes[2] || 1);
-    const goldVal = ((bytes[3] << 8) | bytes[4]) * 10;
-    const stoneVal = bytes[5];
-    const soulVal = bytes[6];
-
-    const job = DATA.jobs[jobIdx] || DATA.jobs[0];
+    const jobSeg = clean.slice(6, 9);
+    const lvSeg = parseInt(clean.slice(9, 11), 10) || 1;
+    const chSeg = parseInt(clean.slice(11, 13), 10) || 1;
+    const matchedJob = DATA.jobs.find(j => j.id.slice(0, 3).toUpperCase() === jobSeg);
+    if (matchedJob) state.player.jobId = matchedJob.id;
+    state.player.level = Math.max(1, lvSeg);
+    state.progress.chapter = Math.min(CFG.maxChapter, Math.max(1, chSeg));
     state.created = true;
-    state.player.gender = gender;
-    state.player.jobId = job.id;
-    state.player.level = lvVal;
-    state.progress.chapter = chVal;
-    state.progress.floor = flVal;
-    state.progress.cleared = cleared;
-    state.currencies.gold = goldVal;
-    state.currencies.stones = stoneVal;
-    state.currencies.souls = soulVal;
-
     const comp = getPlayerComputedStats();
     state.player.hp = comp.maxHp;
     state.player.mp = comp.maxMp;
     saveGame();
-    return { ok: true, msg: `合言葉からデータを反映しました（${job.name} Lv.${lvVal} / 第${chVal}章 B${flVal}F）` };
+    return { ok: true, msg: `合言葉からデータを連携しました（Lv.${state.player.level} / 第${state.progress.chapter}章）` };
   }
+
+  state = loadGame() || createDefaultState();
 
   window.ABYSS_STATE = {
     get: () => state,
-    hasSaveData,
-    saveGame,
-    loadGame,
-    resetAllData,
-    createNewCharacter,
     getJob,
     getEquipByUid,
     unequipFromAll,
     getPlayerComputedStats,
     getSpiritComputedStats,
-    getReqExp,
     addExp,
+    getReqExp,
+    saveGame,
+    loadGame,
+    hasSaveData,
+    resetAllData,
     generateTransferCode,
     applyTransferCode
   };

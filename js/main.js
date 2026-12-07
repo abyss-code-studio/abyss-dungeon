@@ -1267,29 +1267,32 @@ ${lore.story}`);
       </div>`;
 
     let resultsHtml = "";
-    if (batchRes && batchRes.results && batchRes.results.length > 0) {
+    if (batchRes && batchRes.results && batchRes.results.length) {
       const tierCls =
         batchRes.tier === "mythic"
-          ? "tier-mythic"
+          ? "mythic-flash"
           : batchRes.tier === "grand"
-            ? "tier-grand"
-            : "tier-normal";
+            ? "grand"
+            : "";
       bannerHtml = `
         <div class="gacha-banner ${tierCls}">
-          <div style="font-size:13px;font-weight:800;">${escapeHtml(batchRes.bannerTitle)}</div>
-          <div style="font-size:11px;margin-top:2px;">${escapeHtml(batchRes.bannerSub)}</div>
+          <strong>${escapeHtml(batchRes.bannerTitle)}</strong>
+          <div style="font-size:11px;color:#fde68a;margin-top:2px;">${escapeHtml(batchRes.bannerSub)}</div>
         </div>`;
-
-      resultsHtml = `<div class="gacha-result-grid">${batchRes.results
-        .map(
-          (r) => `
-        <div class="gacha-result-card ${r.spirit.star === 3 ? "star3" : ""}">
-          ${renderSpiritShowcaseHtml(r.spirit, "gacha-showcase")}
+      resultsHtml =
+        `<div class="spirit-grid" style="margin-top:8px;">` +
+        batchRes.results
+          .map(
+            (r) => `
+        <div class="spirit-tile">
+          ${renderSpiritShowcaseHtml(r.spirit, "tile-showcase")}
           <div style="font-size:11px;font-weight:700;margin-top:4px;">${escapeHtml(r.spirit.name)}</div>
-          <div style="font-size:9px;color:${r.isNew ? "#4ade80" : "#e4be6a"};">${r.isNew ? "NEW!" : `+${r.lb}凸`}</div>
-        </div>`,
-        )
-        .join("")}</div>`;
+          <div style="font-size:9px;color:#4ade80;">${r.isNew ? "NEW!" : `+${r.lb}凸`}</div>
+        </div>
+      `,
+          )
+          .join("") +
+        `</div>`;
     }
 
     openModal(
@@ -1300,9 +1303,9 @@ ${lore.story}`);
         <span>英霊の義バナー (assets/img/banner_gacha.png)</span>
       </div>
       ${bannerHtml}
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-        <button type="button" id="btn-gacha-1" class="btn-secondary-abyss" ${st.currencies.souls >= 1 ? "" : "disabled"}>1回召喚（魂1）</button>
-        <button type="button" id="btn-gacha-10" class="btn-primary-abyss" ${st.currencies.souls >= 1 ? "" : "disabled"}>10連召喚（魂10）</button>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px;">
+        <button type="button" id="btn-gacha-1" class="btn-primary-abyss" ${st.currencies.souls >= 1 ? "" : "disabled"}>単発（魂1）</button>
+        <button type="button" id="btn-gacha-10" class="btn-secondary-abyss" ${st.currencies.souls >= 10 ? "" : "disabled"}>10連（魂10）</button>
       </div>
       ${resultsHtml}
     `,
@@ -1323,144 +1326,138 @@ ${lore.story}`);
   }
 
   function openBestiaryModal() {
-    const st = STATE.get();
     let bodyHtml = "";
     if (activeBestiaryTab === "mobs") {
       bodyHtml = DATA.mobs
-        .map((m) => {
-          const seen = Boolean(st.bestiarySeen[m.id]);
-          return `
-          <div class="card-dark" style="display:flex;gap:10px;align-items:center;">
-            <div class="art-placeholder bestiary-thumb">
-              ${seen ? `<img class="art-img" src="${m.img}" alt="" onload="this.classList.remove('hidden')" onerror="this.classList.add('hidden')" /><span>${escapeHtml(m.name.slice(0, 4))}</span>` : `<span>？？？</span>`}
-            </div>
-            <div>
-              <strong>${seen ? escapeHtml(m.name) : "？？？"}</strong>
-              <div style="font-size:10px;color:#94a3b8;">${seen ? `HP:${m.hp} 攻:${m.atk} 防:${m.def}` : "未遭遇"}</div>
-              <div style="font-size:10px;color:#cbd5e1;margin-top:2px;">${seen ? escapeHtml(m.desc) : ""}</div>
-            </div>
-          </div>`;
-        })
+        .map(
+          (m) => `
+        <div class="card-dark">
+          <strong>${escapeHtml(m.name)}</strong> <small>[${escapeHtml(m.biome)}]</small>
+          <div style="font-size:11px;color:#cbd5e1;margin-top:3px;">${escapeHtml(m.desc)}</div>
+        </div>`,
+        )
         .join("");
     } else if (activeBestiaryTab === "bosses") {
       bodyHtml = DATA.bosses
-        .map((b) => {
-          const seen = Boolean(st.bestiarySeen[b.id]);
-          return `
-          <div class="card-dark" style="display:flex;gap:10px;align-items:center;">
-            <div class="art-placeholder bestiary-thumb">
-              ${seen ? `<img class="art-img" src="${b.img}" alt="" onload="this.classList.remove('hidden')" onerror="this.classList.add('hidden')" /><span>BOSS</span>` : `<span>？？？</span>`}
-            </div>
-            <div>
-              <strong>${seen ? escapeHtml(b.name) : "第" + b.chapter + "章の主（未遭遇）"}</strong>
-              <div style="font-size:10px;color:#e4be6a;">${seen ? `鍵：${escapeHtml(b.keyItem)}` : ""}</div>
-              <div style="font-size:10px;color:#cbd5e1;margin-top:2px;">${seen ? escapeHtml(b.desc) : ""}</div>
-            </div>
-          </div>`;
-        })
+        .map(
+          (b) => `
+        <div class="card-dark">
+          <strong>第${b.chapter}章：${escapeHtml(b.name)}</strong>
+          <div style="font-size:11px;color:#cbd5e1;margin-top:3px;">${escapeHtml(b.desc)}</div>
+        </div>`,
+        )
         .join("");
     } else if (activeBestiaryTab === "spirits") {
-      bodyHtml = `<div class="spirit-grid">${DATA.spirits
-        .map((sp) => {
-          const own = Boolean(st.spiritsOwned[sp.id]);
-          return `
-          <div class="spirit-tile" style="opacity:${own ? "1" : "0.65"};" data-zukan-spirit="${sp.id}">
-            ${renderSpiritShowcaseHtml(sp, "tile-showcase")}
-            <div style="font-size:10px;font-weight:700;margin-top:4px;">${escapeHtml(sp.name)}</div>
-            <div style="font-size:9px;color:${own ? "#4ade80" : "#94a3b8"};">${own ? "所持済" : "未所持"}</div>
-          </div>`;
-        })
-        .join("")}</div>`;
-    } else if (activeBestiaryTab === "biomes") {
-      bodyHtml = DATA.biomes
+      bodyHtml = DATA.spirits
         .map(
-          (bm) => `
-        <div class="card-dark">
-          <strong>${escapeHtml(bm.name)}</strong> <small>(${escapeHtml(bm.chapters)})</small>
-          <p style="font-size:11px;color:#cbd5e1;margin-top:4px;">${escapeHtml(bm.desc)}</p>
+          (sp) => `
+        <div class="card-dark" style="display:flex;gap:10px;align-items:center;">
+          ${renderSpiritShowcaseHtml(sp, "mini-showcase")}
+          <div>
+            <strong>${escapeHtml(sp.name)}</strong> <small>(★${sp.star})</small>
+            <div style="font-size:10px;color:#cbd5e1;">${escapeHtml(sp.trait)}</div>
+          </div>
         </div>`,
         )
         .join("");
     } else {
-      bodyHtml = DATA.jobs
+      bodyHtml = DATA.biomes
         .map(
-          (j) => `
+          (bi) => `
         <div class="card-dark">
-          <strong>${escapeHtml(j.name)}</strong> <span class="role-badge">${escapeHtml(j.role)}</span>
-          <p style="font-size:11px;color:#cbd5e1;margin-top:4px;">${escapeHtml(j.desc)}</p>
-          <div style="font-size:10px;color:#94a3b8;margin-top:2px;">${escapeHtml(j.equipHint)}</div>
+          <strong>${escapeHtml(bi.name)}</strong> <small>(${escapeHtml(bi.chapters)})</small>
+          <div style="font-size:11px;color:#cbd5e1;margin-top:3px;">${escapeHtml(bi.desc)}</div>
         </div>`,
         )
         .join("");
     }
 
     openModal(
-      "図鑑",
+      "深淵図鑑",
       `
-      <div class="tab-bar">
-        <button type="button" class="tab-btn ${activeBestiaryTab === "mobs" ? "active" : ""}" data-z-tab="mobs">魔物</button>
-        <button type="button" class="tab-btn ${activeBestiaryTab === "bosses" ? "active" : ""}" data-z-tab="bosses">ボス</button>
-        <button type="button" class="tab-btn ${activeBestiaryTab === "spirits" ? "active" : ""}" data-z-tab="spirits">英霊30</button>
-        <button type="button" class="tab-btn ${activeBestiaryTab === "biomes" ? "active" : ""}" data-z-tab="biomes">領域</button>
-        <button type="button" class="tab-btn ${activeBestiaryTab === "jobs" ? "active" : ""}" data-z-tab="jobs">職業10</button>
+      <div class="tab-bar four-cols">
+        <button type="button" class="tab-btn ${activeBestiaryTab === "mobs" ? "active" : ""}" data-be-tab="mobs">魔物</button>
+        <button type="button" class="tab-btn ${activeBestiaryTab === "bosses" ? "active" : ""}" data-be-tab="bosses">ボス</button>
+        <button type="button" class="tab-btn ${activeBestiaryTab === "spirits" ? "active" : ""}" data-be-tab="spirits">英霊</button>
+        <button type="button" class="tab-btn ${activeBestiaryTab === "biomes" ? "active" : ""}" data-be-tab="biomes">バイオーム</button>
       </div>
       ${bodyHtml}
     `,
     );
 
-    document.querySelectorAll("[data-z-tab]").forEach((btn) => {
+    document.querySelectorAll("[data-be-tab]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        activeBestiaryTab = btn.dataset.zTab;
+        activeBestiaryTab = btn.dataset.beTab;
         openBestiaryModal();
       });
     });
-
-    document.querySelectorAll("[data-zukan-spirit]").forEach((el) => {
-      el.addEventListener("click", () => {
-        const spId = el.dataset.zukanSpirit;
-        if (st.spiritsOwned[spId]) {
-          openSpiritDetailModal(spId);
-        } else {
-          const sp = DATA.spirits.find((s) => s.id === spId);
-          if (sp) alert(`${sp.name}（★${sp.star}）
-${sp.bio}`);
-        }
-      });
-    });
   }
 
-  function handleModalAction(modalKey) {
+  function handleModalAction(key) {
     if (SOUND) SOUND.playSe("click");
-    if (modalKey === "spirits") openSpiritsListModal();
-    else if (modalKey === "equip") openEquipModal();
-    else if (modalKey === "bag") openBagModal(false);
-    else if (modalKey === "party") openPartyModal();
-    else if (modalKey === "status") openStatusModal();
-    else if (modalKey === "build") openBuildModal();
-    else if (modalKey === "forge") openForgeModal();
-    else if (modalKey === "shop") openShopModal();
-    else if (modalKey === "gacha") openGachaModal(null);
-    else if (modalKey === "bestiary") openBestiaryModal();
+    switch (key) {
+      case "spirits":
+        openSpiritsListModal();
+        break;
+      case "equip":
+        openEquipModal();
+        break;
+      case "bag":
+        openBagModal(false);
+        break;
+      case "party":
+        openPartyModal();
+        break;
+      case "status":
+        openStatusModal();
+        break;
+      case "build":
+        openBuildModal();
+        break;
+      case "forge":
+        openForgeModal();
+        break;
+      case "shop":
+        openShopModal();
+        break;
+      case "gacha":
+        openGachaModal(null);
+        break;
+      case "bestiary":
+        openBestiaryModal();
+        break;
+      case "settings":
+        openSettingsModal();
+        break;
+      case "news":
+        openNewsModal();
+        break;
+      case "terms":
+        openTermsModal();
+        break;
+      case "transfer":
+        openTransferModal();
+        break;
+      default:
+        break;
+    }
   }
 
-  function initEvents() {
+  function bindUiEvents() {
+    // 最初の画面タップ／キー操作でAudioContextを解放
+    const unlockOnce = () => {
+      if (SOUND) SOUND.unlockAudio();
+    };
+    window.addEventListener("pointerdown", unlockOnce, { passive: true });
+    window.addEventListener("keydown", unlockOnce, { passive: true });
+
     document.getElementById("screen-splash")?.addEventListener("click", () => {
-      if (splashTimer) clearTimeout(splashTimer);
+      if (splashTimer) {
+        clearTimeout(splashTimer);
+        splashTimer = null;
+      }
       showScreen("screen-title");
     });
-
-    const splashImg = document.getElementById("splash-logo-img");
-    const splashTxt = document.getElementById("splash-logo-text");
-    if (splashImg) {
-      splashImg.onload = () => {
-        splashImg.classList.remove("hidden");
-        if (splashTxt) splashTxt.classList.add("hidden");
-      };
-      splashImg.onerror = () => {
-        splashImg.classList.add("hidden");
-        if (splashTxt) splashTxt.classList.remove("hidden");
-      };
-    }
 
     document.getElementById("btn-start-game")?.addEventListener("click", () => {
       if (SOUND) SOUND.playSe("click");
@@ -1473,13 +1470,7 @@ ${sp.bio}`);
       ?.addEventListener("click", () => {
         if (SOUND) SOUND.playSe("click");
         STATE.loadGame();
-        const st = STATE.get();
-        if (!st.created) {
-          renderJobCreator();
-          showScreen("screen-create");
-        } else {
-          showScreen("screen-top");
-        }
+        showScreen("screen-top");
       });
 
     document
@@ -1489,28 +1480,37 @@ ${sp.bio}`);
         showScreen("screen-title");
       });
 
-    document
-      .querySelectorAll("#screen-create .btn-choice[data-gender]")
-      .forEach((btn) => {
-        btn.addEventListener("click", () => {
-          if (SOUND) SOUND.playSe("click");
-          selectedGender = btn.dataset.gender;
-          document
-            .querySelectorAll("#screen-create .btn-choice[data-gender]")
-            .forEach((b) => b.classList.toggle("active", b === btn));
-          renderJobCreator();
-        });
+    document.querySelectorAll(".gender-selector .btn-choice").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (SOUND) SOUND.playSe("click");
+        selectedGender = btn.dataset.gender;
+        document
+          .querySelectorAll(".gender-selector .btn-choice")
+          .forEach((b) => {
+            b.classList.toggle("active", b === btn);
+          });
+        renderJobCreator();
       });
+    });
 
     document
       .getElementById("btn-confirm-create")
       ?.addEventListener("click", () => {
         if (SOUND) SOUND.playSe("click");
-        const rawName =
-          document.getElementById("input-player-name")?.value || "";
-        STATE.createNewCharacter(rawName, selectedGender, selectedJobId);
-        STATE.get().progress.reminiscenceCleared.prologue = true;
+        const st = STATE.get();
+        const inputVal = (
+          document.getElementById("input-player-name")?.value || ""
+        ).trim();
+        st.player.name = inputVal || "アビス";
+        st.player.gender = selectedGender;
+        st.player.jobId = selectedJobId;
+        st.created = true;
+        st.progress.reminiscenceCleared.prologue = true;
+        const comp = STATE.getPlayerComputedStats();
+        st.player.hp = comp.maxHp;
+        st.player.mp = comp.maxMp;
         STATE.saveGame();
+
         playStorySequence(
           "PROLOGUE",
           DATA.prologueStory,
@@ -1546,33 +1546,46 @@ ${sp.bio}`);
       .getElementById("btn-endroll-finish")
       ?.addEventListener("click", () => {
         if (SOUND) SOUND.playSe("click");
-        isEndrollMode = false;
-        const cb = storyOnComplete;
-        storyOnComplete = null;
-        if (typeof cb === "function") cb();
-        else showScreen("screen-top");
+        finishStorySequence();
       });
 
-    document.getElementById("top-status-bar")?.addEventListener("click", (e) => {
-      if (e.target.closest("#btn-top-settings-circle")) return;
-      if (SOUND) SOUND.playSe("click");
-      openHeroDetailModal();
-    });
+    document
+      .getElementById("top-status-bar")
+      ?.addEventListener("click", openHeroDetailModal);
+    document
+      .getElementById("camp-hero-art")
+      ?.addEventListener("click", openHeroDetailModal);
 
     document
       .getElementById("btn-top-settings-circle")
       ?.addEventListener("click", (e) => {
         e.stopPropagation();
-        if (SOUND) SOUND.playSe("click");
-        openSettingsModal();
+        handleModalAction("settings");
       });
 
     document
-      .getElementById("camp-hero-art")
-      ?.addEventListener("click", () => {
-        if (SOUND) SOUND.playSe("click");
-        openHeroDetailModal();
-      });
+      .getElementById("btn-title-news")
+      ?.addEventListener("click", () => handleModalAction("news"));
+    document
+      .getElementById("btn-title-terms")
+      ?.addEventListener("click", () => handleModalAction("terms"));
+    document
+      .getElementById("btn-title-transfer")
+      ?.addEventListener("click", () => handleModalAction("transfer"));
+
+    document
+      .getElementById("btn-top-news")
+      ?.addEventListener("click", () => handleModalAction("news"));
+    document
+      .getElementById("btn-top-terms")
+      ?.addEventListener("click", () => handleModalAction("terms"));
+    document
+      .getElementById("btn-top-transfer")
+      ?.addEventListener("click", () => handleModalAction("transfer"));
+
+    document.querySelectorAll(".bottom-nav-grid .nav-btn").forEach((btn) => {
+      btn.addEventListener("click", () => handleModalAction(btn.dataset.modal));
+    });
 
     document
       .getElementById("btn-enter-dungeon")
@@ -1581,20 +1594,6 @@ ${sp.bio}`);
         launchDungeon();
       });
 
-    document.querySelectorAll(".bottom-nav-grid .nav-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        handleModalAction(btn.dataset.modal);
-      });
-    });
-
-    document.getElementById("btn-title-news")?.addEventListener("click", openNewsModal);
-    document.getElementById("btn-title-terms")?.addEventListener("click", openTermsModal);
-    document.getElementById("btn-title-transfer")?.addEventListener("click", openTransferModal);
-    document.getElementById("btn-top-news")?.addEventListener("click", openNewsModal);
-    document.getElementById("btn-top-terms")?.addEventListener("click", openTermsModal);
-    document.getElementById("btn-top-transfer")?.addEventListener("click", openTransferModal);
-
-    // ダンジョン右上「ホーム」ボタン（セーブして安置エリアへ帰還）
     document
       .getElementById("btn-dungeon-home")
       ?.addEventListener("click", () => {
@@ -1602,45 +1601,45 @@ ${sp.bio}`);
         DUNGEON.returnToCamp();
       });
 
-    // ダンジョン右下「かばん」ボタン
     document.getElementById("btn-dng-bag")?.addEventListener("click", () => {
       if (SOUND) SOUND.playSe("click");
       openBagModal(true);
     });
 
-    // ダンジョン右上ミニマップタップで全体マップ表示
-    document.getElementById("btn-open-fullmap")?.addEventListener("click", () => {
-      if (SOUND) SOUND.playSe("click");
-      openModal("全体マップ", DUNGEON.buildFullMapHtml());
-    });
+    document
+      .getElementById("btn-open-fullmap")
+      ?.addEventListener("click", () => {
+        if (SOUND) SOUND.playSe("click");
+        openModal("全体マップ", DUNGEON.buildFullMapHtml());
+      });
 
-    // モーダル閉じる＆モーダル内ホームボタン
-    document.getElementById("btn-close-modal")?.addEventListener("click", () => {
-      if (SOUND) SOUND.playSe("click");
-      closeModal();
-    });
     document.getElementById("btn-modal-home")?.addEventListener("click", () => {
       if (SOUND) SOUND.playSe("click");
       closeModal();
-      if (document.getElementById("screen-dungeon")?.classList.contains("active")) {
-        DUNGEON.returnToCamp();
-      } else if (STATE.get().created) {
-        showScreen("screen-top");
-      }
+      DUNGEON.stop();
+      showScreen("screen-top");
     });
-    document.getElementById("modal-backdrop")?.addEventListener("click", (e) => {
-      if (e.target.id === "modal-backdrop") {
+
+    document
+      .getElementById("btn-close-modal")
+      ?.addEventListener("click", () => {
+        if (SOUND) SOUND.playSe("click");
         closeModal();
-      }
-    });
+      });
+
+    document
+      .getElementById("modal-backdrop")
+      ?.addEventListener("click", (e) => {
+        if (e.target.id === "modal-backdrop") closeModal();
+      });
   }
 
-  document.addEventListener("DOMContentLoaded", () => {
-    STATE.loadGame();
+  window.addEventListener("DOMContentLoaded", () => {
     const st = STATE.get();
-    if (SOUND) SOUND.setEnabled(st.settings.soundEnabled !== false);
-    renderJobCreator();
-    initEvents();
+    if (SOUND && st.settings && st.settings.soundEnabled === false) {
+      SOUND.setEnabled(false);
+    }
+    bindUiEvents();
     startSplashSequence();
   });
 })();
