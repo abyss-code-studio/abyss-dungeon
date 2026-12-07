@@ -1172,6 +1172,7 @@
     playerEnt.atkCooldown = 0;
     playerEnt.skillCooldowns =;
     playerEnt.stuckTimer = 0;
+
     st.player.hp = playerEnt.hp;
     st.player.mp = playerEnt.mp;
 
