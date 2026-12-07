@@ -115,10 +115,13 @@
           <div class="card-dark">
             <span class="field-label">初期職業選択（全10種）</span>
             <div id="job-preview-box" class="job-preview-box">
-              <div id="job-preview-art" class="art-placeholder portrait-sm">
-                <img id="job-preview-img" class="art-img hidden" alt="職業立ち絵" />
-                <span id="job-preview-art-label">立ち絵枠 (768×1024)</span>
+                          <div id="job-preview-art" class="art-placeholder portrait-sm layered-char-box">
+                <img id="job-preview-bg" class="char-layer-bg" src="assets/img/bg_camp.png" alt="" onload="this.style.opacity='1'" onerror="this.style.opacity='0'" />
+                <img id="job-preview-fx" class="char-layer-fx" src="assets/img/fx_hero_blade.png" alt="" onload="this.style.opacity='1'" onerror="this.style.opacity='0'" />
+                <img id="job-preview-img" class="char-layer-portrait hidden" alt="職業立ち絵" />
+                <span id="job-preview-art-label" class="char-layer-fallback">立ち絵枠 (768×1024)</span>
               </div>
+  
               <div class="job-preview-info">
                 <div id="job-preview-role" class="role-badge">
                   近接アタッカー
@@ -267,18 +270,20 @@
           </div>
         </header>
 
-            <!-- 中央：特大主人公全身立ち絵＆ダンジョン突入ボタン -->
+                    <!-- 中央：特大主人公全身立ち絵（3レイヤー）＆ダンジョン突入ボタン -->
         <main class="camp-center">
           <div class="camp-hero-showcase">
             <div class="hero-aura-ring"></div>
             <div
               id="camp-hero-art"
-              class="art-placeholder hero-stand-featured"
+              class="art-placeholder hero-stand-featured layered-char-box"
               role="button"
               tabindex="0"
             >
-              <img id="camp-hero-img" class="art-img hidden" alt="主人公立ち絵" />
-              <span id="camp-hero-art-label">主人公立ち絵 (768×1024)</span>
+              <img id="camp-hero-bg" class="char-layer-bg" src="assets/img/bg_camp.png" alt="" onload="this.style.opacity='1'" onerror="this.style.opacity='0'" />
+              <img id="camp-hero-fx" class="char-layer-fx" src="assets/img/fx_hero_blade.png" alt="" onload="this.style.opacity='1'" onerror="this.style.opacity='0'" />
+              <img id="camp-hero-img" class="char-layer-portrait hidden" alt="主人公立ち絵" />
+              <span id="camp-hero-art-label" class="char-layer-fallback">主人公立ち絵 (768×1024)</span>
             </div>
             <div class="hero-pedestal"></div>
           </div>
@@ -302,12 +307,13 @@
           <button class="nav-btn" data-modal="bag">かばん</button>
           <button class="nav-btn" data-modal="party">パーティー</button>
           <button class="nav-btn" data-modal="status">ステータス</button>
-          <button class="nav-btn" data-modal="build">ビルド</button>
+          <button class="nav-btn" data-modal="job">転職</button>
           <button class="nav-btn" data-modal="forge">鍛冶</button>
           <button class="nav-btn" data-modal="shop">英霊商店</button>
           <button class="nav-btn accent" data-modal="gacha">英霊の義</button>
           <button class="nav-btn" data-modal="bestiary">図鑑</button>
         </nav>
+
       </section>
 
       <!-- ==================== 4-2. 英霊商店（全画面専用スクリーン） ==================== -->

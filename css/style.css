@@ -1749,7 +1749,8 @@ body {
   color: #fde68a;
 }
 
-/* 英霊の透過立ち絵＋背景＋レアリティ別エフェクト枠 */
+/* 共通3レイヤー重ね枠（背景＋透過エフェクト＋純粋透過立ち絵） */
+.layered-char-box,
 .spirit-showcase-box {
   position: relative;
   border-radius: 10px;
@@ -1760,6 +1761,11 @@ body {
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+}
+
+.layered-char-box.no-bg-mode,
+.spirit-showcase-box.no-bg-mode {
+  background: rgba(10, 12, 22, 0.72);
 }
 
 .spirit-showcase-box.mini-showcase {
@@ -1778,11 +1784,12 @@ body {
 }
 
 .spirit-showcase-box.detail-showcase {
-  width: 128px;
-  height: 168px;
+  width: 140px;
+  height: 184px;
   margin: 0 auto;
 }
 
+.char-layer-bg,
 .spirit-layer-bg {
   position: absolute;
   inset: 0;
@@ -1792,13 +1799,32 @@ body {
   z-index: 1;
 }
 
-.spirit-layer-fx {
+.char-layer-fx,
+.spirit-layer-fx,
+.spirit-layer-fx-img {
   position: absolute;
   inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
   z-index: 2;
   pointer-events: none;
+  animation: fxLayerPulse 3.2s ease-in-out infinite;
 }
 
+@keyframes fxLayerPulse {
+  0%,
+  100% {
+    transform: scale(1);
+    filter: brightness(0.95);
+  }
+  50% {
+    transform: scale(1.04);
+    filter: brightness(1.15);
+  }
+}
+
+.char-layer-portrait,
 .spirit-layer-portrait {
   position: relative;
   z-index: 3;
@@ -1807,6 +1833,7 @@ body {
   object-fit: contain;
 }
 
+.char-layer-fallback,
 .spirit-layer-fallback {
   position: relative;
   z-index: 3;

@@ -112,6 +112,10 @@
     document.getElementById("job-preview-equip").textContent =
       "装備適正：" + job.equipHint;
 
+    const fxEl = document.getElementById("job-preview-fx");
+    if (fxEl) {
+      fxEl.src = `assets/img/fx_hero_${job.id}.png`;
+    }
     const imgEl = document.getElementById("job-preview-img");
     const lblEl = document.getElementById("job-preview-art-label");
     const gCode = selectedGender === "female" ? "f" : "m";
@@ -178,6 +182,10 @@
       campImg.src = "assets/img/bg_camp.png";
     }
 
+    const heroFx = document.getElementById("camp-hero-fx");
+    if (heroFx) {
+      heroFx.src = `assets/img/fx_hero_${p.jobId}.png`;
+    }
     const heroImg = document.getElementById("camp-hero-img");
     const heroLbl = document.getElementById("camp-hero-art-label");
     const gCode = p.gender === "female" ? "f" : "m";
@@ -311,17 +319,64 @@
     });
   }
 
-  function renderSpiritShowcaseHtml(spirit, sizeClass) {
+  function getSpiritEffectPath(spirit) {
+    const star = spirit.star || 1;
+    if (star === 3) {
+      return `assets/img/fx_spirit_${spirit.id}.png`;
+    }
+    const jobGroupMap = {
+      blade: 1,
+      berserker: 1,
+      rogue: 1,
+      pyro: 2,
+      frost: 2,
+      aegis: 3,
+      priest: 3,
+      reaper: 4,
+      weaver: 4,
+      summoner: 4,
+    };
+    const g = jobGroupMap[spirit.jobId] || 1;
+    if (star === 2) {
+      return `assets/img/fx_spirit_star2_${g}.png`;
+    }
+    return `assets/img/fx_spirit_star1_${g <= 2 ? 1 : 2}.png`;
+  }
+
+  function renderHeroLayeredHtml(
+    gender,
+    jobId,
+    labelText,
+    sizeClass,
+    includeBg = true,
+  ) {
+    const gCode = gender === "female" ? "f" : "m";
+    const bgPath = "assets/img/bg_camp.png";
+    const fxPath = `assets/img/fx_hero_${jobId}.png`;
+    const spPath = `assets/img/hero_${gCode}_${jobId}.png`;
+    return `
+      <div class="layered-char-box ${sizeClass || ""} ${includeBg ? "" : "no-bg-mode"}">
+        ${includeBg ? `<img class="char-layer-bg" src="${bgPath}" alt="" onload="this.style.opacity='1'" onerror="this.style.opacity='0'" />` : ""}
+        <img class="char-layer-fx" src="${fxPath}" alt="" onload="this.style.opacity='1'" onerror="this.style.opacity='0'" />
+        <img class="char-layer-portrait" src="${spPath}" alt="${escapeHtml(labelText)}" onload="this.style.opacity='1'" onerror="this.style.opacity='0'" />
+        <span class="char-layer-fallback">${escapeHtml(labelText)}</span>
+      </div>
+    `;
+  }
+
+  function renderSpiritShowcaseHtml(spirit, sizeClass, includeBg = true) {
     const star = spirit.star || 1;
     const bgPath = `assets/img/spirit_bg_${spirit.id}.png`;
+    const fxImgPath = getSpiritEffectPath(spirit);
     const spPath = `assets/img/spirit_${spirit.id}.png`;
     const fxClass = `rarity-fx-star${star}`;
     const starLabel = "★".repeat(star);
     return `
-      <div class="spirit-showcase-box ${sizeClass || ""} ${fxClass}">
+      <div class="spirit-showcase-box ${sizeClass || ""} ${fxClass} ${includeBg ? "" : "no-bg-mode"}">
         <span class="spirit-rarity-tag">${starLabel}</span>
-        <img class="spirit-layer-bg" src="${bgPath}" alt="" onload="this.style.opacity='1'" onerror="this.style.opacity='0'" />
+        ${includeBg ? `<img class="spirit-layer-bg" src="${bgPath}" alt="" onload="this.style.opacity='1'" onerror="this.style.opacity='0'" />` : ""}
         <div class="spirit-layer-fx"></div>
+        <img class="spirit-layer-fx-img" src="${fxImgPath}" alt="" onload="this.style.opacity='1'" onerror="this.style.opacity='0'" />
         <img class="spirit-layer-portrait" src="${spPath}" alt="${escapeHtml(spirit.name)}" onload="this.style.opacity='1'" onerror="this.style.opacity='0'" />
         <span class="spirit-layer-fallback">${escapeHtml(spirit.name)}</span>
       </div>
@@ -679,7 +734,6 @@
     const st = STATE.get();
     const comp = STATE.getPlayerComputedStats();
     const p = st.player;
-    const gCode = p.gender === "female" ? "f" : "m";
     const skillsHtml = (comp.job.skillTree || [])
       .map((sk) => {
         const learned = p.level >= sk.lv;
@@ -694,10 +748,7 @@
       "主人公詳細",
       `
       <div class="card-dark" style="display:flex;gap:12px;align-items:center;">
-        <div class="art-placeholder portrait-sm">
-          <img class="art-img" src="assets/img/hero_${gCode}_${p.jobId}.png" alt="" onload="this.classList.remove('hidden')" onerror="this.classList.add('hidden')" />
-          <span>${escapeHtml(comp.job.name)}</span>
-        </div>
+        ${renderHeroLayeredHtml(p.gender, p.jobId, comp.job.name, "portrait-sm", true)}
         <div>
           <h4 style="font-size:15px;">${escapeHtml(p.name)} <span class="lv-tag">Lv.${p.level}</span></h4>
           <div style="font-size:11px;color:#cbd5e1;margin-top:4px;">性別：${p.gender === "female" ? "女性" : "男性"}（一人称：私）</div>
@@ -1238,32 +1289,79 @@
     });
   }
 
-  function openBuildModal() {
+  function openJobAndBuildModal() {
     const st = STATE.get();
+    const p = st.player;
     const comp = STATE.getPlayerComputedStats();
-    const listHtml = comp.builds
+
+    const jobsHtml = DATA.jobs
+      .map((j) => {
+        const isCur = j.id === p.jobId;
+        return `
+        <button type="button" class="job-chip ${isCur ? "active" : ""}" data-change-job="${j.id}">
+          <strong>${escapeHtml(j.name)} ${isCur ? "★" : ""}</strong>
+          <small>${escapeHtml(j.role)}</small>
+        </button>`;
+      })
+      .join("");
+
+    const buildsHtml = comp.builds
       .map(
         (bName, idx) => `
-      <div class="card-dark" style="display:flex;justify-content:space-between;align-items:center;">
-        <div>
-          <strong>${escapeHtml(bName)}</strong>
-          <div style="font-size:10px;color:#94a3b8;">${escapeHtml(comp.job.name)} 適正ビルド</div>
-        </div>
-        <button type="button" class="${st.player.buildIndex === idx ? "btn-ghost-sm" : "btn-primary-sm"}" data-build-idx="${idx}">
-          ${st.player.buildIndex === idx ? "選択中" : "切替"}
-        </button>
-      </div>
-    `,
+        <div class="card-dark" style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;">
+          <div>
+            <strong>${escapeHtml(bName)}</strong>
+            <div style="font-size:10px;color:#94a3b8;">${escapeHtml(comp.job.name)} 専用ビルド</div>
+          </div>
+          <button type="button" class="${p.buildIndex === idx ? "btn-ghost-sm" : "btn-primary-sm"}" data-build-idx="${idx}">
+            ${p.buildIndex === idx ? "選択中" : "選択"}
+          </button>
+        </div>`,
       )
       .join("");
 
-    openModal("ビルド選択", listHtml);
-    document.querySelectorAll("[data-build-idx]").forEach((btn) => {
+    openModal(
+      "転職・ビルド編成",
+      `
+      <div class="card-dark" style="display:flex;gap:12px;align-items:center;border-color:rgba(228,190,106,0.45);">
+        ${renderHeroLayeredHtml(p.gender, p.jobId, comp.job.name, "portrait-sm", true)}
+        <div style="flex:1;min-width:0;">
+          <div class="role-badge">${escapeHtml(comp.job.role)}</div>
+          <h4 style="font-size:15px;color:#fff;">${escapeHtml(comp.job.name)}</h4>
+          <p style="font-size:11px;color:#cbd5e1;line-height:1.45;margin-top:3px;">${escapeHtml(comp.job.desc)}</p>
+          <div style="font-size:10px;color:#e4be6a;margin-top:4px;">装備適正：${escapeHtml(comp.job.equipHint)}</div>
+        </div>
+      </div>
+
+      <div class="field-label" style="color:#f4cf72;margin-top:2px;">▼ ステップ1：職業を選ぶ（いつでも転職可能）</div>
+      <div class="job-list-grid">${jobsHtml}</div>
+
+      <div class="field-label" style="color:#a5b4fc;margin-top:6px;">▼ ステップ2：${escapeHtml(comp.job.name)} のビルドを選ぶ</div>
+      <div style="display:flex;flex-direction:column;gap:6px;">${buildsHtml}</div>
+    `,
+    );
+
+    document.querySelectorAll("[data-change-job]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        st.player.buildIndex = parseInt(btn.dataset.buildIdx, 10);
+        if (SOUND) SOUND.playSe("skill");
+        p.jobId = btn.dataset.changeJob;
+        p.buildIndex = 0;
+        const nextComp = STATE.getPlayerComputedStats();
+        p.hp = Math.min(p.hp || nextComp.maxHp, nextComp.maxHp);
+        p.mp = Math.min(p.mp || nextComp.maxMp, nextComp.maxMp);
         STATE.saveGame();
         renderTopScreen();
-        openBuildModal();
+        openJobAndBuildModal();
+      });
+    });
+
+    document.querySelectorAll("[data-build-idx]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (SOUND) SOUND.playSe("click");
+        p.buildIndex = parseInt(btn.dataset.buildIdx, 10);
+        STATE.saveGame();
+        renderTopScreen();
+        openJobAndBuildModal();
       });
     });
   }
@@ -1767,9 +1865,11 @@
       case "status":
         openStatusModal();
         break;
+      case "job":
       case "build":
-        openBuildModal();
+        openJobAndBuildModal();
         break;
+
       case "forge":
         openForgeModal();
         break;

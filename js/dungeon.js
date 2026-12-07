@@ -1758,9 +1758,38 @@
     const ptHud = document.getElementById("dng-party-hud");
     if (ptHud) {
       ptHud.style.cssText =
-        "display:flex;flex-direction:column;gap:5px;margin-top:6px;max-width:210px;pointer-events:none;";
+        "display:flex;flex-direction:column;gap:5px;margin-top:6px;max-width:236px;pointer-events:none;";
 
-      const renderUnitCard = (name, lv, subLabel, hp, maxHp, mp, maxMp) => {
+      const getSpiritFxPath = (spId, star, jobId) => {
+        if (star === 3) return `assets/img/fx_spirit_${spId}.png`;
+        const grp =
+          {
+            blade: 1,
+            berserker: 1,
+            rogue: 1,
+            pyro: 2,
+            frost: 2,
+            aegis: 3,
+            priest: 3,
+            reaper: 4,
+            weaver: 4,
+            summoner: 4,
+          }[jobId] || 1;
+        if (star === 2) return `assets/img/fx_spirit_star2_${grp}.png`;
+        return `assets/img/fx_spirit_star1_${grp <= 2 ? 1 : 2}.png`;
+      };
+
+      const renderUnitCard = (
+        name,
+        lv,
+        subLabel,
+        hp,
+        maxHp,
+        mp,
+        maxMp,
+        fxPath,
+        portraitPath,
+      ) => {
         const hpPct = Math.max(
           0,
           Math.min(100, (hp / Math.max(1, maxHp)) * 100),
@@ -1769,30 +1798,39 @@
           0,
           Math.min(100, (mp / Math.max(1, maxMp)) * 100),
         );
+        const isDead = hp <= 0;
         return `
-          <div style="background:rgba(10,12,22,0.82);border:1px solid rgba(255,255,255,0.16);border-radius:8px;padding:5px 7px;backdrop-filter:blur(4px);">
-            <div style="display:flex;align-items:baseline;gap:5px;font-size:11px;color:#f8fafc;margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
-              <strong style="color:#fff;">${escapeHtml(name)}</strong>
-              <span style="color:#f4cf72;font-size:10px;font-weight:700;">Lv.${lv}</span>
-              <small style="color:#94a3b8;font-size:9px;">${escapeHtml(subLabel)}</small>
+          <div style="display:flex;align-items:center;gap:6px;background:rgba(10,12,22,0.84);border:1px solid ${isDead ? "rgba(255,77,109,0.5)" : "rgba(255,255,255,0.16)"};border-radius:8px;padding:4px 7px;backdrop-filter:blur(4px);opacity:${isDead ? "0.62" : "1"};">
+            <div style="position:relative;width:32px;height:38px;border-radius:6px;background:rgba(15,18,32,0.75);border:1px solid rgba(255,255,255,0.14);overflow:hidden;flex-shrink:0;display:flex;align-items:center;justify-content:center;">
+              <img src="${fxPath}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1;" onerror="this.style.display='none'" />
+              <img src="${portraitPath}" alt="" style="position:relative;z-index:2;width:100%;height:100%;object-fit:contain;" onerror="this.style.display='none'" />
+              <span style="position:absolute;font-size:8px;color:#94a3b8;z-index:0;">${escapeHtml(name.slice(0, 2))}</span>
             </div>
-            <div style="display:flex;align-items:center;gap:4px;margin-bottom:3px;">
-              <span style="font-size:9px;font-weight:800;color:#4ade80;width:16px;">HP</span>
-              <div style="flex:1;height:6px;background:rgba(255,255,255,0.14);border-radius:999px;overflow:hidden;">
-                <div style="width:${hpPct}%;height:100%;background:linear-gradient(90deg,#22c55e,#4ade80);"></div>
+            <div style="flex:1;min-width:0;">
+              <div style="display:flex;align-items:baseline;gap:4px;font-size:10.5px;color:#f8fafc;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                <strong style="color:#fff;">${escapeHtml(name)}</strong>
+                <span style="color:#f4cf72;font-size:9.5px;font-weight:700;">Lv.${lv}</span>
+                <small style="color:#94a3b8;font-size:8.5px;">${escapeHtml(subLabel)}</small>
               </div>
-              <span style="font-size:9px;color:#e2e8f0;min-width:46px;text-align:right;">${Math.ceil(hp)}/${maxHp}</span>
-            </div>
-            <div style="display:flex;align-items:center;gap:4px;">
-              <span style="font-size:9px;font-weight:800;color:#60a5fa;width:16px;">MP</span>
-              <div style="flex:1;height:6px;background:rgba(255,255,255,0.14);border-radius:999px;overflow:hidden;">
-                <div style="width:${mpPct}%;height:100%;background:linear-gradient(90deg,#3b82f6,#60a5fa);"></div>
+              <div style="display:flex;align-items:center;gap:4px;margin-bottom:2px;">
+                <span style="font-size:8.5px;font-weight:800;color:#4ade80;width:14px;">HP</span>
+                <div style="flex:1;height:5px;background:rgba(255,255,255,0.14);border-radius:999px;overflow:hidden;">
+                  <div style="width:${hpPct}%;height:100%;background:linear-gradient(90deg,#22c55e,#4ade80);"></div>
+                </div>
+                <span style="font-size:8.5px;color:#e2e8f0;min-width:42px;text-align:right;">${Math.ceil(hp)}/${maxHp}</span>
               </div>
-              <span style="font-size:9px;color:#e2e8f0;min-width:46px;text-align:right;">${Math.ceil(mp)}/${maxMp}</span>
+              <div style="display:flex;align-items:center;gap:4px;">
+                <span style="font-size:8.5px;font-weight:800;color:#60a5fa;width:14px;">MP</span>
+                <div style="flex:1;height:5px;background:rgba(255,255,255,0.14);border-radius:999px;overflow:hidden;">
+                  <div style="width:${mpPct}%;height:100%;background:linear-gradient(90deg,#3b82f6,#60a5fa);"></div>
+                </div>
+                <span style="font-size:8.5px;color:#e2e8f0;min-width:42px;text-align:right;">${Math.ceil(mp)}/${maxMp}</span>
+              </div>
             </div>
           </div>`;
       };
 
+      const gCode = st.player.gender === "female" ? "f" : "m";
       let html = renderUnitCard(
         st.player.name,
         st.player.level,
@@ -1801,19 +1839,25 @@
         playerEnt.maxHp,
         playerEnt.mp,
         playerEnt.maxMp,
+        `assets/img/fx_hero_${st.player.jobId}.png`,
+        `assets/img/hero_${gCode}_${st.player.jobId}.png`,
       );
 
       followerEnts.forEach((f) => {
+        const spTpl = DATA.spirits.find((s) => s.id === f.id);
+        const jobId = spTpl ? spTpl.jobId : "blade";
         const curMp = f.mp ?? f.maxMp ?? 1;
         const maxMp = f.maxMp || 1;
         html += renderUnitCard(
           f.name,
           f.lv,
-          `${f.jobName} / 英霊`,
+          `${f.jobName}`,
           f.hp,
           f.maxHp,
           curMp,
           maxMp,
+          getSpiritFxPath(f.id, f.star, jobId),
+          `assets/img/spirit_${f.id}.png`,
         );
       });
 
