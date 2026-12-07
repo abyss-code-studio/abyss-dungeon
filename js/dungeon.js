@@ -246,6 +246,11 @@
 
   function generateFloor(chapter, floor, skipCutin) {
     const st = STATE.get();
+    floor = Math.max(1, Number(floor) || st.progress.floor || 1);
+    chapter = calcChapterFromFloor(floor);
+    st.progress.chapter = chapter;
+    st.progress.floor = floor;
+
     const biome = pickBiomeForFloor(chapter, floor, st.progress.cleared);
     const isBossFloor = floor % 10 === 0;
 
@@ -885,6 +890,11 @@
     };
   }
 
+  function calcChapterFromFloor(floorNum) {
+    const f = Math.max(1, Number(floorNum) || 1);
+    return Math.min(CFG.maxChapter, Math.floor((f - 1) / 10) + 1);
+  }
+
   function handleBossDefeated(bossEnt) {
     const st = STATE.get();
     st.currencies.souls += CFG.rewards.chapterClearSouls;
@@ -894,14 +904,17 @@
       pushLog(`★ 大事なもの「${bossEnt.keyItem}」を獲得！`);
     }
 
-    const clearedCh = floorData.chapter;
+    const clearedCh = calcChapterFromFloor(floorData.floor);
     if (!st.progress.clearedChapters.includes(clearedCh)) {
       st.progress.clearedChapters.push(clearedCh);
     }
 
-    if (clearedCh < CFG.maxChapter) {
-      st.progress.chapter = clearedCh + 1;
-      st.progress.floor = 1;
+    const nextFloor = Math.max(1, (Number(floorData.floor) || 1) + 1);
+
+    if (clearedCh < CFG.maxChapter && !st.progress.cleared) {
+      const nextCh = calcChapterFromFloor(nextFloor);
+      st.progress.chapter = nextCh;
+      st.progress.floor = nextFloor;
       STATE.saveGame();
       stop();
       if (typeof onChapterClearCallback === "function") {
@@ -909,17 +922,15 @@
       } else {
         active = true;
         rafId = requestAnimationFrame(loop);
-        generateFloor(st.progress.chapter, st.progress.floor, false);
+        generateFloor(nextCh, nextFloor, false);
       }
     } else {
       st.progress.cleared = true;
       if (!st.keyItems.includes("古の秘宝")) {
         st.keyItems.push("古の秘宝");
       }
-      st.progress.floor = Math.max(
-        st.progress.floor + 1,
-        CFG.endlessStartFloor,
-      );
+      st.progress.chapter = CFG.maxChapter;
+      st.progress.floor = Math.max(nextFloor, CFG.endlessStartFloor);
       STATE.saveGame();
       stop();
       if (typeof onEndingCallback === "function") {
