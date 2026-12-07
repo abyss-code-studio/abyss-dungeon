@@ -1290,38 +1290,64 @@
       Object.values(map || {}).forEach((u) => u && allEquippedSet.add(u));
     });
 
-    const curEquippedSet = new Set(
-      Object.values(curTarget.eqMap || {}).filter(Boolean),
-    );
-    const filtered = st.equips.filter(
-      (eq) => curEquippedSet.has(eq.uid) || !allEquippedSet.has(eq.uid),
-    );
+    const renderEquipRow = (eq, slotLabel, isEquipped) => {
+      const rule = CFG.forge.levels[eq.enhance + 1];
+      const boxStyle = isEquipped
+        ? "display:flex;justify-content:space-between;align-items:center;gap:8px;border:1.5px solid #e4be6a;background:linear-gradient(135deg,rgba(228,190,106,0.18) 0%,rgba(24,28,48,0.95) 100%);"
+        : "display:flex;justify-content:space-between;align-items:center;gap:8px;";
+      const badgeHtml = isEquipped
+        ? `<span style="display:inline-block;font-size:9px;font-weight:800;color:#141008;background:#f4cf72;padding:1px 6px;border-radius:5px;margin-left:4px;">装備中</span>`
+        : "";
+      return `
+      <div class="card-dark" style="${boxStyle}">
+        <div style="min-width:0;flex:1;">
+          <div style="font-size:10px;color:${isEquipped ? "#f4cf72" : "#94a3b8"};">${escapeHtml(slotLabel)}</div>
+          <div style="margin-top:1px;">
+            <strong style="color:${isEquipped ? "#fffbeb" : "#f3f4f8"};">${escapeHtml(eq.name)} +${eq.enhance}</strong>${badgeHtml}
+          </div>
+          <div style="font-size:10px;color:#cbd5e1;margin-top:2px;">
+            攻+${eq.atk} 防+${eq.def} HP+${eq.hp} ｜ ${rule ? `次：石${rule.stones} / ${rule.gold}G（${rule.success}%）` : "最大強化"}
+          </div>
+        </div>
+        <div style="display:flex;gap:4px;flex-shrink:0;">
+          ${rule ? `<button type="button" class="btn-primary-sm" data-forge-enh="${eq.uid}">強化</button>` : ""}
+          <button type="button" class="btn-ghost-sm" data-forge-dec="${eq.uid}">分解</button>
+        </div>
+      </div>`;
+    };
 
-    const listHtml = filtered
-      .map((eq) => {
-        const rule = CFG.forge.levels[eq.enhance + 1];
-        const isEquipped = curEquippedSet.has(eq.uid);
-        return `
-        <div class="card-dark" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-          <div>
-            <strong>${escapeHtml(eq.name)} +${eq.enhance}</strong> <small>[${eq.slot}]${isEquipped ? " 装備中" : ""}</small>
-            <div style="font-size:10px;color:#94a3b8;">
-              ${rule ? `次：石${rule.stones} / ${rule.gold}G（${rule.success}%）` : "最大強化"}
+    const equippedSlotsHtml = DATA.equipSlots
+      .map((slot) => {
+        const uid = curTarget.eqMap[slot];
+        const eq = STATE.getEquipByUid(uid);
+        if (!eq) {
+          return `
+          <div class="card-dark" style="display:flex;justify-content:space-between;align-items:center;opacity:0.55;">
+            <div>
+              <div style="font-size:10px;color:#94a3b8;">${escapeHtml(slot)}</div>
+              <div style="font-size:11px;color:#94a3b8;">未装備</div>
             </div>
-          </div>
-          <div style="display:flex;gap:4px;">
-            ${rule ? `<button type="button" class="btn-primary-sm" data-forge-enh="${eq.uid}">強化</button>` : ""}
-            <button type="button" class="btn-ghost-sm" data-forge-dec="${eq.uid}">分解</button>
-          </div>
-        </div>`;
+          </div>`;
+        }
+        return renderEquipRow(eq, slot, true);
       })
+      .join("");
+
+    const unequippedList = st.equips.filter(
+      (eq) => !allEquippedSet.has(eq.uid),
+    );
+    const unequippedHtml = unequippedList
+      .map((eq) => renderEquipRow(eq, `未装備 [${eq.slot}]`, false))
       .join("");
 
     openModal(
       "鍛冶（強化・分解）",
       `
       <div class="tab-bar">${targetTabs}</div>
-      ${listHtml || "<p>対象装備がありません。</p>"}
+      <div class="field-label" style="color:#f4cf72;margin-top:2px;">▼ ${escapeHtml(curTarget.label)} の装備中スロット</div>
+      ${equippedSlotsHtml}
+      <div class="field-label" style="margin-top:8px;">▼ 未装備の所持武具一覧</div>
+      ${unequippedHtml || '<div class="card-dark" style="color:#94a3b8;">未装備の武具はありません。</div>'}
     `,
     );
 

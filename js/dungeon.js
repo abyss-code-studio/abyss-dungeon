@@ -960,12 +960,138 @@
     }
   }
 
+  let autoItemCooldown = 0;
+
+  function pickSmartConsumable(type, missingAmount, isEmergency) {
+    const st = STATE.get();
+    const candidates = DATA.consumables
+      .filter((c) => c.type === type && (st.consumables[c.id] || 0) > 0)
+      .sort((a, b) => a.power - b.power);
+    if (!candidates.length) return null;
+
+    if (isEmergency) {
+      return candidates[candidates.length - 1];
+    }
+    const exactOrOver = candidates.find((c) => c.power >= missingAmount * 0.8);
+    if (exactOrOver) return exactOrOver;
+    return candidates[candidates.length - 1];
+  }
+
+  function runSmartAutoSupport() {
+    const st = STATE.get();
+    if (!st.settings.autoBattle || autoItemCooldown > 0) return;
+
+    const isHighDanger =
+      floorData.roomType === "boss" || floorData.roomType === "monsterHouse";
+
+    // 1. 戦闘不能の同行英霊がいる場合、状況に応じた復活薬を自動使用
+    const fallenSpirit = followerEnts.find((f) => f.hp <= 0);
+    if (fallenSpirit) {
+      const revList = DATA.consumables
+        .filter((c) => c.type === "revive" && (st.consumables[c.id] || 0) > 0)
+        .sort((a, b) => a.power - b.power);
+      if (revList.length > 0) {
+        const chosenRev = isHighDanger
+          ? revList[revList.length - 1]
+          : revList[0];
+        st.consumables[chosenRev.id] -= 1;
+        fallenSpirit.hp = Math.max(
+          1,
+          Math.round(fallenSpirit.maxHp * chosenRev.power),
+        );
+        fallenSpirit.mp = Math.max(
+          1,
+          Math.round((fallenSpirit.maxMp || 30) * 0.5),
+        );
+        autoItemCooldown = 2.8;
+        spawnBurst(fallenSpirit.x, fallenSpirit.y, "#fde047", 12);
+        addFloatingText(
+          fallenSpirit.x,
+          fallenSpirit.y - 14,
+          "蘇生！",
+          "#fde047",
+        );
+        pushLog(`[AUTO] ${fallenSpirit.name}に${chosenRev.name}を使用！`);
+        return;
+      }
+    }
+
+    // 2. 主人公のHP不足判定（50%以下で発動、25%以下は緊急優先）
+    const pHpRatio = playerEnt.hp / Math.max(1, playerEnt.maxHp);
+    if (playerEnt.hp > 0 && pHpRatio <= 0.5) {
+      const missingHp = playerEnt.maxHp - playerEnt.hp;
+      const pot = pickSmartConsumable("hp", missingHp, pHpRatio <= 0.25);
+      if (pot) {
+        st.consumables[pot.id] -= 1;
+        playerEnt.hp = Math.min(playerEnt.maxHp, playerEnt.hp + pot.power);
+        st.player.hp = playerEnt.hp;
+        autoItemCooldown = 2.8;
+        addFloatingText(
+          playerEnt.x,
+          playerEnt.y - 14,
+          `HP+${pot.power}`,
+          "#4ade80",
+        );
+        pushLog(`[AUTO] ${pot.name}でHP回復`);
+        return;
+      }
+    }
+
+    // 3. 同行英霊のHP不足判定（45%以下で発動）
+    const injuredSpirit = followerEnts.find(
+      (f) => f.hp > 0 && f.hp / Math.max(1, f.maxHp) <= 0.45,
+    );
+    if (injuredSpirit) {
+      const missingSpHp = injuredSpirit.maxHp - injuredSpirit.hp;
+      const spRatio = injuredSpirit.hp / Math.max(1, injuredSpirit.maxHp);
+      const pot = pickSmartConsumable("hp", missingSpHp, spRatio <= 0.2);
+      if (pot) {
+        st.consumables[pot.id] -= 1;
+        injuredSpirit.hp = Math.min(
+          injuredSpirit.maxHp,
+          injuredSpirit.hp + pot.power,
+        );
+        autoItemCooldown = 2.8;
+        addFloatingText(
+          injuredSpirit.x,
+          injuredSpirit.y - 14,
+          `HP+${pot.power}`,
+          "#4ade80",
+        );
+        pushLog(`[AUTO] ${injuredSpirit.name}に${pot.name}を使用`);
+        return;
+      }
+    }
+
+    // 4. 主人公のMP不足判定（25%以下で発動）
+    const pMpRatio = playerEnt.mp / Math.max(1, playerEnt.maxMp);
+    if (playerEnt.hp > 0 && pMpRatio <= 0.25) {
+      const missingMp = playerEnt.maxMp - playerEnt.mp;
+      const mpPot = pickSmartConsumable("mp", missingMp, false);
+      if (mpPot) {
+        st.consumables[mpPot.id] -= 1;
+        playerEnt.mp = Math.min(playerEnt.maxMp, playerEnt.mp + mpPot.power);
+        st.player.mp = playerEnt.mp;
+        autoItemCooldown = 2.8;
+        addFloatingText(
+          playerEnt.x,
+          playerEnt.y - 14,
+          `MP+${mpPot.power}`,
+          "#60a5fa",
+        );
+        pushLog(`[AUTO] ${mpPot.name}でMP回復`);
+      }
+    }
+  }
+
   function updateSimulation(dt) {
     if (defeatRespawnOpen || respawnConfirmOpen) return;
     const st = STATE.get();
+    autoItemCooldown = Math.max(0, autoItemCooldown - dt);
     playerEnt.atkCooldown = Math.max(0, playerEnt.atkCooldown - dt);
     playerEnt.skillCooldowns[0] = Math.max(0, playerEnt.skillCooldowns[0] - dt);
     playerEnt.skillCooldowns[1] = Math.max(0, playerEnt.skillCooldowns[1] - dt);
+    runSmartAutoSupport();
 
     let moveX = 0,
       moveY = 0;
@@ -1050,6 +1176,7 @@
     checkRoomInteractions();
 
     followerEnts.forEach((f, idx) => {
+      if (f.hp <= 0) return;
       f.atkCooldown = Math.max(0, f.atkCooldown - dt);
       const angOffset = (idx - 1) * 0.9 + Math.PI;
       const tx = playerEnt.x + Math.cos(playerEnt.facingAngle + angOffset) * 32;
@@ -1114,6 +1241,18 @@
           playerEnt.hp = Math.max(0, playerEnt.hp - dmg);
           st.player.hp = playerEnt.hp;
           addFloatingText(playerEnt.x, playerEnt.y - 14, `-${dmg}`, "#ff6b6b");
+
+          // 周囲の同行英霊にも被弾判定
+          followerEnts.forEach((f) => {
+            if (f.hp > 0 && Math.hypot(f.x - en.x, f.y - en.y) < 54) {
+              const fDmg = Math.max(1, Math.round(dmg * 0.65));
+              f.hp = Math.max(0, f.hp - fDmg);
+              if (f.hp === 0) {
+                pushLog(`${f.name}が戦闘不能になった！`);
+              }
+            }
+          });
+
           if (playerEnt.hp <= 0) {
             handlePlayerDefeated();
           }
