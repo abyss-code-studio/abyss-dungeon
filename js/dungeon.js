@@ -260,65 +260,6 @@
     );
     const rooms = [];
 
-    const targetRooms = isBossFloor ? 2 : 6;
-    for (
-      let attempt = 0;
-      attempt < 60 && rooms.length < targetRooms;
-      attempt++
-    ) {
-      const w = isBossFloor ? 10 : 5 + Math.floor(Math.random() * 4);
-      const h = isBossFloor ? 8 : 4 + Math.floor(Math.random() * 4);
-      const x = 2 + Math.floor(Math.random() * (MAP_W - w - 4));
-      const y = 2 + Math.floor(Math.random() * (MAP_H - h - 4));
-
-      const overlaps = rooms.some(
-        (r) =>
-          x < r.x + r.w + 2 &&
-          x + w + 2 > r.x &&
-          y < r.y + r.h + 2 &&
-          y + h + 2 > r.y,
-      );
-      if (overlaps) continue;
-
-      rooms.push({
-        x,
-        y,
-        w,
-        h,
-        cx: Math.floor(x + w / 2),
-        cy: Math.floor(y + h / 2),
-      });
-      for (let yy = y; yy < y + h; yy++) {
-        for (let xx = x; xx < x + w; xx++) {
-          tiles[yy][xx] = 1;
-        }
-      }
-    }
-
-    if (rooms.length === 0) {
-      rooms.push({ x: 4, y: 4, w: 12, h: 10, cx: 10, cy: 9 });
-      for (let yy = 4; yy < 14; yy++)
-        for (let xx = 4; xx < 16; xx++) tiles[yy][xx] = 1;
-    }
-
-    for (let i = 1; i < rooms.length; i++) {
-      const prev = rooms[i - 1];
-      const curr = rooms[i];
-      let cx = prev.cx;
-      let cy = prev.cy;
-      while (cx !== curr.cx) {
-        tiles[cy][cx] = 1;
-        if (cy + 1 < MAP_H) tiles[cy + 1][cx] = 1;
-        cx += cx < curr.cx ? 1 : -1;
-      }
-      while (cy !== curr.cy) {
-        tiles[cy][cx] = 1;
-        if (cx + 1 < MAP_W) tiles[cy][cx + 1] = 1;
-        cy += cy < curr.cy ? 1 : -1;
-      }
-      tiles[curr.cy][curr.cx] = 1;
-    }
-
     let roomType = "normal";
     let themeClass = "";
     let cutinTitle = st.progress.cleared
@@ -351,10 +292,99 @@
       }
     }
 
+    const isSingleArenaFloor =
+      roomType === "boss" ||
+      roomType === "monsterHouse" ||
+      roomType === "treasure";
+
+    if (isSingleArenaFloor) {
+      const aw = 18;
+      const ah = 14;
+      const ax = Math.floor((MAP_W - aw) / 2);
+      const ay = Math.floor((MAP_H - ah) / 2);
+      const arena = {
+        x: ax,
+        y: ay,
+        w: aw,
+        h: ah,
+        cx: Math.floor(ax + aw / 2),
+        cy: Math.floor(ay + ah / 2),
+      };
+      rooms.push(arena);
+      for (let yy = ay; yy < ay + ah; yy++) {
+        for (let xx = ax; xx < ax + aw; xx++) {
+          tiles[yy][xx] = 1;
+        }
+      }
+    } else {
+      const targetRooms = 6;
+      for (
+        let attempt = 0;
+        attempt < 60 && rooms.length < targetRooms;
+        attempt++
+      ) {
+        const w = 5 + Math.floor(Math.random() * 4);
+        const h = 4 + Math.floor(Math.random() * 4);
+        const x = 2 + Math.floor(Math.random() * (MAP_W - w - 4));
+        const y = 2 + Math.floor(Math.random() * (MAP_H - h - 4));
+
+        const overlaps = rooms.some(
+          (r) =>
+            x < r.x + r.w + 2 &&
+            x + w + 2 > r.x &&
+            y < r.y + r.h + 2 &&
+            y + h + 2 > r.y,
+        );
+        if (overlaps) continue;
+
+        rooms.push({
+          x,
+          y,
+          w,
+          h,
+          cx: Math.floor(x + w / 2),
+          cy: Math.floor(y + h / 2),
+        });
+        for (let yy = y; yy < y + h; yy++) {
+          for (let xx = x; xx < x + w; xx++) {
+            tiles[yy][xx] = 1;
+          }
+        }
+      }
+
+      if (rooms.length === 0) {
+        rooms.push({ x: 4, y: 4, w: 12, h: 10, cx: 10, cy: 9 });
+        for (let yy = 4; yy < 14; yy++)
+          for (let xx = 4; xx < 16; xx++) tiles[yy][xx] = 1;
+      }
+
+      for (let i = 1; i < rooms.length; i++) {
+        const prev = rooms[i - 1];
+        const curr = rooms[i];
+        let cx = prev.cx;
+        let cy = prev.cy;
+        while (cx !== curr.cx) {
+          tiles[cy][cx] = 1;
+          if (cy + 1 < MAP_H) tiles[cy + 1][cx] = 1;
+          cx += cx < curr.cx ? 1 : -1;
+        }
+        while (cy !== curr.cy) {
+          tiles[cy][cx] = 1;
+          if (cx + 1 < MAP_W) tiles[cy][cx + 1] = 1;
+          cy += cy < curr.cy ? 1 : -1;
+        }
+        tiles[curr.cy][curr.cx] = 1;
+      }
+    }
+
     const bgImagePath = pickBgImagePath(biome, roomType);
 
-    const startRoom = rooms[0];
-    const endRoom = rooms[rooms.length - 1];
+    const startRoom = isSingleArenaFloor
+      ? { cx: rooms[0].cx, cy: rooms[0].y + rooms[0].h - 3 }
+      : rooms[0];
+    const endRoom = isSingleArenaFloor
+      ? { cx: rooms[0].cx, cy: rooms[0].y + 2 }
+      : rooms[rooms.length - 1];
 
     playerEnt.x = (startRoom.cx + 0.5) * TILE;
     playerEnt.y = (startRoom.cy + 0.5) * TILE;
@@ -439,10 +469,13 @@
     let boss = null;
     if (isBossFloor) {
       const bTpl =
-        DATA.bosses.find((b) => b.chapter === chapter) ||
-        DATA.bosses[DATA.bosses.length - 1];
+        st.progress.cleared && floor > CFG.endlessStartFloor
+          ? DATA.bosses[Math.floor(Math.random() * DATA.bosses.length)]
+          : DATA.bosses.find((b) => b.chapter === chapter) ||
+            DATA.bosses[DATA.bosses.length - 1];
       const bMult = (1 + Math.floor((floor - 1) / 10) * 0.4) * endlessBoost;
       const bHp = Math.round(bTpl.hp * bMult);
+
       boss = {
         uid: "boss_" + chapter + "_" + floor,
         tplId: bTpl.id,
@@ -910,8 +943,18 @@
     }
 
     const nextFloor = Math.max(1, (Number(floorData.floor) || 1) + 1);
+    const wasAlreadyCleared = Boolean(st.progress.cleared);
 
-    if (clearedCh < CFG.maxChapter && !st.progress.cleared) {
+    if (wasAlreadyCleared) {
+      // クリア済みエンドレス深淵中はエンディングを繰り返さず、そのまま次の階層へ進行
+      st.progress.chapter = CFG.maxChapter;
+      st.progress.floor = nextFloor;
+      STATE.saveGame();
+      pushLog(
+        `深淵の守護者 ${bossEnt ? bossEnt.name : ""} を撃破！ B${nextFloor}Fへ進む`,
+      );
+      generateFloor(CFG.maxChapter, nextFloor, false);
+    } else if (clearedCh < CFG.maxChapter) {
       const nextCh = calcChapterFromFloor(nextFloor);
       st.progress.chapter = nextCh;
       st.progress.floor = nextFloor;
@@ -925,12 +968,13 @@
         generateFloor(nextCh, nextFloor, false);
       }
     } else {
+      // 初回B100Fクリア時のみエンディング＆エンドロールを再生
       st.progress.cleared = true;
       if (!st.keyItems.includes("古の秘宝")) {
         st.keyItems.push("古の秘宝");
       }
       st.progress.chapter = CFG.maxChapter;
-      st.progress.floor = Math.max(nextFloor, CFG.endlessStartFloor);
+      st.progress.floor = Math.max(nextFloor, CFG.endlessStartFloor + 1);
       STATE.saveGame();
       stop();
       if (typeof onEndingCallback === "function") {
@@ -1540,10 +1584,192 @@
     return true;
   }
 
+  function getWeaponEnhanceLevel() {
+    const st = STATE.get();
+    const wUid =
+      st.player && st.player.equipment && st.player.equipment["武器"];
+    if (!wUid) return 0;
+    const eq = STATE.getEquipByUid(wUid);
+    return eq ? Number(eq.enhance) || 0 : 0;
+  }
+
+  function drawHeroWeaponAura(cx, cy, enhLv, timeSec) {
+    if (enhLv < 6) return;
+    const paletteMap = {
+      6: { main: "56, 189, 248", sub: "125, 211, 252", scale: 1.0 },
+      7: { main: "250, 204, 21", sub: "254, 240, 138", scale: 1.08 },
+      8: { main: "192, 132, 252", sub: "233, 213, 255", scale: 1.15 },
+      9: { main: "244, 63, 94", sub: "253, 164, 175", scale: 1.24 },
+      10: { main: "255, 36, 66", sub: "253, 224, 71", scale: 1.52 },
+    };
+    const cfg = paletteMap[Math.min(10, enhLv)] || paletteMap[6];
+    const pulse = 0.92 + Math.sin(timeSec * (enhLv >= 10 ? 7.5 : 4.5)) * 0.12;
+    const baseR = 24 * cfg.scale * pulse;
+
+    ctx.save();
+    const grad = ctx.createRadialGradient(
+      cx,
+      cy - 4,
+      2,
+      cx,
+      cy - 4,
+      baseR * 1.35,
+    );
+    grad.addColorStop(0, `rgba(${cfg.sub}, ${enhLv >= 10 ? 0.55 : 0.34})`);
+    grad.addColorStop(0.55, `rgba(${cfg.main}, ${enhLv >= 10 ? 0.42 : 0.25})`);
+    grad.addColorStop(1, `rgba(${cfg.main}, 0)`);
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(cx, cy - 4, baseR * 1.35, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = `rgba(${cfg.main}, 0.85)`;
+    ctx.lineWidth = enhLv >= 10 ? 2.6 : 1.6;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy + 12, baseR * 0.9, baseR * 0.36, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    if (enhLv >= 10) {
+      ctx.strokeStyle = "rgba(253, 224, 71, 0.9)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy + 12, baseR * 1.18, baseR * 0.48, 0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      for (let i = 0; i < 8; i++) {
+        const ang = timeSec * 3.4 + (Math.PI * 2 * i) / 8;
+        const ox = cx + Math.cos(ang) * (baseR * 0.95);
+        const oy = cy - 4 + Math.sin(ang) * (baseR * 0.85);
+        ctx.fillStyle =
+          i % 2 === 0 ? "rgba(255,42,85,0.85)" : "rgba(253,224,71,0.9)";
+        ctx.beginPath();
+        ctx.arc(ox, oy, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawBossDarkAura(cx, cy, timeSec) {
+    const pulse = 0.94 + Math.sin(timeSec * 3.8) * 0.1;
+    const r = 64 * pulse;
+    ctx.save();
+
+    const grad = ctx.createRadialGradient(cx, cy - 6, 8, cx, cy - 6, r * 1.35);
+    grad.addColorStop(0, "rgba(10, 4, 18, 0.72)");
+    grad.addColorStop(0.45, "rgba(126, 34, 206, 0.48)");
+    grad.addColorStop(0.78, "rgba(59, 7, 100, 0.32)");
+    grad.addColorStop(1, "rgba(0, 0, 0, 0)");
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(cx, cy - 6, r * 1.35, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = "rgba(192, 132, 252, 0.78)";
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy + 28, r * 0.92, r * 0.36, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.strokeStyle = "rgba(15, 5, 28, 0.9)";
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy + 28, r * 1.12, r * 0.44, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    for (let i = 0; i < 10; i++) {
+      const ang = -timeSec * 2.2 + (Math.PI * 2 * i) / 10;
+      const px = cx + Math.cos(ang) * (r * 0.98);
+      const py = cy - 6 + Math.sin(ang) * (r * 0.85);
+      ctx.fillStyle =
+        i % 2 === 0 ? "rgba(168, 85, 247, 0.85)" : "rgba(12, 6, 22, 0.9)";
+      ctx.beginPath();
+      ctx.arc(px, py, 4.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawDistinctStaircase(px, py, isLockedByBoss, timeSec) {
+    const cx = px + TILE / 2;
+    const cy = py + TILE / 2;
+    const pulse = 0.85 + Math.sin(timeSec * 4.5) * 0.15;
+
+    ctx.save();
+    const glow = ctx.createRadialGradient(cx, cy, 4, cx, cy, 24 * pulse);
+    if (isLockedByBoss) {
+      glow.addColorStop(0, "rgba(244, 63, 94, 0.75)");
+      glow.addColorStop(1, "rgba(244, 63, 94, 0)");
+    } else {
+      glow.addColorStop(0, "rgba(56, 189, 248, 0.85)");
+      glow.addColorStop(0.6, "rgba(250, 204, 21, 0.45)");
+      glow.addColorStop(1, "rgba(56, 189, 248, 0)");
+    }
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 24 * pulse, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#090d1a";
+    ctx.fillRect(px + 6, py + 6, TILE - 12, TILE - 12);
+    ctx.strokeStyle = isLockedByBoss ? "#fb7185" : "#38bdf8";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(px + 6, py + 6, TILE - 12, TILE - 12);
+
+    const stepColors = isLockedByBoss
+      ? ["#881337", "#be123c", "#f43f5e"]
+      : ["#0369a1", "#0ea5e9", "#fde047"];
+    for (let s = 0; s < 3; s++) {
+      ctx.fillStyle = stepColors[s];
+      ctx.fillRect(px + 9 + s * 2, py + 10 + s * 7, TILE - 18 - s * 4, 5);
+    }
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 8px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(isLockedByBoss ? "SEALED" : "STAIR", cx, py + 4);
+    ctx.restore();
+  }
+
+  function drawChestWithAura(chestImg, ch, timeSec) {
+    const pulse = 0.9 + Math.sin(timeSec * 5.2) * 0.14;
+    ctx.save();
+    const grad = ctx.createRadialGradient(
+      ch.x,
+      ch.y,
+      3,
+      ch.x,
+      ch.y,
+      24 * pulse,
+    );
+    grad.addColorStop(0, "rgba(254, 240, 138, 0.92)");
+    grad.addColorStop(0.55, "rgba(245, 158, 11, 0.52)");
+    grad.addColorStop(1, "rgba(245, 158, 11, 0)");
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(ch.x, ch.y, 24 * pulse, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = "rgba(255, 251, 235, 0.9)";
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.arc(ch.x, ch.y, 16 * pulse, 0, Math.PI * 2);
+    ctx.stroke();
+
+    if (!drawSpriteCentered(chestImg, ch.x, ch.y, 30, 30, false)) {
+      ctx.fillStyle = "#f59e0b";
+      ctx.fillRect(ch.x - 10, ch.y - 8, 20, 16);
+      ctx.strokeStyle = "#fffbeb";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(ch.x - 10, ch.y - 8, 20, 16);
+    }
+    ctx.restore();
+  }
   function renderCanvas() {
     if (!canvas || !ctx) return;
     const st = STATE.get();
     const zoom = st.settings.zoom || 1.0;
+    const timeSec = performance.now() * 0.001;
 
     const rect = canvas.getBoundingClientRect();
     const dpr = window.devicePixelRatio || 1;
@@ -1570,50 +1796,79 @@
 
     const biome = floorData.biome;
     const floorBgImg = getDungeonImage(floorData.bgImagePath);
-    const BG_PATCH_TILES = 6;
+    const isSingleArena =
+      floorData.roomType === "boss" ||
+      floorData.roomType === "monsterHouse" ||
+      floorData.roomType === "treasure";
+    const arenaRoom = isSingleArena && floorData.rooms && floorData.rooms[0];
 
-    for (let y = 0; y < MAP_H; y++) {
-      for (let x = 0; x < MAP_W; x++) {
-        if (!floorData.explored[y][x]) continue;
-        const px = x * TILE;
-        const py = y * TILE;
-        const t = floorData.tiles[y][x];
-        if (t === 0) {
-          ctx.fillStyle = "#0d0f18";
-          ctx.fillRect(px, py, TILE, TILE);
-          ctx.strokeStyle = "rgba(255,255,255,0.04)";
-          ctx.strokeRect(px, py, TILE, TILE);
-        } else {
-          if (floorBgImg && floorBgImg.naturalWidth > 0) {
-            const sx =
-              ((x % BG_PATCH_TILES) / BG_PATCH_TILES) * floorBgImg.naturalWidth;
-            const sy =
-              ((y % BG_PATCH_TILES) / BG_PATCH_TILES) *
-              floorBgImg.naturalHeight;
-            const sw = floorBgImg.naturalWidth / BG_PATCH_TILES;
-            const sh = floorBgImg.naturalHeight / BG_PATCH_TILES;
-            ctx.drawImage(floorBgImg, sx, sy, sw, sh, px, py, TILE, TILE);
-          } else {
-            ctx.fillStyle = biome.floorColor;
+    if (isSingleArena && arenaRoom) {
+      const rx = arenaRoom.x * TILE;
+      const ry = arenaRoom.y * TILE;
+      const rw = arenaRoom.w * TILE;
+      const rh = arenaRoom.h * TILE;
+
+      if (floorBgImg && floorBgImg.naturalWidth > 0) {
+        ctx.drawImage(floorBgImg, rx, ry, rw, rh);
+      } else {
+        ctx.fillStyle = biome.floorColor;
+        ctx.fillRect(rx, ry, rw, rh);
+      }
+      ctx.strokeStyle = "rgba(228, 190, 106, 0.35)";
+      ctx.lineWidth = 3;
+      ctx.strokeRect(rx, ry, rw, rh);
+
+      if (floorData.stairPos) {
+        const isBossAlive = Boolean(floorData.boss && floorData.boss.hp > 0);
+        drawDistinctStaircase(
+          floorData.stairPos.x * TILE,
+          floorData.stairPos.y * TILE,
+          isBossAlive,
+          timeSec,
+        );
+      }
+    } else {
+      const BG_PATCH_TILES = 6;
+      for (let y = 0; y < MAP_H; y++) {
+        for (let x = 0; x < MAP_W; x++) {
+          if (!floorData.explored[y][x]) continue;
+          const px = x * TILE;
+          const py = y * TILE;
+          const t = floorData.tiles[y][x];
+          if (t === 0) {
+            ctx.fillStyle = "#0d0f18";
             ctx.fillRect(px, py, TILE, TILE);
-          }
-          ctx.strokeStyle = "rgba(255,255,255,0.06)";
-          ctx.strokeRect(px, py, TILE, TILE);
+            ctx.strokeStyle = "rgba(255,255,255,0.04)";
+            ctx.strokeRect(px, py, TILE, TILE);
+          } else {
+            if (floorBgImg && floorBgImg.naturalWidth > 0) {
+              const sx =
+                ((x % BG_PATCH_TILES) / BG_PATCH_TILES) *
+                floorBgImg.naturalWidth;
+              const sy =
+                ((y % BG_PATCH_TILES) / BG_PATCH_TILES) *
+                floorBgImg.naturalHeight;
+              const sw = floorBgImg.naturalWidth / BG_PATCH_TILES;
+              const sh = floorBgImg.naturalHeight / BG_PATCH_TILES;
+              ctx.drawImage(floorBgImg, sx, sy, sw, sh, px, py, TILE, TILE);
+            } else {
+              ctx.fillStyle = biome.floorColor;
+              ctx.fillRect(px, py, TILE, TILE);
+            }
+            ctx.strokeStyle = "rgba(255,255,255,0.06)";
+            ctx.strokeRect(px, py, TILE, TILE);
 
-          if (t === 2) {
-            ctx.fillStyle = "#fbbf24";
-            ctx.beginPath();
-            ctx.arc(px + TILE / 2, py + TILE / 2, 12, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.fillStyle = "#111";
-            ctx.font = "bold 10px sans-serif";
-            ctx.textAlign = "center";
-            ctx.fillText("▼", px + TILE / 2, py + TILE / 2 + 4);
-          } else if (t === 3 && !floorData.fountainUsed) {
-            ctx.fillStyle = "#38bdf8";
-            ctx.beginPath();
-            ctx.arc(px + TILE / 2, py + TILE / 2, 11, 0, Math.PI * 2);
-            ctx.fill();
+            if (t === 2) {
+              const isBossAlive = Boolean(
+                floorData.boss && floorData.boss.hp > 0,
+              );
+              drawDistinctStaircase(px, py, isBossAlive, timeSec);
+            } else if (t === 3 && !floorData.fountainUsed) {
+              ctx.fillStyle = "#38bdf8";
+              ctx.beginPath();
+              ctx.arc(px + TILE / 2, py + TILE / 2, 11, 0, Math.PI * 2);
+              ctx.fill();
+            }
           }
         }
       }
@@ -1622,15 +1877,9 @@
     const chestImg = getDungeonImage("assets/img/icon_chest.png");
     floorData.treasureChests.forEach((ch) => {
       if (ch.opened) return;
-      if (!drawSpriteCentered(chestImg, ch.x, ch.y, 28, 28, false)) {
-        ctx.fillStyle = "#f59e0b";
-        ctx.fillRect(ch.x - 9, ch.y - 7, 18, 14);
-        ctx.strokeStyle = "#fef08a";
-        ctx.strokeRect(ch.x - 9, ch.y - 7, 18, 14);
-      }
+      drawChestWithAura(chestImg, ch, timeSec);
     });
 
-    // 同行英霊の描画（透過立ち絵）
     followerEnts.forEach((f) => {
       ctx.save();
       if (f.hp <= 0) ctx.globalAlpha = 0.42;
@@ -1654,7 +1903,9 @@
       ctx.restore();
     });
 
-    // 主人公の描画（性別・職業別透過立ち絵＋向きインジケータ）
+    const weaponEnhLv = getWeaponEnhanceLevel();
+    drawHeroWeaponAura(playerEnt.x, playerEnt.y, weaponEnhLv, timeSec);
+
     const gCode = st.player.gender === "female" ? "f" : "m";
     const heroImg = getDungeonImage(
       `assets/img/hero_${gCode}_${st.player.jobId}.png`,
@@ -1700,33 +1951,28 @@
     ctx.textAlign = "center";
     ctx.fillText(st.player.name, playerEnt.x, playerEnt.y - 26);
 
-    // 雑魚敵・ボスの描画（実画像）
     floorData.enemies.forEach((en) => {
       if (en.hp <= 0) return;
       const tpl = en.isBoss
         ? DATA.bosses.find((b) => b.id === en.tplId)
         : DATA.mobs.find((m) => m.id === en.tplId);
       const enImg = tpl ? getDungeonImage(tpl.img) : null;
-      const size = en.isBoss ? 54 : 32;
+      const size = en.isBoss ? 104 : 32;
 
-      ctx.fillStyle = "rgba(0,0,0,0.45)";
-      ctx.beginPath();
-      ctx.ellipse(
-        en.x,
-        en.y + (en.isBoss ? 18 : 10),
-        en.isBoss ? 18 : 10,
-        en.isBoss ? 6 : 4,
-        0,
-        0,
-        Math.PI * 2,
-      );
-      ctx.fill();
+      if (en.isBoss) {
+        drawBossDarkAura(en.x, en.y, timeSec);
+      } else {
+        ctx.fillStyle = "rgba(0,0,0,0.45)";
+        ctx.beginPath();
+        ctx.ellipse(en.x, en.y + 10, 10, 4, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
 
       if (
         !drawSpriteCentered(
           enImg,
           en.x,
-          en.y - (en.isBoss ? 6 : 2),
+          en.y - (en.isBoss ? 12 : 2),
           size,
           size,
           false,
@@ -1734,17 +1980,17 @@
       ) {
         ctx.fillStyle = en.isBoss ? "#ff3b5c" : en.isMH ? "#fb7185" : "#ef4444";
         ctx.beginPath();
-        ctx.arc(en.x, en.y, en.radius, 0, Math.PI * 2);
+        ctx.arc(en.x, en.y, en.isBoss ? 34 : en.radius, 0, Math.PI * 2);
         ctx.fill();
       }
 
-      const barW = en.isBoss ? 46 : 32;
-      const barY = en.y - (en.isBoss ? 34 : 20);
+      const barW = en.isBoss ? 76 : 32;
+      const barY = en.y - (en.isBoss ? 68 : 20);
       const ratio = Math.max(0, en.hp / en.maxHp);
-      ctx.fillStyle = "rgba(0,0,0,0.7)";
-      ctx.fillRect(en.x - barW / 2, barY, barW, 4);
+      ctx.fillStyle = "rgba(0,0,0,0.75)";
+      ctx.fillRect(en.x - barW / 2, barY, barW, en.isBoss ? 6 : 4);
       ctx.fillStyle = en.isBoss ? "#f4cf72" : "#ff4d6d";
-      ctx.fillRect(en.x - barW / 2, barY, barW * ratio, 4);
+      ctx.fillRect(en.x - barW / 2, barY, barW * ratio, en.isBoss ? 6 : 4);
     });
 
     floorData.projectiles.forEach((p) => {
