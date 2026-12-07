@@ -757,6 +757,43 @@
     cleanupDefeatedEnemies();
   }
 
+  function rollConsumableDrop(chapter, isBoss) {
+    const ch = Math.max(1, Number(chapter) || 1);
+    const hpList = DATA.consumables
+      .filter((c) => c.type === "hp")
+      .sort((a, b) => a.power - b.power);
+    const mpList = DATA.consumables
+      .filter((c) => c.type === "mp")
+      .sort((a, b) => a.power - b.power);
+    const revList = DATA.consumables
+      .filter((c) => c.type === "revive")
+      .sort((a, b) => a.power - b.power);
+
+    const pickByChapter = (arr) => {
+      if (!arr.length) return null;
+      const tier = Math.min(arr.length - 1, Math.floor((ch - 1) / 3));
+      const idx =
+        Math.random() < 0.3 && tier + 1 < arr.length ? tier + 1 : tier;
+      return arr[idx];
+    };
+
+    if (isBoss) {
+      if (revList.length && Math.random() < 0.55) {
+        return pickByChapter(revList);
+      }
+      return pickByChapter(hpList) || pickByChapter(mpList);
+    }
+
+    const r = Math.random();
+    if (r < 0.08 && revList.length) {
+      return revList[0];
+    }
+    if (r < 0.34 && mpList.length) {
+      return pickByChapter(mpList);
+    }
+    return pickByChapter(hpList);
+  }
+
   function cleanupDefeatedEnemies() {
     const st = STATE.get();
     const survivors = [];
@@ -781,6 +818,15 @@
       if (Math.random() * 100 < soulChance) {
         st.currencies.souls += 1;
         pushLog(`★ ${en.name}から英霊魂を1個獲得！`);
+      }
+
+      const potDropChance = en.isBoss ? 100 : en.isMH ? 48 : 38;
+      if (Math.random() * 100 < potDropChance) {
+        const pot = rollConsumableDrop(floorData.chapter, en.isBoss);
+        if (pot) {
+          st.consumables[pot.id] = (st.consumables[pot.id] || 0) + 1;
+          pushLog(`回復薬ドロップ：「${pot.name}」+1`);
+        }
       }
 
       if (Math.random() * 100 < (en.isBoss ? 88 : 16)) {

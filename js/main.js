@@ -1343,6 +1343,11 @@
     openModal(
       "鍛冶（強化・分解）",
       `
+      <div class="card-dark" style="display:flex;justify-content:space-around;align-items:center;padding:8px 10px;border-color:rgba(103,212,255,0.4);">
+        <span>現在の錬成石：<strong style="color:#67d4ff;font-size:14px;">${st.currencies.stones}個</strong></span>
+        <span>所持ゴールド：<strong style="color:#f4cf72;font-size:14px;">${st.currencies.gold}G</strong></span>
+      </div>
+
       <div class="tab-bar">${targetTabs}</div>
       <div class="field-label" style="color:#f4cf72;margin-top:2px;">▼ ${escapeHtml(curTarget.label)} の装備中スロット</div>
       ${equippedSlotsHtml}
@@ -1383,52 +1388,130 @@
 
   function openShopModal() {
     const st = STATE.get();
+    const curGold = st.currencies.gold || 0;
+
     const itemsHtml = DATA.consumables
       .map((c) => {
         const cnt = st.consumables[c.id] || 0;
+        const overInit = c.price > curGold;
         return `
-        <div class="card-dark" style="display:flex;justify-content:space-between;align-items:center;">
-          <div>
-            <strong>${escapeHtml(c.name)}</strong> <small>(所持:${cnt})</small>
-            <div style="font-size:10px;color:#e4be6a;">価格：${c.price}G</div>
+        <div class="card-dark" style="display:flex;flex-direction:column;gap:6px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <div>
+              <strong>${escapeHtml(c.name)}</strong> <small style="color:#94a3b8;">(所持:${cnt})</small>
+              <div style="font-size:10px;color:#e4be6a;">単価：${c.price}G / 効果値：${c.power}</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:4px;">
+              <input type="number" min="1" max="999" value="1" class="input-abyss" style="width:62px;padding:5px 6px;text-align:center;font-size:12px;" data-qty-pot="${c.id}" />
+              <span style="font-size:11px;color:#cbd5e1;">個</span>
+              <button type="button" class="btn-primary-sm" data-buy-pot="${c.id}">購入</button>
+            </div>
           </div>
-          <button type="button" class="btn-primary-sm" data-buy-pot="${c.id}" ${st.currencies.gold >= c.price ? "" : "disabled"}>購入</button>
+          <div id="shop-total-pot-${c.id}" style="font-size:11px;text-align:right;color:${overInit ? "#ff6b81" : "#86efac"};font-weight:700;">
+            ${overInit ? `合計：${c.price}G（予算オーバー！${c.price - curGold}G不足）` : `合計：${c.price}G`}
+          </div>
         </div>`;
       })
       .join("");
 
+    const soulOverInit = 150 > curGold;
+
     openModal(
       "英霊商店",
       `
+      <div class="card-dark" style="display:flex;justify-content:space-around;align-items:center;padding:8px 10px;border-color:rgba(228,190,106,0.5);">
+        <span>現在のゴールド：<strong style="color:#f4cf72;font-size:15px;">${curGold}G</strong></span>
+        <span>所持英霊魂：<strong style="color:#d8a8ff;font-size:14px;">${st.currencies.souls}個</strong></span>
+      </div>
       <div class="art-placeholder shop-banner-art-lg">
         <img class="art-img" src="assets/img/banner_shop.png" alt="英霊商店" onload="this.classList.remove('hidden')" onerror="this.classList.add('hidden')" />
         <span>英霊商店バナー (assets/img/banner_shop.png)</span>
       </div>
-      <div class="card-dark">
+      <div class="card-dark" style="display:flex;flex-direction:column;gap:6px;">
         <div style="display:flex;justify-content:space-between;align-items:center;">
-          <span>英霊魂交換（150G → 英霊魂1個）</span>
-          <button type="button" id="btn-buy-soul" class="btn-primary-sm" ${st.currencies.gold >= 150 ? "" : "disabled"}>交換</button>
+          <div>
+            <strong>英霊魂交換</strong> <small style="color:#94a3b8;">(所持:${st.currencies.souls})</small>
+            <div style="font-size:10px;color:#e4be6a;">単価：150G → 英霊魂1個</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:4px;">
+            <input type="number" id="qty-buy-soul" min="1" max="999" value="1" class="input-abyss" style="width:62px;padding:5px 6px;text-align:center;font-size:12px;" />
+            <span style="font-size:11px;color:#cbd5e1;">個</span>
+            <button type="button" id="btn-buy-soul" class="btn-primary-sm">交換</button>
+          </div>
+        </div>
+        <div id="shop-total-soul" style="font-size:11px;text-align:right;color:${soulOverInit ? "#ff6b81" : "#86efac"};font-weight:700;">
+          ${soulOverInit ? `合計：150G（予算オーバー！${150 - curGold}G不足）` : `合計：150G`}
         </div>
       </div>
       ${itemsHtml}
     `,
     );
 
+    const parseQty = (raw) => {
+      const n = Math.floor(Number(raw));
+      return Number.isFinite(n) && n >= 1 ? n : 1;
+    };
+
+    const updateTotalLabel = (el, totalCost) => {
+      if (!el) return;
+      const goldNow = STATE.get().currencies.gold || 0;
+      if (totalCost > goldNow) {
+        el.style.color = "#ff6b81";
+        el.textContent = `合計：${totalCost}G（予算オーバー！${totalCost - goldNow}G不足）`;
+      } else {
+        el.style.color = "#86efac";
+        el.textContent = `合計：${totalCost}G`;
+      }
+    };
+
+    const soulQtyInput = document.getElementById("qty-buy-soul");
+    const soulTotalEl = document.getElementById("shop-total-soul");
+    soulQtyInput?.addEventListener("input", () => {
+      const q = parseQty(soulQtyInput.value);
+      updateTotalLabel(soulTotalEl, q * 150);
+    });
+
     document.getElementById("btn-buy-soul")?.addEventListener("click", () => {
-      if (st.currencies.gold < 150) return;
-      st.currencies.gold -= 150;
-      st.currencies.souls += 1;
+      const q = parseQty(soulQtyInput?.value);
+      const total = q * 150;
+      if (st.currencies.gold < total) {
+        alert(
+          `ゴールドが足りません！（必要：${total}G / 所持：${st.currencies.gold}G）`,
+        );
+        return;
+      }
+      st.currencies.gold -= total;
+      st.currencies.souls += q;
       STATE.saveGame();
       renderTopScreen();
       openShopModal();
     });
 
+    document.querySelectorAll("[data-qty-pot]").forEach((inp) => {
+      inp.addEventListener("input", () => {
+        const c = DATA.consumables.find((x) => x.id === inp.dataset.qtyPot);
+        if (!c) return;
+        const q = parseQty(inp.value);
+        const totalEl = document.getElementById(`shop-total-pot-${c.id}`);
+        updateTotalLabel(totalEl, q * c.price);
+      });
+    });
+
     document.querySelectorAll("[data-buy-pot]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const c = DATA.consumables.find((x) => x.id === btn.dataset.buyPot);
-        if (!c || st.currencies.gold < c.price) return;
-        st.currencies.gold -= c.price;
-        st.consumables[c.id] = (st.consumables[c.id] || 0) + 1;
+        if (!c) return;
+        const inp = document.querySelector(`[data-qty-pot="${c.id}"]`);
+        const q = parseQty(inp?.value);
+        const total = q * c.price;
+        if (st.currencies.gold < total) {
+          alert(
+            `ゴールドが足りません！（必要：${total}G / 所持：${st.currencies.gold}G）`,
+          );
+          return;
+        }
+        st.currencies.gold -= total;
+        st.consumables[c.id] = (st.consumables[c.id] || 0) + q;
         STATE.saveGame();
         renderTopScreen();
         openShopModal();
@@ -1476,6 +1559,10 @@
     openModal(
       "英霊の義",
       `
+      <div class="card-dark" style="text-align:center;padding:8px 10px;border-color:rgba(216,168,255,0.45);">
+        <span>現在の所持英霊魂：<strong style="color:#d8a8ff;font-size:15px;">${st.currencies.souls}個</strong></span>
+      </div>
+
       <div class="art-placeholder gacha-banner-art-lg">
         <img class="art-img" src="assets/img/banner_gacha.png" alt="英霊の義" onload="this.classList.remove('hidden')" onerror="this.classList.add('hidden')" />
         <span>英霊の義バナー (assets/img/banner_gacha.png)</span>
