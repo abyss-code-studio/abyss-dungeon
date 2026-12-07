@@ -11,15 +11,17 @@
   </head>
   <body>
     <div id="app-shell">
-      <!-- ==================== 0. デベロッパーロゴ（スプラッシュ）画面 ==================== -->
+          <!-- ==================== 0. デベロッパーロゴ（スプラッシュ）画面 ==================== -->
       <section id="screen-splash" class="screen splash-screen active">
         <div class="splash-inner">
           <div class="splash-logo-frame">
             <img
               id="splash-logo-img"
-              class="splash-logo-img hidden"
+              class="splash-logo-img"
               src="assets/img/logo_studio.png"
               alt="abyss_code Studio"
+              onload="document.getElementById('splash-logo-text').style.display='none'"
+              onerror="this.style.display='none'"
             />
             <div id="splash-logo-text" class="splash-studio-logo">
               <span class="splash-emblem">STUDIO EMBLEM</span>
@@ -37,6 +39,15 @@
         class="screen"
         data-bg="assets/img/bg_title.png"
       >
+        <div class="title-fullscreen-bg">
+          <img
+            id="title-bg-img"
+            class="title-bg-img"
+            src="assets/img/bg_title.png"
+            alt="タイトル背景"
+            onerror="this.style.display='none'"
+          />
+        </div>
         <div class="title-top-meta">
           <span id="title-version-label" class="title-version-badge">Ver. 1.0.0</span>
         </div>
@@ -56,13 +67,13 @@
             </button>
             <div class="title-icon-links">
               <button type="button" id="btn-title-news" class="icon-text-link">
-                <span class="link-icon">📢</span><span>お知らせ</span>
+                <img class="link-icon-img" src="assets/img/icon_notice.png" alt="" onerror="this.style.display='none'" /><span>お知らせ</span>
               </button>
               <button type="button" id="btn-title-terms" class="icon-text-link">
-                <span class="link-icon">📜</span><span>規約</span>
+                <img class="link-icon-img" src="assets/img/icon_terms.png" alt="" onerror="this.style.display='none'" /><span>規約</span>
               </button>
               <button type="button" id="btn-title-transfer" class="icon-text-link">
-                <span class="link-icon">🔗</span><span>連携・引継ぎ</span>
+                <img class="link-icon-img" src="assets/img/icon_sync.png" alt="" onerror="this.style.display='none'" /><span>連携・引継ぎ</span>
               </button>
             </div>
           </div>
@@ -71,6 +82,7 @@
           <span class="studio-credit-label">abyss_code Studio</span>
         </div>
       </section>
+  
 
       <!-- ==================== 2. 初回キャラメイク画面 ==================== -->
       <section id="screen-create" class="screen">
@@ -449,10 +461,11 @@
           </div>
         </div>
 
-        <!-- 宝箱獲得演出ポップアップ -->
+          <!-- 宝箱獲得演出ポップアップ -->
         <div id="chest-popup-overlay" class="chest-popup-overlay hidden">
           <div class="chest-popup-frame">
             <div class="chest-popup-badge">TREASURE CHEST</div>
+            <img src="assets/img/icon_chest.png" alt="" style="width:64px;height:64px;object-fit:contain;margin:4px auto;display:block;" onerror="this.style.display='none'" />
             <h4 id="chest-popup-title">秘宝の宝箱を開封！</h4>
             <p id="chest-popup-desc">黄金と英霊魂を手に入れた</p>
             <div id="chest-popup-items" class="chest-popup-items"></div>
@@ -464,6 +477,7 @@
 
         <!-- 希少装備（レジェンダリー/ミシック）獲得演出バナー -->
         <div id="rare-drop-toast" class="rare-drop-toast hidden">
+          <img src="assets/img/fx_rare_burst.png" alt="" style="position:absolute;inset:-24px;width:calc(100% + 48px);height:calc(100% + 48px);object-fit:contain;pointer-events:none;z-index:-1;" onerror="this.style.display='none'" />
           <span id="rare-drop-badge" class="rare-drop-badge">MYTHIC</span>
           <strong id="rare-drop-name">深淵の魔剣</strong>
         </div>
@@ -496,7 +510,18 @@
           <div id="modal-body" class="modal-body"></div>
         </div>
       </div>
+
+      <!-- ==================== 7. 全画面イラスト拡大ビューワー ==================== -->
+      <div id="image-zoom-lightbox" class="image-zoom-lightbox hidden">
+        <div class="lightbox-top-bar">
+          <span id="lightbox-caption" class="lightbox-caption">イラスト詳細</span>
+          <button type="button" id="btn-close-lightbox" class="btn-close-x">✕</button>
+        </div>
+        <div id="lightbox-stage" class="lightbox-stage"></div>
+        <div class="lightbox-hint">画面タップで閉じる</div>
+      </div>
     </div>
+      
 
     <!-- 分割JS読み込み（依存順） -->
     <script src="js/config.js"></script>

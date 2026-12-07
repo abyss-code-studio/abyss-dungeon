@@ -134,6 +134,105 @@ body {
   padding: 24px;
 }
 
+.title-fullscreen-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.title-bg-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.85;
+}
+
+.link-icon-img {
+  width: 15px;
+  height: 15px;
+  object-fit: contain;
+  vertical-align: middle;
+}
+
+/* ==================== 7. 全画面イラスト拡大ビューワー ==================== */
+.image-zoom-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: rgba(4, 6, 12, 0.94);
+  backdrop-filter: blur(8px);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: max(14px, env(safe-area-inset-top)) 14px
+    max(16px, env(safe-area-inset-bottom));
+  cursor: pointer;
+}
+
+.lightbox-top-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  z-index: 2;
+}
+
+.lightbox-caption {
+  font-size: 13px;
+  font-weight: 800;
+  color: #f4cf72;
+  background: rgba(15, 18, 32, 0.85);
+  border: 1px solid rgba(228, 190, 106, 0.45);
+  padding: 5px 12px;
+  border-radius: 999px;
+}
+
+.lightbox-stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 0;
+}
+
+.lightbox-stage .layered-char-box,
+.lightbox-stage .spirit-showcase-box {
+  width: auto;
+  height: 100%;
+  max-height: 76dvh;
+  max-width: 92vw;
+  aspect-ratio: 3 / 4;
+  border-radius: 16px;
+  border: 2px solid rgba(228, 190, 106, 0.75);
+  box-shadow: 0 0 36px rgba(124, 58, 237, 0.55);
+}
+
+.lightbox-single-img {
+  max-width: 94vw;
+  max-height: 76dvh;
+  object-fit: contain;
+  border-radius: 14px;
+  border: 1.5px solid rgba(228, 190, 106, 0.55);
+  background: radial-gradient(
+    circle,
+    rgba(30, 36, 62, 0.7) 0%,
+    rgba(10, 12, 22, 0.9) 100%
+  );
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.85);
+}
+
+.lightbox-hint {
+  text-align: center;
+  font-size: 11px;
+  color: #94a3b8;
+}
+
+.zoomable-art {
+  cursor: zoom-in;
+}
+
 .title-top-meta {
   position: absolute;
   top: max(12px, env(safe-area-inset-top));

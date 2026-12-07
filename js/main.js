@@ -355,10 +355,10 @@
     const fxPath = `assets/img/fx_hero_${jobId}.png`;
     const spPath = `assets/img/hero_${gCode}_${jobId}.png`;
     return `
-      <div class="layered-char-box ${sizeClass || ""} ${includeBg ? "" : "no-bg-mode"}">
+      <div class="layered-char-box ${sizeClass || ""} ${includeBg ? "" : "no-bg-mode"} zoomable-art" data-zoom-hero="1">
         ${includeBg ? `<img class="char-layer-bg" src="${bgPath}" alt="" onload="this.style.opacity='1'" onerror="this.style.opacity='0'" />` : ""}
         <img class="char-layer-fx" src="${fxPath}" alt="" onload="this.style.opacity='1'" onerror="this.style.opacity='0'" />
-        <img class="char-layer-portrait" src="${spPath}" alt="${escapeHtml(labelText)}" onload="this.style.opacity='1'" onerror="this.style.opacity='0'" />
+        <img class="char-layer-portrait" src="${spPath}" alt="${escapeHtml(labelText)}" onload="this.style.opacity='1';if(this.nextElementSibling)this.nextElementSibling.style.display='none'" onerror="this.style.opacity='0'" />
         <span class="char-layer-fallback">${escapeHtml(labelText)}</span>
       </div>
     `;
@@ -372,15 +372,60 @@
     const fxClass = `rarity-fx-star${star}`;
     const starLabel = "★".repeat(star);
     return `
-      <div class="spirit-showcase-box ${sizeClass || ""} ${fxClass} ${includeBg ? "" : "no-bg-mode"}">
+      <div class="spirit-showcase-box ${sizeClass || ""} ${fxClass} ${includeBg ? "" : "no-bg-mode"} zoomable-art" data-zoom-spirit="${spirit.id}">
         <span class="spirit-rarity-tag">${starLabel}</span>
         ${includeBg ? `<img class="spirit-layer-bg" src="${bgPath}" alt="" onload="this.style.opacity='1'" onerror="this.style.opacity='0'" />` : ""}
         <div class="spirit-layer-fx"></div>
         <img class="spirit-layer-fx-img" src="${fxImgPath}" alt="" onload="this.style.opacity='1'" onerror="this.style.opacity='0'" />
-        <img class="spirit-layer-portrait" src="${spPath}" alt="${escapeHtml(spirit.name)}" onload="this.style.opacity='1'" onerror="this.style.opacity='0'" />
+        <img class="spirit-layer-portrait" src="${spPath}" alt="${escapeHtml(spirit.name)}" onload="this.style.opacity='1';if(this.nextElementSibling)this.nextElementSibling.style.display='none'" onerror="this.style.opacity='0'" />
         <span class="spirit-layer-fallback">${escapeHtml(spirit.name)}</span>
       </div>
     `;
+  }
+
+  function openSingleImageLightbox(src, title) {
+    const box = document.getElementById("image-zoom-lightbox");
+    const stage = document.getElementById("lightbox-stage");
+    const cap = document.getElementById("lightbox-caption");
+    if (!box || !stage) return;
+    if (cap) cap.textContent = title || "イラスト拡大";
+    stage.innerHTML = `<img class="lightbox-single-img" src="${escapeHtml(src)}" alt="${escapeHtml(title || "")}" />`;
+    box.classList.remove("hidden");
+  }
+
+  function openSpiritLightbox(spId) {
+    const sp = DATA.spirits.find((s) => s.id === spId);
+    if (!sp) return;
+    const box = document.getElementById("image-zoom-lightbox");
+    const stage = document.getElementById("lightbox-stage");
+    const cap = document.getElementById("lightbox-caption");
+    if (!box || !stage) return;
+    if (cap) cap.textContent = `${sp.name}（★${sp.star}）`;
+    stage.innerHTML = renderSpiritShowcaseHtml(sp, "", true);
+    box.classList.remove("hidden");
+  }
+
+  function openHeroLightbox() {
+    const st = STATE.get();
+    const comp = STATE.getPlayerComputedStats();
+    const p = st.player;
+    const box = document.getElementById("image-zoom-lightbox");
+    const stage = document.getElementById("lightbox-stage");
+    const cap = document.getElementById("lightbox-caption");
+    if (!box || !stage) return;
+    if (cap) cap.textContent = `${p.name}（${comp.job.name}）`;
+    stage.innerHTML = renderHeroLayeredHtml(
+      p.gender,
+      p.jobId,
+      comp.job.name,
+      "",
+      true,
+    );
+    box.classList.remove("hidden");
+  }
+
+  function closeImageLightbox() {
+    document.getElementById("image-zoom-lightbox")?.classList.add("hidden");
   }
 
   // 回想一覧（未クリアは「未クリア」表示＋再生不可 disabled ロック）
@@ -1690,8 +1735,8 @@
           const bio = DATA.biomes.find((b) => b.id === m.biome);
           return `
         <div class="card-dark" style="display:flex;gap:10px;align-items:flex-start;">
-          <div class="art-placeholder" style="width:68px;height:68px;">
-            <img class="art-img" src="${escapeHtml(m.img)}" alt="${escapeHtml(m.name)}" onload="this.classList.remove('hidden')" onerror="this.classList.add('hidden')" />
+          <div class="art-placeholder zoomable-art" style="width:72px;height:72px;background:rgba(12,15,28,0.85);" data-zoom-src="${escapeHtml(m.img)}" data-zoom-title="${escapeHtml(m.name)}">
+            <img class="art-img" style="object-fit:contain;" src="${escapeHtml(m.img)}" alt="${escapeHtml(m.name)}" onload="this.classList.remove('hidden');if(this.nextElementSibling)this.nextElementSibling.style.display='none'" onerror="this.classList.add('hidden')" />
             <span>${escapeHtml(m.name)}</span>
           </div>
           <div style="flex:1;min-width:0;">
@@ -1709,8 +1754,8 @@
           const bio = DATA.biomes.find((x) => x.id === b.biome);
           return `
         <div class="card-dark" style="display:flex;gap:10px;align-items:flex-start;">
-          <div class="art-placeholder" style="width:76px;height:76px;">
-            <img class="art-img" src="${escapeHtml(b.img)}" alt="${escapeHtml(b.name)}" onload="this.classList.remove('hidden')" onerror="this.classList.add('hidden')" />
+          <div class="art-placeholder zoomable-art" style="width:80px;height:80px;background:rgba(12,15,28,0.85);" data-zoom-src="${escapeHtml(b.img)}" data-zoom-title="第${b.chapter}章：${escapeHtml(b.name)}">
+            <img class="art-img" style="object-fit:contain;" src="${escapeHtml(b.img)}" alt="${escapeHtml(b.name)}" onload="this.classList.remove('hidden');if(this.nextElementSibling)this.nextElementSibling.style.display='none'" onerror="this.classList.add('hidden')" />
             <span>第${b.chapter}章ボス</span>
           </div>
           <div style="flex:1;min-width:0;">
@@ -1744,13 +1789,20 @@
     } else if (activeBestiaryTab === "biomes") {
       bodyHtml = DATA.biomes
         .map((bi) => {
-          const imgSrc = (bi.imgs && bi.imgs[0]) || bi.img || "";
+          const imgList = bi.imgs && bi.imgs.length ? bi.imgs : [bi.img || ""];
+          const thumbsHtml = imgList
+            .filter(Boolean)
+            .map(
+              (src, idx) => `
+            <div class="art-placeholder zoomable-art" style="height:76px;flex:1;" data-zoom-src="${escapeHtml(src)}" data-zoom-title="${escapeHtml(bi.name)}（背景${idx + 1}）">
+              <img class="art-img" src="${escapeHtml(src)}" alt="${escapeHtml(bi.name)}" onload="this.classList.remove('hidden');if(this.nextElementSibling)this.nextElementSibling.style.display='none'" onerror="this.classList.add('hidden')" />
+              <span>背景${idx + 1}</span>
+            </div>`,
+            )
+            .join("");
           return `
         <div class="card-dark">
-          <div class="art-placeholder biome-banner-art">
-            <img class="art-img" src="${escapeHtml(imgSrc)}" alt="${escapeHtml(bi.name)}" onload="this.classList.remove('hidden')" onerror="this.classList.add('hidden')" />
-            <span>${escapeHtml(bi.name)}（${escapeHtml(bi.chapters)}）</span>
-          </div>
+          <div style="display:flex;gap:6px;margin-bottom:8px;">${thumbsHtml}</div>
           <strong>${escapeHtml(bi.name)}</strong> <small style="color:#e4be6a;">(${escapeHtml(bi.chapters)})</small>
           <p style="font-size:11px;color:#cbd5e1;margin-top:4px;line-height:1.45;">${escapeHtml(bi.desc)}</p>
           ${bi.lore ? `<p style="font-size:10px;color:#94a3b8;margin-top:3px;line-height:1.4;">${escapeHtml(bi.lore)}</p>` : ""}
@@ -2089,6 +2141,42 @@
       ?.addEventListener("click", (e) => {
         if (e.target.id === "modal-backdrop") closeModal();
       });
+
+    document
+      .getElementById("image-zoom-lightbox")
+      ?.addEventListener("click", () => {
+        closeImageLightbox();
+      });
+
+    document.addEventListener(
+      "click",
+      (e) => {
+        const zoomSrcEl = e.target.closest("[data-zoom-src]");
+        if (zoomSrcEl) {
+          e.stopPropagation();
+          if (SOUND) SOUND.playSe("click");
+          openSingleImageLightbox(
+            zoomSrcEl.dataset.zoomSrc,
+            zoomSrcEl.dataset.zoomTitle || "イラスト詳細",
+          );
+          return;
+        }
+        const zoomSpEl = e.target.closest("[data-zoom-spirit]");
+        if (zoomSpEl && !zoomSpEl.closest("#lightbox-stage")) {
+          e.stopPropagation();
+          if (SOUND) SOUND.playSe("click");
+          openSpiritLightbox(zoomSpEl.dataset.zoomSpirit);
+          return;
+        }
+        const zoomHeroEl = e.target.closest("[data-zoom-hero]");
+        if (zoomHeroEl && !zoomHeroEl.closest("#lightbox-stage")) {
+          e.stopPropagation();
+          if (SOUND) SOUND.playSe("click");
+          openHeroLightbox();
+        }
+      },
+      true,
+    );
   }
 
   window.addEventListener("DOMContentLoaded", () => {

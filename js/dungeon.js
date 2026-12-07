@@ -1511,6 +1511,35 @@
     return true;
   }
 
+  const dungeonImgCache = {};
+  function getDungeonImage(src) {
+    if (!src) return null;
+    if (!dungeonImgCache[src]) {
+      const img = new Image();
+      img.dataset.loaded = "0";
+      img.onload = () => {
+        img.dataset.loaded = "1";
+      };
+      img.onerror = () => {
+        img.dataset.loaded = "err";
+      };
+      img.src = src;
+      dungeonImgCache[src] = img;
+    }
+    const cached = dungeonImgCache[src];
+    return cached && cached.dataset.loaded === "1" ? cached : null;
+  }
+
+  function drawSpriteCentered(img, cx, cy, drawW, drawH, flipX) {
+    if (!img) return false;
+    ctx.save();
+    ctx.translate(cx, cy);
+    if (flipX) ctx.scale(-1, 1);
+    ctx.drawImage(img, -drawW / 2, -drawH / 2, drawW, drawH);
+    ctx.restore();
+    return true;
+  }
+
   function renderCanvas() {
     if (!canvas || !ctx) return;
     const st = STATE.get();
@@ -1540,6 +1569,9 @@
     ctx.translate(-camera.x, -camera.y);
 
     const biome = floorData.biome;
+    const floorBgImg = getDungeonImage(floorData.bgImagePath);
+    const BG_PATCH_TILES = 6;
+
     for (let y = 0; y < MAP_H; y++) {
       for (let x = 0; x < MAP_W; x++) {
         if (!floorData.explored[y][x]) continue;
@@ -1547,20 +1579,31 @@
         const py = y * TILE;
         const t = floorData.tiles[y][x];
         if (t === 0) {
-          ctx.fillStyle = "#10121b";
+          ctx.fillStyle = "#0d0f18";
           ctx.fillRect(px, py, TILE, TILE);
           ctx.strokeStyle = "rgba(255,255,255,0.04)";
           ctx.strokeRect(px, py, TILE, TILE);
         } else {
-          ctx.fillStyle = biome.floorColor;
-          ctx.fillRect(px, py, TILE, TILE);
-          ctx.strokeStyle = biome.gridColor;
+          if (floorBgImg && floorBgImg.naturalWidth > 0) {
+            const sx =
+              ((x % BG_PATCH_TILES) / BG_PATCH_TILES) * floorBgImg.naturalWidth;
+            const sy =
+              ((y % BG_PATCH_TILES) / BG_PATCH_TILES) *
+              floorBgImg.naturalHeight;
+            const sw = floorBgImg.naturalWidth / BG_PATCH_TILES;
+            const sh = floorBgImg.naturalHeight / BG_PATCH_TILES;
+            ctx.drawImage(floorBgImg, sx, sy, sw, sh, px, py, TILE, TILE);
+          } else {
+            ctx.fillStyle = biome.floorColor;
+            ctx.fillRect(px, py, TILE, TILE);
+          }
+          ctx.strokeStyle = "rgba(255,255,255,0.06)";
           ctx.strokeRect(px, py, TILE, TILE);
 
           if (t === 2) {
             ctx.fillStyle = "#fbbf24";
             ctx.beginPath();
-            ctx.arc(px + TILE / 2, py + TILE / 2, 11, 0, Math.PI * 2);
+            ctx.arc(px + TILE / 2, py + TILE / 2, 12, 0, Math.PI * 2);
             ctx.fill();
             ctx.fillStyle = "#111";
             ctx.font = "bold 10px sans-serif";
@@ -1569,40 +1612,78 @@
           } else if (t === 3 && !floorData.fountainUsed) {
             ctx.fillStyle = "#38bdf8";
             ctx.beginPath();
-            ctx.arc(px + TILE / 2, py + TILE / 2, 10, 0, Math.PI * 2);
+            ctx.arc(px + TILE / 2, py + TILE / 2, 11, 0, Math.PI * 2);
             ctx.fill();
           }
         }
       }
     }
 
+    const chestImg = getDungeonImage("assets/img/icon_chest.png");
     floorData.treasureChests.forEach((ch) => {
       if (ch.opened) return;
-      ctx.fillStyle = "#f59e0b";
-      ctx.fillRect(ch.x - 9, ch.y - 7, 18, 14);
-      ctx.strokeStyle = "#fef08a";
-      ctx.strokeRect(ch.x - 9, ch.y - 7, 18, 14);
+      if (!drawSpriteCentered(chestImg, ch.x, ch.y, 28, 28, false)) {
+        ctx.fillStyle = "#f59e0b";
+        ctx.fillRect(ch.x - 9, ch.y - 7, 18, 14);
+        ctx.strokeStyle = "#fef08a";
+        ctx.strokeRect(ch.x - 9, ch.y - 7, 18, 14);
+      }
     });
 
+    // 同行英霊の描画（透過立ち絵）
     followerEnts.forEach((f) => {
-      ctx.fillStyle =
-        f.star === 3 ? "#f59e0b" : f.star === 2 ? "#60a5fa" : "#a7f3d0";
+      ctx.save();
+      if (f.hp <= 0) ctx.globalAlpha = 0.42;
+      const spImg = getDungeonImage(`assets/img/spirit_${f.id}.png`);
+      ctx.fillStyle = "rgba(0,0,0,0.45)";
       ctx.beginPath();
-      ctx.arc(f.x, f.y, f.radius, 0, Math.PI * 2);
+      ctx.ellipse(f.x, f.y + 11, 10, 4, 0, 0, Math.PI * 2);
       ctx.fill();
+
+      if (!drawSpriteCentered(spImg, f.x, f.y - 4, 28, 36, false)) {
+        ctx.fillStyle =
+          f.star === 3 ? "#f59e0b" : f.star === 2 ? "#60a5fa" : "#a7f3d0";
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.radius, 0, Math.PI * 2);
+        ctx.fill();
+      }
       ctx.fillStyle = "#fff";
       ctx.font = "9px sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText(f.name.slice(0, 4), f.x, f.y - f.radius - 4);
+      ctx.fillText(f.name.slice(0, 4), f.x, f.y - 22);
+      ctx.restore();
     });
 
-    ctx.fillStyle = "#38bdf8";
+    // 主人公の描画（性別・職業別透過立ち絵＋向きインジケータ）
+    const gCode = st.player.gender === "female" ? "f" : "m";
+    const heroImg = getDungeonImage(
+      `assets/img/hero_${gCode}_${st.player.jobId}.png`,
+    );
+    const heroFlip = Math.cos(playerEnt.facingAngle) < -0.15;
+
+    ctx.fillStyle = "rgba(56,189,248,0.28)";
     ctx.beginPath();
-    ctx.arc(playerEnt.x, playerEnt.y, playerEnt.radius, 0, Math.PI * 2);
+    ctx.ellipse(playerEnt.x, playerEnt.y + 12, 12, 5, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = "#e0f2fe";
-    ctx.lineWidth = 2;
-    ctx.stroke();
+
+    if (
+      !drawSpriteCentered(
+        heroImg,
+        playerEnt.x,
+        playerEnt.y - 5,
+        32,
+        42,
+        heroFlip,
+      )
+    ) {
+      ctx.fillStyle = "#38bdf8";
+      ctx.beginPath();
+      ctx.arc(playerEnt.x, playerEnt.y, playerEnt.radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#e0f2fe";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
 
     ctx.beginPath();
     ctx.moveTo(playerEnt.x, playerEnt.y);
@@ -1611,29 +1692,59 @@
       playerEnt.y + Math.sin(playerEnt.facingAngle) * 20,
     );
     ctx.strokeStyle = "#fde047";
+    ctx.lineWidth = 1.5;
     ctx.stroke();
 
     ctx.fillStyle = "#fff";
     ctx.font = "bold 10px sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText(
-      st.player.name,
-      playerEnt.x,
-      playerEnt.y - playerEnt.radius - 5,
-    );
+    ctx.fillText(st.player.name, playerEnt.x, playerEnt.y - 26);
 
+    // 雑魚敵・ボスの描画（実画像）
     floorData.enemies.forEach((en) => {
       if (en.hp <= 0) return;
-      ctx.fillStyle = en.isBoss ? "#ff3b5c" : en.isMH ? "#fb7185" : "#ef4444";
+      const tpl = en.isBoss
+        ? DATA.bosses.find((b) => b.id === en.tplId)
+        : DATA.mobs.find((m) => m.id === en.tplId);
+      const enImg = tpl ? getDungeonImage(tpl.img) : null;
+      const size = en.isBoss ? 54 : 32;
+
+      ctx.fillStyle = "rgba(0,0,0,0.45)";
       ctx.beginPath();
-      ctx.arc(en.x, en.y, en.radius, 0, Math.PI * 2);
+      ctx.ellipse(
+        en.x,
+        en.y + (en.isBoss ? 18 : 10),
+        en.isBoss ? 18 : 10,
+        en.isBoss ? 6 : 4,
+        0,
+        0,
+        Math.PI * 2,
+      );
       ctx.fill();
 
+      if (
+        !drawSpriteCentered(
+          enImg,
+          en.x,
+          en.y - (en.isBoss ? 6 : 2),
+          size,
+          size,
+          false,
+        )
+      ) {
+        ctx.fillStyle = en.isBoss ? "#ff3b5c" : en.isMH ? "#fb7185" : "#ef4444";
+        ctx.beginPath();
+        ctx.arc(en.x, en.y, en.radius, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      const barW = en.isBoss ? 46 : 32;
+      const barY = en.y - (en.isBoss ? 34 : 20);
       const ratio = Math.max(0, en.hp / en.maxHp);
-      ctx.fillStyle = "rgba(0,0,0,0.65)";
-      ctx.fillRect(en.x - 16, en.y - en.radius - 10, 32, 4);
-      ctx.fillStyle = "#ff4d6d";
-      ctx.fillRect(en.x - 16, en.y - en.radius - 10, 32 * ratio, 4);
+      ctx.fillStyle = "rgba(0,0,0,0.7)";
+      ctx.fillRect(en.x - barW / 2, barY, barW, 4);
+      ctx.fillStyle = en.isBoss ? "#f4cf72" : "#ff4d6d";
+      ctx.fillRect(en.x - barW / 2, barY, barW * ratio, 4);
     });
 
     floorData.projectiles.forEach((p) => {
