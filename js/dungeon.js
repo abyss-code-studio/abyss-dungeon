@@ -960,7 +960,8 @@
     }
   }
 
-  function updateSimulation(dt) {
+    function updateSimulation(dt) {
+    if (defeatRespawnOpen || respawnConfirmOpen) return;
     const st = STATE.get();
     playerEnt.atkCooldown = Math.max(0, playerEnt.atkCooldown - dt);
     playerEnt.skillCooldowns[0] = Math.max(0, playerEnt.skillCooldowns[0] - dt);
@@ -1151,6 +1152,83 @@
     });
   }
 
+  let defeatRespawnOpen = false;
+  let defeatAutoTimer = null;
+
+  function respawnAtFloorStart() {
+    if (defeatAutoTimer) {
+      clearTimeout(defeatAutoTimer);
+      defeatAutoTimer = null;
+    }
+    defeatRespawnOpen = false;
+    document.getElementById("defeat-respawn-overlay")?.classList.add("hidden");
+
+    const st = STATE.get();
+    const startRoom = (floorData.rooms && floorData.rooms[0]) || { cx: 6, cy: 6 };
+    playerEnt.x = (startRoom.cx + 0.5) * TILE;
+    playerEnt.y = (startRoom.cy + 0.5) * TILE;
+    playerEnt.hp = playerEnt.maxHp;
+    playerEnt.mp = playerEnt.maxMp;
+    playerEnt.atkCooldown = 0;
+    playerEnt.skillCooldowns =;
+    playerEnt.stuckTimer = 0;
+    st.player.hp = playerEnt.hp;
+    st.player.mp = playerEnt.mp;
+
+    followerEnts.forEach((f, idx) => {
+      f.x = playerEnt.x + (idx + 1) * 10;
+      f.y = playerEnt.y + 8;
+      f.hp = f.maxHp;
+      f.mp = f.maxMp;
+      f.stuckTime = 0;
+    });
+
+    spawnBurst(playerEnt.x, playerEnt.y, "#38bdf8", 16);
+    addFloatingText(playerEnt.x, playerEnt.y - 16, "初期地点へリスポーン！", "#7dd3fc");
+    pushLog(`B${floorData.floor}Fの初期地点へリスポーンしました`);
+    STATE.saveGame();
+    updateHudDom();
+  }
+
+  function openDefeatRespawnPanel() {
+    if (!active || defeatRespawnOpen) return;
+    defeatRespawnOpen = true;
+    const st = STATE.get();
+
+    let panel = document.getElementById("defeat-respawn-overlay");
+    if (!panel) {
+      panel = document.createElement("div");
+      panel.id = "defeat-respawn-overlay";
+      panel.style.cssText =
+        "position:fixed;inset:0;z-index:46;background:rgba(12,4,8,0.84);display:flex;align-items:center;justify-content:center;padding:20px;";
+      panel.innerHTML = `
+        <div style="width:100%;max-width:340px;background:linear-gradient(160deg,#33101c 0%,#120d1a 100%);border:2px solid #ff4d6d;border-radius:16px;padding:20px 16px;text-align:center;box-shadow:0 0 32px rgba(255,77,109,0.55);">
+          <div style="display:inline-block;font-size:10px;font-weight:800;letter-spacing:0.2em;color:#ff9eb0;background:rgba(255,77,109,0.2);border:1px solid rgba(255,77,109,0.55);padding:3px 12px;border-radius:999px;margin-bottom:8px;">DEFEATED</div>
+          <h4 style="font-size:18px;font-weight:900;color:#fff;margin-bottom:6px;">深淵の猛攻に倒れてしまった……！</h4>
+          <p id="defeat-respawn-desc" style="font-size:12px;color:#f1f5f9;line-height:1.6;margin-bottom:16px;"></p>
+          <button type="button" id="btn-defeat-respawn-now" class="btn-primary-abyss" style="background:linear-gradient(135deg,#e11d48 0%,#7c3aed 100%);">この階層の初期地点へリスポーン</button>
+        </div>
+      `;
+      document.body.appendChild(panel);
+      document.getElementById("btn-defeat-respawn-now")?.addEventListener("click", () => {
+        respawnAtFloorStart();
+      });
+    }
+
+    const descEl = document.getElementById("defeat-respawn-desc");
+    if (descEl) {
+      descEl.textContent = `体勢を立て直し、現在探索中（B${floorData.floor}F）の初期地点へリスポーンします。`;
+    }
+    panel.classList.remove("hidden");
+
+    if (defeatAutoTimer) clearTimeout(defeatAutoTimer);
+    if (st.settings.autoBattle) {
+      defeatAutoTimer = setTimeout(() => {
+        respawnAtFloorStart();
+      }, 2600);
+    }
+  }
+
   function handlePlayerDefeated() {
     const st = STATE.get();
     const revKeys = ["rev_pot_1", "rev_pot_2", "rev_pot_3"];
@@ -1168,12 +1246,12 @@
       }
     }
 
-    pushLog("力尽きた…… 安置エリアへ帰還します");
-    playerEnt.hp = Math.max(1, Math.round(playerEnt.maxHp * 0.5));
-    st.player.hp = playerEnt.hp;
-    STATE.saveGame();
-    returnToCamp();
+    playerEnt.hp = 0;
+    st.player.hp = 0;
+    pushLog("力尽きた……！ 初期地点へリスポーンします");
+    openDefeatRespawnPanel();
   }
+
 
   function returnToCamp() {
     closeChestPopup();
@@ -1473,55 +1551,63 @@
 
     const ptHud = document.getElementById("dng-party-hud");
     if (ptHud) {
-      const hpPct = Math.max(
-        0,
-        Math.min(100, (playerEnt.hp / Math.max(1, playerEnt.maxHp)) * 100),
-      );
-      const mpPct = Math.max(
-        0,
-        Math.min(100, (playerEnt.mp / Math.max(1, playerEnt.maxMp)) * 100),
-      );
-      let html = `
-        <div class="pt-unit-block">
-          <div class="pt-unit-header">
-            <strong>${escapeHtml(st.player.name)}</strong>
-            <span>Lv.${st.player.level}</span>
-            <small>${escapeHtml(job.name)} / ${escapeHtml(comp.buildName)}</small>
-          </div>
-          <div class="pt-unit-bars">
-            <div class="gauge-track"><div class="gauge-fill hp" style="width:${hpPct}%"></div></div>
-            <div class="gauge-track"><div class="gauge-fill mp" style="width:${mpPct}%"></div></div>
-          </div>
-        </div>`;
+      ptHud.style.cssText =
+        "display:flex;flex-direction:column;gap:5px;margin-top:6px;max-width:210px;pointer-events:none;";
 
-      followerEnts.forEach((f) => {
-        const fHpPct = Math.max(
-          0,
-          Math.min(100, (f.hp / Math.max(1, f.maxHp)) * 100),
-        );
-        const fMpPct = Math.max(
-          0,
-          Math.min(
-            100,
-            ((f.mp ?? f.maxMp ?? 1) / Math.max(1, f.maxMp || 1)) * 100,
-          ),
-        );
-        html += `
-          <div class="pt-unit-block">
-            <div class="pt-unit-header">
-              <strong>${escapeHtml(f.name)}</strong>
-              <span>Lv.${f.lv}</span>
-              <small>${escapeHtml(f.jobName)} / 同行英霊</small>
+      const renderUnitCard = (name, lv, subLabel, hp, maxHp, mp, maxMp) => {
+        const hpPct = Math.max(0, Math.min(100, (hp / Math.max(1, maxHp)) * 100));
+        const mpPct = Math.max(0, Math.min(100, (mp / Math.max(1, maxMp)) * 100));
+        return `
+          <div style="background:rgba(10,12,22,0.82);border:1px solid rgba(255,255,255,0.16);border-radius:8px;padding:5px 7px;backdrop-filter:blur(4px);">
+            <div style="display:flex;align-items:baseline;gap:5px;font-size:11px;color:#f8fafc;margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+              <strong style="color:#fff;">${escapeHtml(name)}</strong>
+              <span style="color:#f4cf72;font-size:10px;font-weight:700;">Lv.${lv}</span>
+              <small style="color:#94a3b8;font-size:9px;">${escapeHtml(subLabel)}</small>
             </div>
-            <div class="pt-unit-bars">
-              <div class="gauge-track"><div class="gauge-fill hp" style="width:${fHpPct}%"></div></div>
-              <div class="gauge-track"><div class="gauge-fill mp" style="width:${fMpPct}%"></div></div>
+            <div style="display:flex;align-items:center;gap:4px;margin-bottom:3px;">
+              <span style="font-size:9px;font-weight:800;color:#4ade80;width:16px;">HP</span>
+              <div style="flex:1;height:6px;background:rgba(255,255,255,0.14);border-radius:999px;overflow:hidden;">
+                <div style="width:${hpPct}%;height:100%;background:linear-gradient(90deg,#22c55e,#4ade80);"></div>
+              </div>
+              <span style="font-size:9px;color:#e2e8f0;min-width:46px;text-align:right;">${Math.ceil(hp)}/${maxHp}</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:4px;">
+              <span style="font-size:9px;font-weight:800;color:#60a5fa;width:16px;">MP</span>
+              <div style="flex:1;height:6px;background:rgba(255,255,255,0.14);border-radius:999px;overflow:hidden;">
+                <div style="width:${mpPct}%;height:100%;background:linear-gradient(90deg,#3b82f6,#60a5fa);"></div>
+              </div>
+              <span style="font-size:9px;color:#e2e8f0;min-width:46px;text-align:right;">${Math.ceil(mp)}/${maxMp}</span>
             </div>
           </div>`;
+      };
+
+      let html = renderUnitCard(
+        st.player.name,
+        st.player.level,
+        job.name,
+        playerEnt.hp,
+        playerEnt.maxHp,
+        playerEnt.mp,
+        playerEnt.maxMp,
+      );
+
+      followerEnts.forEach((f) => {
+        const curMp = f.mp ?? f.maxMp ?? 1;
+        const maxMp = f.maxMp || 1;
+        html += renderUnitCard(
+          f.name,
+          f.lv,
+          `${f.jobName} / 英霊`,
+          f.hp,
+          f.maxHp,
+          curMp,
+          maxMp,
+        );
       });
 
       ptHud.innerHTML = html;
     }
+    
 
     const bossHud = document.getElementById("dng-boss-hud");
     if (bossHud) {
