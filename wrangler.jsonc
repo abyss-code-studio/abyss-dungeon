@@ -4,12 +4,12 @@
   "compatibility_date": "2026-12-01",
   "assets": {
     "directory": "./",
-    "binding": "ASSETS",
+    "binding": "ASSETS"
   },
   "kv_namespaces": [
     {
       "binding": "ABYSS_TRANSFER_KV",
-      "id": "6054a0b44b67416eb833ba61def19233",
-    },
-  ],
+      "id": "6054a0b44b67416eb833ba61def19233"
+    }
+  ]
 }
