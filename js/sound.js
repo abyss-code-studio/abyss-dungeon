@@ -12,7 +12,11 @@
   let delayNode = null;
   let delayFeedback = null;
   let enabled = true;
+  let bgmVolume = 0.7;
+  let seVolume = 0.8;
+  let envVolume = 0.5;
   let currentTrackKey = null;
+
   let bgmTimer = null;
   let stepIndex = 0;
   let customAudioEl = null;
@@ -179,6 +183,20 @@
 
   function isEnabled() {
     return enabled;
+  }
+
+  function setVolumes(vols) {
+    if (!vols) return;
+    if (typeof vols.bgm === "number") {
+      bgmVolume = Math.max(0, Math.min(1, vols.bgm));
+      if (customAudioEl) customAudioEl.volume = bgmVolume;
+    }
+    if (typeof vols.se === "number") {
+      seVolume = Math.max(0, Math.min(1, vols.se));
+    }
+    if (typeof vols.env === "number") {
+      envVolume = Math.max(0, Math.min(1, vols.env));
+    }
   }
 
   // 多層シンセノート発音（バス・リード・パッド・打撃パルス）
@@ -834,7 +852,7 @@
     if (!customAudioEl) {
       customAudioEl = new Audio();
       customAudioEl.loop = true;
-      customAudioEl.volume = 0.65;
+      customAudioEl.volume = bgmVolume;
     }
     customAudioEl.dataset.ready = "0";
     customAudioEl.src = src;
@@ -873,50 +891,54 @@
       const ac = ensureContext();
       if (!ac || ac.state !== "running") return;
       const stp = song.steps[stepIndex % song.steps.length];
-      if (stp.bassFreq) {
-        triggerVoice(
-          stp.bassFreq,
-          stp.durSec * 1.15,
-          song.bassType,
-          song.bassGain,
-          0,
-          bassBus,
-          750,
-        );
+      const bv = bgmVolume;
+      if (bv > 0.001) {
+        if (stp.bassFreq) {
+          triggerVoice(
+            stp.bassFreq,
+            stp.durSec * 1.15,
+            song.bassType,
+            song.bassGain * bv,
+            0,
+            bassBus,
+            750,
+          );
+        }
+        if (stp.padFreq) {
+          triggerVoice(
+            stp.padFreq,
+            stp.durSec * 2.4,
+            song.padType,
+            song.padGain * bv,
+            0,
+            padBus,
+            song.cutoff,
+          );
+        }
+        if (stp.leadNote) {
+          triggerVoice(
+            stp.leadNote,
+            stp.durSec,
+            song.leadType,
+            song.leadGain * bv,
+            0,
+            leadBus,
+            song.cutoff,
+          );
+        }
+        if (stp.pulseFreq) {
+          triggerVoice(
+            stp.pulseFreq,
+            stp.durSec * 0.45,
+            "triangle",
+            song.leadGain * 0.65 * bv,
+            0,
+            leadBus,
+            1500,
+          );
+        }
       }
-      if (stp.padFreq) {
-        triggerVoice(
-          stp.padFreq,
-          stp.durSec * 2.4,
-          song.padType,
-          song.padGain,
-          0,
-          padBus,
-          song.cutoff,
-        );
-      }
-      if (stp.leadNote) {
-        triggerVoice(
-          stp.leadNote,
-          stp.durSec,
-          song.leadType,
-          song.leadGain,
-          0,
-          leadBus,
-          song.cutoff,
-        );
-      }
-      if (stp.pulseFreq) {
-        triggerVoice(
-          stp.pulseFreq,
-          stp.durSec * 0.45,
-          "triangle",
-          song.leadGain * 0.65,
-          0,
-          leadBus,
-          1500,
-        );
-      }
+
       stepIndex++;
     };
 
@@ -1015,35 +1037,36 @@
   }
 
   function playSe(kind) {
-    if (!enabled) return;
+    if (!enabled || seVolume <= 0.001) return;
+    const sv = seVolume;
     switch (kind) {
       case "click":
-        triggerVoice(660, 0.055, "sine", 0.04, 0, leadBus, 3000);
+        triggerVoice(660, 0.055, "sine", 0.04 * sv, 0, leadBus, 3000);
         break;
       case "attack":
-        triggerVoice(210, 0.08, "sawtooth", 0.045, 0, bassBus, 1400);
+        triggerVoice(210, 0.08, "sawtooth", 0.045 * sv, 0, bassBus, 1400);
         break;
       case "skill":
-        triggerVoice(440, 0.12, "triangle", 0.05, 0, leadBus, 2600);
-        triggerVoice(659.25, 0.14, "sine", 0.045, 0.06, leadBus, 3200);
+        triggerVoice(440, 0.12, "triangle", 0.05 * sv, 0, leadBus, 2600);
+        triggerVoice(659.25, 0.14, "sine", 0.045 * sv, 0.06, leadBus, 3200);
         break;
       case "chest":
-        triggerVoice(523.25, 0.11, "triangle", 0.05, 0, leadBus, 3000);
-        triggerVoice(659.25, 0.11, "triangle", 0.05, 0.08, leadBus, 3200);
-        triggerVoice(783.99, 0.18, "sine", 0.055, 0.16, leadBus, 3600);
+        triggerVoice(523.25, 0.11, "triangle", 0.05 * sv, 0, leadBus, 3000);
+        triggerVoice(659.25, 0.11, "triangle", 0.05 * sv, 0.08, leadBus, 3200);
+        triggerVoice(783.99, 0.18, "sine", 0.055 * sv, 0.16, leadBus, 3600);
         break;
       case "gacha_rare":
-        triggerVoice(587.33, 0.12, "triangle", 0.055, 0, leadBus, 3200);
-        triggerVoice(880.0, 0.22, "sine", 0.06, 0.1, leadBus, 3800);
+        triggerVoice(587.33, 0.12, "triangle", 0.055 * sv, 0, leadBus, 3200);
+        triggerVoice(880.0, 0.22, "sine", 0.06 * sv, 0.1, leadBus, 3800);
         break;
       case "rare":
-        triggerVoice(523.25, 0.12, "triangle", 0.06, 0, leadBus, 3200);
-        triggerVoice(659.25, 0.12, "triangle", 0.06, 0.1, leadBus, 3400);
-        triggerVoice(783.99, 0.12, "triangle", 0.06, 0.2, leadBus, 3600);
-        triggerVoice(1046.5, 0.32, "sine", 0.07, 0.3, leadBus, 4000);
+        triggerVoice(523.25, 0.12, "triangle", 0.06 * sv, 0, leadBus, 3200);
+        triggerVoice(659.25, 0.12, "triangle", 0.06 * sv, 0.1, leadBus, 3400);
+        triggerVoice(783.99, 0.12, "triangle", 0.06 * sv, 0.2, leadBus, 3600);
+        triggerVoice(1046.5, 0.32, "sine", 0.07 * sv, 0.3, leadBus, 4000);
         break;
       default:
-        triggerVoice(520, 0.06, "sine", 0.035, 0, leadBus, 2800);
+        triggerVoice(520, 0.06, "sine", 0.035 * sv, 0, leadBus, 2800);
         break;
     }
   }
@@ -1052,6 +1075,7 @@
     unlockAudio,
     setEnabled,
     isEnabled,
+    setVolumes,
     playBgm,
     playTrack,
     getCurrentTrackKey,

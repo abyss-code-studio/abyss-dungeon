@@ -251,8 +251,18 @@
     st.progress.chapter = chapter;
     st.progress.floor = floor;
 
-    const biome = pickBiomeForFloor(chapter, floor, st.progress.cleared);
-    const isBossFloor = floor % 10 === 0;
+    const dbg = STATE.getDebugFlags ? STATE.getDebugFlags() : {};
+    const biome =
+      dbg.forceBiomeId && dbg.forceBiomeId !== "random"
+        ? DATA.biomes.find((b) => b.id === dbg.forceBiomeId) ||
+          pickBiomeForFloor(chapter, floor, st.progress.cleared)
+        : pickBiomeForFloor(chapter, floor, st.progress.cleared);
+    const isBossFloor =
+      dbg.forceRoomType === "boss"
+        ? true
+        : dbg.forceRoomType && dbg.forceRoomType !== "random"
+          ? false
+          : floor % 10 === 0;
 
     const tiles = Array.from({ length: MAP_H }, () => Array(MAP_W).fill(0));
     const explored = Array.from({ length: MAP_H }, () =>
@@ -272,6 +282,25 @@
       themeClass = "boss";
       cutinTitle = `BOSS AREA - B${floor}F`;
       cutinDesc = "深淵の主の気配が迫る……！";
+    } else if (dbg.forceRoomType && dbg.forceRoomType !== "random") {
+      roomType = dbg.forceRoomType;
+      if (roomType === "monsterHouse") {
+        themeClass = "monster-house";
+        cutinTitle = "MONSTER HOUSE!";
+        cutinDesc = "【検証固定】魔物の群れに囲まれた！";
+      } else if (roomType === "treasure") {
+        themeClass = "treasure";
+        cutinTitle = "TREASURE ROOM";
+        cutinDesc = "【検証固定】お宝部屋";
+      } else if (roomType === "fountain") {
+        cutinTitle = "MYSTIC FOUNTAIN";
+        cutinDesc = "【検証固定】神秘の泉";
+      } else {
+        cutinTitle = st.progress.cleared
+          ? `ENDLESS B${floor}F`
+          : `第${chapter}章 B${floor}F`;
+        cutinDesc = "【検証固定】通常エリア";
+      }
     } else {
       const roll = Math.random() * 100;
       const rc = CFG.rewards.roomChances;
@@ -744,7 +773,15 @@
       if (window.ABYSS_SOUND) window.ABYSS_SOUND.playSe("attack");
     }
 
-    const mult = isSkill ? (skillIdx === 0 ? 1.85 : 2.75) : 1.0;
+    const dbg = STATE.getDebugFlags ? STATE.getDebugFlags() : {};
+    const mult = dbg.onePunch
+      ? 9999
+      : isSkill
+        ? skillIdx === 0
+          ? 1.85
+          : 2.75
+        : 1.0;
+
     const range = isSkill ? 135 : 78;
     const skillName = isSkill ? job.skills[skillIdx] || "スキル" : "通常攻撃";
 
@@ -1338,7 +1375,11 @@
           tryMoveWithDetour(en, ang, 76 * en.spd * dt);
         } else if (en.atkCooldown <= 0) {
           en.atkCooldown = en.isBoss ? 1.15 : 1.35;
-          const dmg = Math.max(1, Math.round(en.atk - playerEnt.def * 0.55));
+          const dbg = STATE.getDebugFlags ? STATE.getDebugFlags() : {};
+          const dmg = dbg.invincible
+            ? 0
+            : Math.max(1, Math.round(en.atk - playerEnt.def * 0.55));
+
           playerEnt.hp = Math.max(0, playerEnt.hp - dmg);
           st.player.hp = playerEnt.hp;
           addFloatingText(playerEnt.x, playerEnt.y - 14, `-${dmg}`, "#ff6b6b");

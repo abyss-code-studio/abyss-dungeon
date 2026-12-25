@@ -457,12 +457,16 @@
       return;
     }
 
+    const returnToSettings = () => {
+      showScreen("screen-top");
+      openSettingsModal();
+    };
     closeModal();
     if (itemKey === "prologue") {
       playStorySequence(
         "回想：プロローグ",
         DATA.prologueStory,
-        () => showScreen("screen-top"),
+        returnToSettings,
         true,
       );
     } else if (itemKey.startsWith("ch_")) {
@@ -471,18 +475,18 @@
       playStorySequence(
         `回想：第${ch}章クリア後`,
         lines,
-        () => showScreen("screen-top"),
+        returnToSettings,
         true,
       );
     } else if (itemKey === "ending") {
       playStorySequence(
         "回想：第10章エンディング",
         DATA.endingStory,
-        () => showScreen("screen-top"),
+        returnToSettings,
         true,
       );
     } else if (itemKey === "endroll") {
-      startEndrollSequence(() => showScreen("screen-top"));
+      startEndrollSequence(returnToSettings);
     }
   }
 
@@ -611,9 +615,13 @@
 
   window.ABYSS_NOTIFY = showAbyssNotice;
 
-  function openModal(title, htmlContent) {
+  function openModal(title, htmlContent, options = {}) {
     document.getElementById("modal-title").textContent = title;
     document.getElementById("modal-body").innerHTML = htmlContent;
+    const homeBtn = document.getElementById("btn-modal-home");
+    if (homeBtn) {
+      homeBtn.classList.toggle("hidden", options.hideHome === true);
+    }
     document.getElementById("modal-backdrop").classList.remove("hidden");
   }
 
@@ -633,33 +641,111 @@
     }
   }
 
-  function openSettingsModal() {
+  async function openSettingsModal() {
     const st = STATE.get();
     adminTapCount = 0;
-    const soundOn = st.settings.soundEnabled !== false;
+    const set = st.settings || {};
+    const soundOn = set.soundEnabled !== false;
+    const bgmPct = Math.round((set.bgmVolume ?? 0.7) * 100);
+    const sePct = Math.round((set.seVolume ?? 0.8) * 100);
+    const envPct = Math.round((set.envVolume ?? 0.5) * 100);
+    const healPct = set.autoHealThreshold ?? 50;
+    const curSlot = STATE.getCurrentSlotId ? STATE.getCurrentSlotId() : 1;
+
+    const slots = STATE.getSlotSummaries ? await STATE.getSlotSummaries() : [];
+    const backup = STATE.getCurrentBackupInfo
+      ? await STATE.getCurrentBackupInfo()
+      : null;
+
+    const slotsHtml = slots
+      .map((s) => {
+        const isCur = s.slotId === curSlot;
+        const info = s.exists
+          ? `${escapeHtml(s.name)} Lv.${s.level} (第${s.chapter}章 B${s.floor}F)`
+          : "空きスロット";
+        return `
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,${isCur ? "0.1" : "0.03"});border:1px solid ${isCur ? "#e4be6a" : "rgba(255,255,255,0.1)"};">
+            <div style="font-size:11px;">
+              <strong style="color:${isCur ? "#f4cf72" : "#e2e8f0"};">スロット${s.slotId}${isCur ? "（使用中）" : ""}</strong>
+              <div style="font-size:10px;color:#94a3b8;">${info}</div>
+            </div>
+            <button type="button" class="${isCur ? "btn-ghost-sm" : "btn-primary-sm"}" data-switch-slot="${s.slotId}" ${isCur ? "disabled" : ""}>
+              ${isCur ? "選択中" : "切替"}
+            </button>
+          </div>`;
+      })
+      .join("");
+
+    const backupLabel =
+      backup && backup.backed_up_at
+        ? `退避日時: ${new Date(backup.backed_up_at).toLocaleString("ja-JP")}`
+        : "まだ1つ前のバックアップはありません";
+
     openModal(
       "設定・管理",
       `
       <div class="card-dark" style="display:flex;flex-direction:column;gap:8px;">
-        <button type="button" id="set-btn-save" class="btn-secondary-abyss">手動セーブ</button>
-        <button type="button" id="set-btn-title" class="btn-ghost-abyss">タイトルに戻る</button>
+        <div class="field-label" style="color:#f4cf72;margin:0;">▼ セーブスロット管理（3スロット）</div>
+        ${slotsHtml}
+        <button type="button" id="set-btn-save" class="btn-secondary-abyss">現在のスロット${curSlot}へ手動セーブ</button>
+        <div style="border-top:1px solid rgba(255,255,255,0.08);padding-top:8px;">
+          <div style="font-size:10px;color:#94a3b8;margin-bottom:4px;">${escapeHtml(backupLabel)}</div>
+          <button type="button" id="set-btn-rollback" class="btn-ghost-abyss" style="width:100%;" ${backup ? "" : "disabled"}>1つ前のセーブへ緊急巻き戻し</button>
+        </div>
         <button type="button" id="set-btn-transfer" class="btn-ghost-abyss">連携・引継ぎ</button>
+        <button type="button" id="set-btn-title" class="btn-ghost-abyss">タイトルに戻る</button>
       </div>
+
       <div class="card-dark" style="display:flex;flex-direction:column;gap:8px;">
+        <div class="field-label" style="color:#f4cf72;margin:0;">▼ サウンド設定</div>
         <label style="display:flex;justify-content:space-between;align-items:center;">
-          <span>オート戦闘デフォルト</span>
-          <input type="checkbox" id="set-chk-auto" ${st.settings.autoBattle ? "checked" : ""} />
-        </label>
-        <label style="display:flex;justify-content:space-between;align-items:center;">
-          <span>BGM・効果音</span>
+          <span>サウンド全体 ON/OFF</span>
           <input type="checkbox" id="set-chk-sound" ${soundOn ? "checked" : ""} />
         </label>
-        <button type="button" id="set-btn-reminiscence" class="btn-primary-abyss">回想</button>
+        <label style="font-size:11px;">BGM音量：<b id="val-bgm-vol">${bgmPct}%</b>
+          <input type="range" id="set-rng-bgm" min="0" max="100" value="${bgmPct}" style="width:100%;" />
+        </label>
+        <label style="font-size:11px;">SE音量：<b id="val-se-vol">${sePct}%</b>
+          <input type="range" id="set-rng-se" min="0" max="100" value="${sePct}" style="width:100%;" />
+        </label>
+        <label style="font-size:11px;">環境音音量：<b id="val-env-vol">${envPct}%</b>
+          <input type="range" id="set-rng-env" min="0" max="100" value="${envPct}" style="width:100%;" />
+        </label>
       </div>
+
       <div class="card-dark" style="display:flex;flex-direction:column;gap:8px;">
+        <div class="field-label" style="color:#f4cf72;margin:0;">▼ 演出・オート設定</div>
+        <label style="display:flex;justify-content:space-between;align-items:center;">
+          <span>グラフィック品質</span>
+          <select id="set-sel-quality" class="input-abyss" style="width:auto;padding:4px 8px;font-size:11px;">
+            <option value="standard" ${set.quality !== "light" ? "selected" : ""}>標準（高演出）</option>
+            <option value="light" ${set.quality === "light" ? "selected" : ""}>軽量・省電力</option>
+          </select>
+        </label>
+        <label style="display:flex;justify-content:space-between;align-items:center;">
+          <span>ダメージ数値表示</span>
+          <input type="checkbox" id="set-chk-dmg" ${set.showDamage !== false ? "checked" : ""} />
+        </label>
+        <label style="display:flex;justify-content:space-between;align-items:center;">
+          <span>画面揺れ演出</span>
+          <input type="checkbox" id="set-chk-shake" ${set.screenShake !== false ? "checked" : ""} />
+        </label>
+        <label style="display:flex;justify-content:space-between;align-items:center;">
+          <span>オート戦闘デフォルト</span>
+          <input type="checkbox" id="set-chk-auto" ${set.autoBattle ? "checked" : ""} />
+        </label>
+                <label style="font-size:11px;">オートHP回復しきい値：<b id="val-heal-th">${healPct}%</b>
+          <input type="range" id="set-rng-heal" min="20" max="80" step="5" value="${healPct}" style="width:100%;" />
+        </label>
+      </div>
+
+      <div class="card-dark" style="display:flex;flex-direction:column;gap:8px;">
+        <div class="field-label" style="color:#f4cf72;margin:0;">▼ ストーリー・その他</div>
+        <button type="button" id="set-btn-reminiscence" class="btn-primary-abyss">ストーリー回想</button>
+
         <button type="button" id="set-btn-news" class="btn-ghost-abyss">お知らせ</button>
         <button type="button" id="set-btn-terms" class="btn-ghost-abyss">利用規約・免責事項</button>
-        <button type="button" id="set-btn-reset" class="btn-danger-abyss">データを初期化してプロローグからやり直す</button>
+        <button type="button" id="set-btn-reset" class="btn-danger-abyss">現在のスロットを初期化してプロローグからやり直す</button>
       </div>
       <div id="set-version-tap" class="card-dark" style="text-align:center;cursor:pointer;">
         <div style="font-size:12px;color:#e4be6a;font-weight:700;">${escapeHtml(CFG.appName)} (${escapeHtml(CFG.version)})</div>
@@ -668,11 +754,45 @@
     `,
     );
 
+    document.querySelectorAll("[data-switch-slot]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const targetId = Number(btn.dataset.switchSlot);
+        if (SOUND) SOUND.playSe("click");
+        await STATE.switchSlot(targetId);
+        renderTopScreen();
+        updateTitleButtons();
+        openSettingsModal();
+      });
+    });
+
     document.getElementById("set-btn-save")?.addEventListener("click", () => {
       STATE.saveGame();
       if (SOUND) SOUND.playSe("click");
-      showAbyssNotice("現在の進行状況をセーブしました。", "セーブ完了");
+      showAbyssNotice(`スロット${curSlot}へセーブしました。`, "セーブ完了");
+      openSettingsModal();
     });
+
+    document
+      .getElementById("set-btn-rollback")
+      ?.addEventListener("click", () => {
+        showAbyssConfirm(
+          `スロット${curSlot}を1つ前のセーブデータへ巻き戻しますか？`,
+          "緊急巻き戻しの確認",
+          async () => {
+            const res = await STATE.rollbackCurrentSlot();
+            showAbyssNotice(
+              res.msg,
+              res.ok ? "巻き戻し完了" : "エラー",
+              !res.ok,
+            );
+            if (res.ok) {
+              renderTopScreen();
+              openSettingsModal();
+            }
+          },
+          true,
+        );
+      });
 
     document.getElementById("set-btn-title")?.addEventListener("click", () => {
       STATE.saveGame();
@@ -683,14 +803,7 @@
 
     document
       .getElementById("set-btn-transfer")
-      ?.addEventListener("click", () => {
-        openTransferModal();
-      });
-
-    document.getElementById("set-chk-auto")?.addEventListener("change", (e) => {
-      st.settings.autoBattle = e.target.checked;
-      STATE.saveGame();
-    });
+      ?.addEventListener("click", () => openTransferModal());
 
     document
       .getElementById("set-chk-sound")
@@ -700,23 +813,61 @@
         STATE.saveGame();
       });
 
+    const bindRange = (id, labelId, key, isPercentFloat) => {
+      document.getElementById(id)?.addEventListener("input", (e) => {
+        const v = Number(e.target.value);
+        const lbl = document.getElementById(labelId);
+        if (lbl) lbl.textContent = `${v}%`;
+        st.settings[key] = isPercentFloat ? v / 100 : v;
+        if (isPercentFloat && SOUND && SOUND.setVolumes) {
+          SOUND.setVolumes({
+            bgm: st.settings.bgmVolume,
+            se: st.settings.seVolume,
+            env: st.settings.envVolume,
+          });
+        }
+        STATE.saveGame();
+      });
+    };
+    bindRange("set-rng-bgm", "val-bgm-vol", "bgmVolume", true);
+    bindRange("set-rng-se", "val-se-vol", "seVolume", true);
+    bindRange("set-rng-env", "val-env-vol", "envVolume", true);
+    bindRange("set-rng-heal", "val-heal-th", "autoHealThreshold", false);
+
+    document
+      .getElementById("set-sel-quality")
+      ?.addEventListener("change", (e) => {
+        st.settings.quality = e.target.value;
+        STATE.saveGame();
+      });
+    document.getElementById("set-chk-dmg")?.addEventListener("change", (e) => {
+      st.settings.showDamage = e.target.checked;
+      STATE.saveGame();
+    });
+    document
+      .getElementById("set-chk-shake")
+      ?.addEventListener("change", (e) => {
+        st.settings.screenShake = e.target.checked;
+        STATE.saveGame();
+      });
+    document.getElementById("set-chk-auto")?.addEventListener("change", (e) => {
+      st.settings.autoBattle = e.target.checked;
+      STATE.saveGame();
+    });
+
     document
       .getElementById("set-btn-reminiscence")
-      ?.addEventListener("click", () => {
-        openReminiscenceModal();
-      });
-
-    document.getElementById("set-btn-news")?.addEventListener("click", () => {
-      openNewsModal();
-    });
-
-    document.getElementById("set-btn-terms")?.addEventListener("click", () => {
-      openTermsModal();
-    });
+      ?.addEventListener("click", () => openReminiscenceModal());
+    document
+      .getElementById("set-btn-news")
+      ?.addEventListener("click", () => openNewsModal());
+    document
+      .getElementById("set-btn-terms")
+      ?.addEventListener("click", () => openTermsModal());
 
     document.getElementById("set-btn-reset")?.addEventListener("click", () => {
       showAbyssConfirm(
-        "全セーブデータを初期化し、プロローグからやり直しますか？\n（この操作は取り消せません）",
+        `スロット${curSlot}のデータを初期化し、プロローグからやり直しますか？\n（この操作は取り消せません）`,
         "データ初期化の確認",
         () => {
           DUNGEON.stop();
@@ -731,6 +882,7 @@
     document
       .getElementById("set-version-tap")
       ?.addEventListener("click", () => {
+        if (CFG.isProd) return;
         adminTapCount += 1;
         if (adminTapCount >= 5) {
           adminTapCount = 0;
@@ -738,6 +890,7 @@
         }
       });
   }
+
   function openNewsModal() {
     const items = Array.isArray(DATA.newsItems) ? DATA.newsItems : [];
     const html = items.length
@@ -753,10 +906,16 @@
           )
           .join("")
       : `<div class="card-dark" style="text-align:center;color:#94a3b8;padding:24px 12px;">現在お知らせはありません。</div>`;
-    openModal("お知らせ", html);
+    const fromTitle = !document
+      .getElementById("screen-top")
+      ?.classList.contains("active");
+    openModal("お知らせ", html, { hideHome: fromTitle });
   }
 
   function openTermsModal() {
+    const fromTitle = !document
+      .getElementById("screen-top")
+      ?.classList.contains("active");
     openModal(
       "利用規約・免責事項",
       `
@@ -766,31 +925,104 @@
         <p style="margin-top:8px;"><strong>3. 制作表記：</strong> ${escapeHtml(CFG.appName)} / ${escapeHtml(CFG.studio)}（${escapeHtml(CFG.developer)}）</p>
       </div>
     `,
+      { hideHome: fromTitle },
     );
+  }
+
+  async function openSlotSelectModal() {
+    const slots = STATE.getSlotSummaries ? await STATE.getSlotSummaries() : [];
+    const curSlot = STATE.getCurrentSlotId ? STATE.getCurrentSlotId() : 1;
+
+    const listHtml = slots
+      .map((s) => {
+        const isLast = s.slotId === curSlot;
+        const dateText = s.updatedAt
+          ? new Date(s.updatedAt).toLocaleString("ja-JP")
+          : "データなし";
+        const detail = s.exists
+          ? `${escapeHtml(s.name)} Lv.${s.level}（第${s.chapter}章 B${s.floor}F）`
+          : "空きスロット（新しく冒険を始める）";
+        return `
+          <div class="card-dark" style="display:flex;justify-content:space-between;align-items:center;gap:8px;${isLast && s.exists ? "border-color:#e4be6a;" : ""}">
+            <div style="min-width:0;flex:1;">
+              <div style="display:flex;align-items:center;gap:6px;">
+                <strong style="color:${s.exists ? "#f4cf72" : "#94a3b8"};">スロット ${s.slotId}</strong>
+                ${isLast && s.exists ? '<span style="font-size:9px;background:#e4be6a;color:#141008;padding:1px 5px;border-radius:4px;font-weight:800;">前回</span>' : ""}
+              </div>
+              <div style="font-size:11.5px;color:#f8fafc;margin-top:2px;">${detail}</div>
+              <div style="font-size:10px;color:#94a3b8;margin-top:2px;">最終保存：${escapeHtml(dateText)}</div>
+            </div>
+            <button type="button" class="${s.exists ? "btn-primary-sm" : "btn-ghost-sm"}" data-start-slot="${s.slotId}" data-slot-exists="${s.exists ? "1" : "0"}">
+              ${s.exists ? "再開" : "新規"}
+            </button>
+          </div>`;
+      })
+      .join("");
+
+    openModal(
+      "セーブスロット選択",
+      `
+      <div style="font-size:11px;color:#cbd5e1;line-height:1.5;">
+        遊ぶセーブスロットを選んでください。（最大3スロット保存）
+      </div>
+      ${listHtml}
+    `,
+    );
+
+    document.querySelectorAll("[data-start-slot]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        if (SOUND) SOUND.playSe("click");
+        const slotId = Number(btn.dataset.startSlot);
+        const exists = btn.dataset.slotExists === "1";
+        await STATE.switchSlot(slotId);
+        closeModal();
+        if (exists) {
+          showScreen("screen-top");
+        } else {
+          renderJobCreator();
+          showScreen("screen-create");
+        }
+      });
+    });
   }
 
   function openTransferModal() {
     const code = STATE.generateTransferCode();
+    const fromTitle = !document
+      .getElementById("screen-top")
+      ?.classList.contains("active");
     openModal(
       "連携・引継ぎ",
+
       `
+      <div class="card-dark" style="border-color:rgba(244,207,114,0.45);background:rgba(28,22,42,0.92);">
+        <div class="field-label" style="color:#f4cf72;margin-bottom:4px;">▼ データ保存と引継ぎの注意事項</div>
+        <ul style="font-size:11px;color:#cbd5e1;line-height:1.65;padding-left:16px;">
+          <li>通常セーブデータは<strong>ご利用端末のブラウザ内（ローカル）</strong>に保存されます。</li>
+          <li>ブラウザのキャッシュ・サイトデータ削除や端末の初期化・故障により、端末内のデータは消失します。</li>
+          <li>機種変更や万が一の消失に備え、定期的に引継ぎコードを発行・控えておくことをおすすめします。</li>
+          <li>クラウド上の引継ぎデータ保持期限は<strong>発行から90日間</strong>です。期限を過ぎると自動削除されます。</li>
+        </ul>
+      </div>
       <div class="card-dark">
-        <div class="field-label">現在の合言葉</div>
+        <div class="field-label">現在の合言葉（引継ぎコード）</div>
         <div style="font-size:15px;font-weight:800;color:#fde68a;background:#0b0d15;padding:10px;border-radius:8px;text-align:center;letter-spacing:0.08em;">
           ${escapeHtml(code)}
         </div>
       </div>
       <div class="card-dark">
-        <label class="field-label" for="input-transfer-code">合言葉を入力して連携</label>
+        <label class="field-label" for="input-transfer-code">合言葉を入力してデータ復元</label>
         <input type="text" id="input-transfer-code" class="input-abyss" placeholder="ABYSS-XXXXX-XXXXX" />
         <button type="button" id="btn-apply-transfer" class="btn-primary-abyss" style="margin-top:10px;">
           合言葉でデータを反映
-        </button>
+                </button>
       </div>
     `,
+      { hideHome: fromTitle },
     );
     document
       .getElementById("btn-apply-transfer")
+
       ?.addEventListener("click", () => {
         const val = document.getElementById("input-transfer-code")?.value || "";
         const res = STATE.applyTransferCode(val);
@@ -808,132 +1040,44 @@
   }
 
   function openAdminModal() {
-    const st = STATE.get();
-    openModal(
-      "Admin 管理者モード",
-      `
-      <div class="card-dark" style="display:flex;flex-direction:column;gap:8px;border-color:rgba(244,207,114,0.45);">
-        <div class="field-label" style="color:#f4cf72;margin-bottom:2px;">▼ 資源・レベル・階層チート機能</div>
-        <button type="button" id="adm-grant-9999" class="btn-primary-abyss">ゴールド・錬成石・英霊魂を 9999 に設定</button>
-        <button type="button" id="adm-lv-9999" class="btn-secondary-abyss">主人公レベルを Lv.9999 に設定</button>
-        <button type="button" id="adm-grant-mythic10" class="btn-primary-abyss" style="background:linear-gradient(135deg,#e11d48 0%,#9333ea 100%);">最強ミシック+10装備一式付与＆即装備</button>
-        <button type="button" id="adm-unlock-all-floors" class="btn-secondary-abyss">全階層開放（B100F到達＆全章・全回想解放）</button>
-      </div>
-      <div class="card-dark" style="display:flex;flex-direction:column;gap:8px;border-color:rgba(255,77,109,0.5);">
-        <div class="field-label" style="color:#ff9eb0;margin-bottom:2px;">▼ データリセット管理</div>
-        <button type="button" id="adm-full-reset" class="btn-danger-abyss">管理者初期化（すべて初期値へ完全リセット）</button>
-      </div>
-    `,
-    );
-
-    document.getElementById("adm-grant-9999")?.addEventListener("click", () => {
-      st.currencies.gold = 9999;
-      st.currencies.stones = 9999;
-      st.currencies.souls = 9999;
-      STATE.saveGame();
-      renderTopScreen();
-      showAbyssNotice(
-        "ゴールド：9999G\n錬成石：9999個\n英霊魂：9999個\nに設定しました！",
-        "Admin：資源設定完了",
-      );
-    });
-
-    document.getElementById("adm-lv-9999")?.addEventListener("click", () => {
-      st.player.level = 9999;
-      st.player.sp += 9999;
-      const comp = STATE.getPlayerComputedStats();
-      st.player.hp = comp.maxHp;
-      st.player.mp = comp.maxMp;
-      STATE.saveGame();
-      renderTopScreen();
-      showAbyssNotice(
-        `主人公を Lv.9999（HP:${comp.maxHp} / MP:${comp.maxMp} / 攻:${comp.atk}）に設定しました！`,
-        "Admin：レベル設定完了",
-      );
-    });
-
-    document
-      .getElementById("adm-grant-mythic10")
-      ?.addEventListener("click", () => {
-        const mythicNames = {
-          頭: "深淵王の冠",
-          鎧: "深淵王の魔装鎧",
-          腕: "深淵王の覇手甲",
-          腰: "深淵王の星帯",
-          足: "深淵王の天駆具足",
-          武器: "創世の深淵聖魔剣",
-          盾: "不滅のアイギス神盾",
+    if (CFG.isProd || !window.ABYSS_ADMIN) return;
+    window.ABYSS_ADMIN.openAdminModal({
+      openModal,
+      closeModal,
+      renderTopScreen,
+      showAbyssNotice,
+      showAbyssConfirm,
+      playAdminStory: (key) => {
+        const returnToAdmin = () => {
+          showScreen("screen-top");
+          openAdminModal();
         };
-        DATA.equipSlots.forEach((slot, idx) => {
-          const uid = `eq_adm_${Date.now()}_${idx}`;
-          const eqObj = {
-            uid,
-            name: mythicNames[slot] || `深淵の${slot}具`,
-            slot,
-            rarity: "mythic",
-            enhance: 10,
-            atk: slot === "武器" ? 180 : slot === "腕" ? 65 : 20,
-            def: slot === "武器" ? 20 : 120,
-            hp: 450,
-            isStaff: false,
-            armorType: slot === "鎧" ? "light" : null,
-          };
-          st.equips.push(eqObj);
-          st.player.equipment[slot] = uid;
-        });
-        const comp = STATE.getPlayerComputedStats();
-        st.player.hp = comp.maxHp;
-        st.player.mp = comp.maxMp;
-        STATE.saveGame();
-        renderTopScreen();
-        showAbyssNotice(
-          "全7部位の最強ミシック装備（+10強化済・特大赤オーラ覚醒）を付与し、主人公に装備しました！",
-          "Admin：最強装備付与完了",
-        );
-      });
-
-    document
-      .getElementById("adm-unlock-all-floors")
-      ?.addEventListener("click", () => {
-        st.progress.chapter = CFG.maxChapter;
-        st.progress.floor = CFG.endlessStartFloor;
-        st.progress.cleared = true;
-        st.progress.clearedChapters = Array.from(
-          { length: 10 },
-          (_, i) => i + 1,
-        );
-        st.progress.reminiscenceCleared.prologue = true;
-        st.progress.reminiscenceCleared.ending = true;
-        st.progress.reminiscenceCleared.endroll = true;
-        for (let c = 1; c <= 9; c++) {
-          st.progress.reminiscenceCleared.chapters[c] = true;
-        }
-        STATE.saveGame();
-        renderTopScreen();
-        showAbyssNotice(
-          "第1章〜第10章の全階層（B100Fエンドレス深淵）および全ストーリー回想を開放しました！",
-          "Admin：全階層開放完了",
-        );
-      });
-
-    document.getElementById("adm-full-reset")?.addEventListener("click", () => {
-      showAbyssConfirm(
-        "管理者初期化を実行しますか？\nレベル・資源・装備・進行階層・英霊がすべて初期値へ戻ります。",
-        "Admin：完全初期化の確認",
-        () => {
-          DUNGEON.stop();
-          const fresh = STATE.resetAllData();
-          fresh.created = true;
-          STATE.saveGame();
-          closeModal();
-          renderTopScreen();
-          showAbyssNotice(
-            "すべてのデータを初期値へリセットしました。",
-            "Admin：初期化完了",
+        if (key === "prologue") {
+          playStorySequence(
+            "ADMIN：プロローグ",
+            DATA.prologueStory,
+            returnToAdmin,
+            true,
           );
-        },
-        true,
-      );
+        } else if (key && key.startsWith("ch_")) {
+          const ch = Number(key.replace("ch_", "")) || 1;
+          playStorySequence(
+            `ADMIN：第${ch}章クリア後`,
+            DATA.chapterClearStories[ch] || [],
+            returnToAdmin,
+            true,
+          );
+        } else if (key === "ending") {
+          playStorySequence(
+            "ADMIN：第10章エンディング",
+            DATA.endingStory,
+            returnToAdmin,
+            true,
+          );
+        } else if (key === "endroll") {
+          startEndrollSequence(returnToAdmin);
+        }
+      },
     });
   }
 
@@ -2306,8 +2450,7 @@
       .getElementById("btn-continue-game")
       ?.addEventListener("click", () => {
         if (SOUND) SOUND.playSe("click");
-        STATE.loadGame();
-        showScreen("screen-top");
+        openSlotSelectModal();
       });
 
     document
@@ -2375,8 +2518,7 @@
 
     document.getElementById("btn-story-home")?.addEventListener("click", () => {
       if (SOUND) SOUND.playSe("click");
-      storyOnComplete = null;
-      showScreen("screen-top");
+      finishStorySequence();
     });
 
     document
@@ -2506,11 +2648,22 @@
     );
   }
 
-  window.addEventListener("DOMContentLoaded", () => {
-    const st = STATE.get();
-    if (SOUND && st.settings && st.settings.soundEnabled === false) {
-      SOUND.setEnabled(false);
+  window.addEventListener("DOMContentLoaded", async () => {
+    if (typeof STATE.initStorage === "function") {
+      await STATE.initStorage();
     }
+    const st = STATE.get();
+    if (SOUND && st.settings) {
+      if (st.settings.soundEnabled === false) SOUND.setEnabled(false);
+      if (typeof SOUND.setVolumes === "function") {
+        SOUND.setVolumes({
+          bgm: st.settings.bgmVolume ?? 0.7,
+          se: st.settings.seVolume ?? 0.8,
+          env: st.settings.envVolume ?? 0.5,
+        });
+      }
+    }
+
     bindUiEvents();
     startSplashSequence();
   });

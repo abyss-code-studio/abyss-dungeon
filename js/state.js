@@ -4,8 +4,12 @@
 (function () {
   const CFG = window.ABYSS_CONFIG;
   const DATA = window.ABYSS_DATA;
+  const STORAGE = window.ABYSS_STORAGE;
 
   let state = null;
+  let currentSlotId = 1;
+  let adminMode = false;
+  let hasAnySavedSlot = false;
 
   function createDefaultState() {
     return {
@@ -75,6 +79,13 @@
       settings: {
         autoBattle: true,
         soundEnabled: true,
+        bgmVolume: 0.7,
+        seVolume: 0.8,
+        envVolume: 0.5,
+        quality: "standard",
+        showDamage: true,
+        screenShake: true,
+        autoHealThreshold: 50,
         speedIndex: 0,
         zoom: 1.0,
       },
@@ -277,7 +288,18 @@
 
   function saveGame() {
     try {
-      localStorage.setItem(CFG.storageKey, JSON.stringify(state));
+      if (!adminMode) {
+        localStorage.setItem(CFG.storageKey, JSON.stringify(state));
+      }
+      if (state && state.created) hasAnySavedSlot = true;
+      if (STORAGE && typeof STORAGE.saveSlot === "function") {
+        STORAGE.saveSlot(currentSlotId, state, adminMode).catch((err) => {
+          console.error("IndexedDB save error:", err);
+        });
+        if (!adminMode) {
+          STORAGE.saveSetting("last_slot_id", currentSlotId).catch(() => {});
+        }
+      }
       return true;
     } catch (e) {
       return false;
@@ -287,15 +309,115 @@
   function loadGame() {
     try {
       const raw = localStorage.getItem(CFG.storageKey);
-      if (!raw) return null;
+      if (!raw) return state;
       state = normalizeState(JSON.parse(raw));
       return state;
     } catch (e) {
-      return null;
+      return state;
     }
   }
 
+  async function initStorage() {
+    if (!STORAGE) return state;
+    try {
+      await STORAGE.openDb();
+      const savedSlot = await STORAGE.loadSetting("last_slot_id");
+      if (savedSlot >= 1 && savedSlot <= 3) currentSlotId = savedSlot;
+
+      const slots = await STORAGE.listSlots(false);
+      const createdSlots = slots.filter(
+        (s) => s.record && s.record.payload && s.record.payload.created,
+      );
+
+      if (createdSlots.length > 0) {
+        hasAnySavedSlot = true;
+        const target =
+          slots.find((s) => s.slotId === currentSlotId && s.record) ||
+          createdSlots[0];
+        currentSlotId = target.slotId;
+        state = normalizeState(target.record.payload);
+      } else {
+        // 旧 localStorage にデータがあればスロット1へ自動移行
+        const raw = localStorage.getItem(CFG.storageKey);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.created) {
+            state = normalizeState(parsed);
+            currentSlotId = 1;
+            hasAnySavedSlot = true;
+            await STORAGE.saveSlot(1, state, false);
+            await STORAGE.saveSetting("last_slot_id", 1);
+          }
+        }
+      }
+    } catch (e) {
+      console.error("initStorage error:", e);
+    }
+    return state;
+  }
+
+  async function switchSlot(slotId) {
+    const id = Math.max(1, Math.min(3, Number(slotId) || 1));
+    currentSlotId = id;
+    if (STORAGE) {
+      const rec = await STORAGE.loadSlot(id, adminMode);
+      state =
+        rec && rec.payload ? normalizeState(rec.payload) : createDefaultState();
+      if (!adminMode) {
+        await STORAGE.saveSetting("last_slot_id", id);
+      }
+    }
+    return state;
+  }
+
+  async function getSlotSummaries() {
+    if (!STORAGE) return [];
+    const list = await STORAGE.listSlots(adminMode);
+    return list.map(({ slotId, record }) => {
+      const p = record && record.payload;
+      return {
+        slotId,
+        exists: Boolean(p && p.created),
+        updatedAt: record ? record.updated_at : null,
+        name: p && p.player ? p.player.name : "空きスロット",
+        level: p && p.player ? p.player.level : 0,
+        chapter: p && p.progress ? p.progress.chapter : 1,
+        floor: p && p.progress ? p.progress.floor : 1,
+      };
+    });
+  }
+
+  async function getCurrentBackupInfo() {
+    if (!STORAGE || adminMode) return null;
+    return STORAGE.getBackup(currentSlotId);
+  }
+
+  async function rollbackCurrentSlot() {
+    if (!STORAGE || adminMode) {
+      return { ok: false, msg: "通常プレイ中のみ巻き戻しできます。" };
+    }
+    const res = await STORAGE.rollbackSlot(currentSlotId);
+    if (!res.ok) return res;
+    state = normalizeState(res.record.payload);
+    localStorage.setItem(CFG.storageKey, JSON.stringify(state));
+    return {
+      ok: true,
+      msg: `スロット${currentSlotId}を1つ前のセーブへ戻しました。`,
+    };
+  }
+
+  async function setAdminMode(flag) {
+    if (CFG.isProd) {
+      adminMode = false;
+      return false;
+    }
+    adminMode = Boolean(flag);
+    await switchSlot(currentSlotId);
+    return adminMode;
+  }
+
   function hasSaveData() {
+    if (hasAnySavedSlot) return true;
     try {
       const raw = localStorage.getItem(CFG.storageKey);
       if (!raw) return false;
@@ -367,6 +489,27 @@
     getReqExp,
     saveGame,
     loadGame,
+    initStorage,
+    getCurrentSlotId: () => currentSlotId,
+    switchSlot,
+    getSlotSummaries,
+    getCurrentBackupInfo,
+    rollbackCurrentSlot,
+    isAdminMode: () => adminMode,
+    setAdminMode,
+    getDebugFlags: () => {
+      if (!window.__ABYSS_DEBUG__) {
+        window.__ABYSS_DEBUG__ = {
+          invincible: false,
+          onePunch: false,
+          forceRoomType: "random",
+          forceBiomeId: "random",
+          forgeMode: "normal",
+        };
+      }
+      return window.__ABYSS_DEBUG__;
+    },
+
     hasSaveData,
     resetAllData,
     generateTransferCode,

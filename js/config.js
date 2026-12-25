@@ -7,7 +7,15 @@ window.ABYSS_CONFIG = {
   developer: "abyss_code",
   studio: "abyss_code Studio",
   storageKey: "abyss_dungeon_save_v1",
+  isProd: false, // 本番公開時は true にして Admin 機能を完全遮断
+  db: {
+    name: "abyss_dungeon_db",
+    version: 1,
+    schemaVersion: 1,
+    maxSlots: 3,
+  },
   maxChapter: 10,
+
   endlessStartFloor: 100,
 
   gacha: {
@@ -16,25 +24,25 @@ window.ABYSS_CONFIG = {
     rates: {
       3: 6,
       2: 30,
-      1: 64
+      1: 64,
     },
-    maxLimitBreak: 10
+    maxLimitBreak: 10,
   },
 
   forge: {
     maxEnhance: 10,
     levels: {
-      1:  { stones: 2,  gold: 100,   success: 100, demote: 0,  aura: 0 },
-      2:  { stones: 3,  gold: 250,   success: 100, demote: 0,  aura: 0 },
-      3:  { stones: 5,  gold: 500,   success: 100, demote: 0,  aura: 0 },
-      4:  { stones: 8,  gold: 1000,  success: 100, demote: 0,  aura: 0 },
-      5:  { stones: 12, gold: 2000,  success: 100, demote: 0,  aura: 0 },
-      6:  { stones: 18, gold: 4000,  success: 100, demote: 0,  aura: 6 },
-      7:  { stones: 25, gold: 8000,  success: 60,  demote: 25, aura: 7 },
-      8:  { stones: 35, gold: 16000, success: 40,  demote: 35, aura: 8 },
-      9:  { stones: 50, gold: 32000, success: 25,  demote: 45, aura: 9 },
-      10: { stones: 75, gold: 64000, success: 15,  demote: 55, aura: 10 }
-    }
+      1: { stones: 2, gold: 100, success: 100, demote: 0, aura: 0 },
+      2: { stones: 3, gold: 250, success: 100, demote: 0, aura: 0 },
+      3: { stones: 5, gold: 500, success: 100, demote: 0, aura: 0 },
+      4: { stones: 8, gold: 1000, success: 100, demote: 0, aura: 0 },
+      5: { stones: 12, gold: 2000, success: 100, demote: 0, aura: 0 },
+      6: { stones: 18, gold: 4000, success: 100, demote: 0, aura: 6 },
+      7: { stones: 25, gold: 8000, success: 60, demote: 25, aura: 7 },
+      8: { stones: 35, gold: 16000, success: 40, demote: 35, aura: 8 },
+      9: { stones: 50, gold: 32000, success: 25, demote: 45, aura: 9 },
+      10: { stones: 75, gold: 64000, success: 15, demote: 55, aura: 10 },
+    },
   },
 
   // 100階層クリア想定バランス調整
@@ -49,8 +57,8 @@ window.ABYSS_CONFIG = {
     roomChances: {
       monsterHouse: 12,
       treasure: 13,
-      fountain: 14
-    }
+      fountain: 14,
+    },
   },
 
   dungeonView: {
@@ -58,7 +66,7 @@ window.ABYSS_CONFIG = {
     minZoom: 0.65,
     maxZoom: 1.65,
     zoomStep: 0.12,
-    speeds: [1, 2, 4, 8]
+    speeds: [1, 2, 4, 8],
   },
 
   adminDefaults: {
@@ -69,6 +77,6 @@ window.ABYSS_CONFIG = {
     stones: 100,
     souls: 100,
     topPotionCount: 10,
-    grantEnhanceLevel: 8
-  }
+    grantEnhanceLevel: 8,
+  },
 };
