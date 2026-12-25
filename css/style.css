@@ -2285,3 +2285,28 @@ body {
   box-shadow: 0 0 20px rgba(255, 59, 92, 0.8);
   border-color: #ff3b5c;
 }
+/* タイトル画面：下部4ボタンを「続きから」の幅に合わせて1行横並び */
+.title-icon-links {
+  display: grid !important;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  width: 100%;
+  flex-wrap: nowrap !important;
+}
+
+.title-icon-links .icon-text-link {
+  width: 100%;
+  min-width: 0;
+  padding: 8px 2px;
+  font-size: 10.5px;
+  justify-content: center;
+  white-space: nowrap;
+  gap: 3px;
+  box-sizing: border-box;
+}
+
+.title-icon-links .link-icon-img {
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+}
