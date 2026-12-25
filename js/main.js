@@ -879,7 +879,7 @@
       );
     });
 
-        document
+    document
       .getElementById("set-version-tap")
       ?.addEventListener("click", () => {
         if (CFG.isProd) return;
@@ -946,7 +946,7 @@
         </label>
       </div>
     `,
-      { hideHome: true },
+      { hideHome: true }
     );
 
     document
@@ -967,7 +967,7 @@
           SOUND.setVolumes({
             bgm: st.settings.bgmVolume,
             se: st.settings.seVolume,
-            env: st.settings.envVolume,
+            env: st.settings.envVolume
           });
         }
         STATE.saveGame();
@@ -1003,7 +1003,6 @@
   }
 
   function openNewsModal() {
-
     const items = Array.isArray(DATA.newsItems) ? DATA.newsItems : [];
     const html = items.length
       ? items
@@ -2773,8 +2772,6 @@
         if (SOUND) SOUND.playSe("click");
         openTitleSettingsModal();
       });
-
-      ?.addEventListener("click", () => handleModalAction("transfer"));
 
     document.getElementById("btn-shop-back")?.addEventListener("click", () => {
       if (SOUND) SOUND.playSe("click");
