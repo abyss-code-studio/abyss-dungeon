@@ -32,13 +32,13 @@
           腰: null,
           足: null,
           武器: null,
-          盾: null,
-        },
+          盾: null
+        }
       },
       currencies: {
         gold: 500,
         stones: 10,
-        souls: 10,
+        souls: 10
       },
       progress: {
         chapter: 1,
@@ -49,11 +49,11 @@
           prologue: false,
           chapters: {},
           ending: false,
-          endroll: false,
-        },
+          endroll: false
+        }
       },
       spiritsOwned: {
-        sp_101: { count: 1, lb: 0, obtainedOrder: 1 },
+        sp_101: { count: 1, lb: 0, obtainedOrder: 1 }
       },
       partySpiritIds: ["sp_101"],
       spiritEquips: {
@@ -64,14 +64,14 @@
           腰: null,
           足: null,
           武器: null,
-          盾: null,
-        },
+          盾: null
+        }
       },
       equips: [],
       consumables: {
         hp_pot_1: 3,
         mp_pot_1: 2,
-        rev_pot_1: 1,
+        rev_pot_1: 1
       },
       keyItems: ["恋人の写真"],
       shopDailyBought: {},
@@ -87,8 +87,8 @@
         screenShake: true,
         autoHealThreshold: 50,
         speedIndex: 0,
-        zoom: 1.0,
-      },
+        zoom: 1.0
+      }
     };
   }
 
@@ -100,23 +100,23 @@
     merged.player.stats = Object.assign(
       {},
       base.player.stats,
-      (raw.player && raw.player.stats) || {},
+      (raw.player && raw.player.stats) || {}
     );
     merged.player.equipment = Object.assign(
       {},
       base.player.equipment,
-      (raw.player && raw.player.equipment) || {},
+      (raw.player && raw.player.equipment) || {}
     );
     merged.currencies = Object.assign(
       {},
       base.currencies,
-      raw.currencies || {},
+      raw.currencies || {}
     );
     merged.progress = Object.assign({}, base.progress, raw.progress || {});
     merged.progress.reminiscenceCleared = Object.assign(
       {},
       base.progress.reminiscenceCleared,
-      (raw.progress && raw.progress.reminiscenceCleared) || {},
+      (raw.progress && raw.progress.reminiscenceCleared) || {}
     );
     merged.progress.reminiscenceCleared.chapters = Object.assign(
       {},
@@ -124,12 +124,12 @@
       (raw.progress &&
         raw.progress.reminiscenceCleared &&
         raw.progress.reminiscenceCleared.chapters) ||
-        {},
+        {}
     );
     merged.spiritsOwned = Object.assign(
       {},
       base.spiritsOwned,
-      raw.spiritsOwned || {},
+      raw.spiritsOwned || {}
     );
     merged.partySpiritIds = Array.isArray(raw.partySpiritIds)
       ? raw.partySpiritIds.slice(0, 3)
@@ -137,14 +137,14 @@
     merged.spiritEquips = Object.assign(
       {},
       base.spiritEquips,
-      raw.spiritEquips || {},
+      raw.spiritEquips || {}
     );
     merged.spiritStats = Object.assign({}, (raw && raw.spiritStats) || {});
     merged.equips = Array.isArray(raw.equips) ? raw.equips : [];
     merged.consumables = Object.assign(
       {},
       base.consumables,
-      raw.consumables || {},
+      raw.consumables || {}
     );
     merged.keyItems =
       Array.isArray(raw.keyItems) && raw.keyItems.length
@@ -153,12 +153,12 @@
     merged.shopDailyBought = Object.assign(
       {},
       base.shopDailyBought,
-      raw.shopDailyBought || {},
+      raw.shopDailyBought || {}
     );
     merged.bestiarySeen = Object.assign(
       {},
       base.bestiarySeen,
-      raw.bestiarySeen || {},
+      raw.bestiarySeen || {}
     );
     merged.settings = Object.assign({}, base.settings, raw.settings || {});
     return merged;
@@ -215,14 +215,14 @@
     const lvScale = 1 + (p.level - 1) * 0.09;
     const eqBonus = getEquippedBonus(p.equipment);
     const maxHp = Math.round(
-      job.baseHp * lvScale + p.stats.vit * 14 + eqBonus.hp,
+      job.baseHp * lvScale + p.stats.vit * 14 + eqBonus.hp
     );
     const maxMp = Math.round(job.baseMp + (p.level - 1) * 4 + p.stats.mnd * 8);
     const atk = Math.round(
-      job.baseAtk * lvScale + p.stats.str * 4 + eqBonus.atk,
+      job.baseAtk * lvScale + p.stats.str * 4 + eqBonus.atk
     );
     const def = Math.round(
-      job.baseDef * lvScale + p.stats.vit * 3 + eqBonus.def,
+      job.baseDef * lvScale + p.stats.vit * 3 + eqBonus.def
     );
     const spd = Number((job.spd + p.stats.agi * 0.015).toFixed(2));
     const builds = DATA.buildsByRole[job.role] || ["基本ビルド"];
@@ -235,7 +235,7 @@
     const own = state.spiritsOwned[spId] || {
       count: 1,
       lb: 0,
-      obtainedOrder: 999,
+      obtainedOrder: 999
     };
     const job = getJob(spirit.jobId);
     const eqBonus = getEquippedBonus(state.spiritEquips[spId]);
@@ -243,7 +243,7 @@
       vit: 0,
       mnd: 0,
       str: 0,
-      agi: 0,
+      agi: 0
     };
     const level = Math.max(1, state.player.level);
     const mult =
@@ -251,16 +251,16 @@
       (1 + (own.lb || 0) * 0.08) *
       (1 + (level - 1) * 0.08);
     const maxHp = Math.round(
-      job.baseHp * mult + (spStats.vit || 0) * 14 + eqBonus.hp,
+      job.baseHp * mult + (spStats.vit || 0) * 14 + eqBonus.hp
     );
     const maxMp = Math.round(
-      job.baseMp + spirit.star * 12 + level * 3 + (spStats.mnd || 0) * 8,
+      job.baseMp + spirit.star * 12 + level * 3 + (spStats.mnd || 0) * 8
     );
     const atk = Math.round(
-      job.baseAtk * mult + (spStats.str || 0) * 4 + eqBonus.atk,
+      job.baseAtk * mult + (spStats.str || 0) * 4 + eqBonus.atk
     );
     const def = Math.round(
-      job.baseDef * mult + (spStats.vit || 0) * 3 + eqBonus.def,
+      job.baseDef * mult + (spStats.vit || 0) * 3 + eqBonus.def
     );
     const spd = Number((job.spd + (spStats.agi || 0) * 0.015).toFixed(2));
     return { spirit, own, job, level, maxHp, maxMp, atk, def, spd };
@@ -326,7 +326,7 @@
 
       const slots = await STORAGE.listSlots(false);
       const createdSlots = slots.filter(
-        (s) => s.record && s.record.payload && s.record.payload.created,
+        (s) => s.record && s.record.payload && s.record.payload.created
       );
 
       if (createdSlots.length > 0) {
@@ -382,7 +382,7 @@
         name: p && p.player ? p.player.name : "空きスロット",
         level: p && p.player ? p.player.level : 0,
         chapter: p && p.progress ? p.progress.chapter : 1,
-        floor: p && p.progress ? p.progress.floor : 1,
+        floor: p && p.progress ? p.progress.floor : 1
       };
     });
   }
@@ -402,7 +402,7 @@
     localStorage.setItem(CFG.storageKey, JSON.stringify(state));
     return {
       ok: true,
-      msg: `スロット${currentSlotId}を1つ前のセーブへ戻しました。`,
+      msg: `スロット${currentSlotId}を1つ前のセーブへ戻しました。`
     };
   }
 
@@ -453,14 +453,14 @@
     if (!/^ABYSS-[A-Z0-9]{5}-[A-Z0-9]{5}$/.test(clean)) {
       return {
         ok: false,
-        msg: "合言葉形式（ABYSS-XXXXX-XXXXX）が正しくありません",
+        msg: "合言葉形式（ABYSS-XXXXX-XXXXX）が正しくありません"
       };
     }
     const jobSeg = clean.slice(6, 9);
     const lvSeg = parseInt(clean.slice(9, 11), 10) || 1;
     const chSeg = parseInt(clean.slice(11, 13), 10) || 1;
     const matchedJob = DATA.jobs.find(
-      (j) => j.id.slice(0, 3).toUpperCase() === jobSeg,
+      (j) => j.id.slice(0, 3).toUpperCase() === jobSeg
     );
     if (matchedJob) state.player.jobId = matchedJob.id;
     state.player.level = Math.max(1, lvSeg);
@@ -472,7 +472,7 @@
     saveGame();
     return {
       ok: true,
-      msg: `合言葉からデータを連携しました（Lv.${state.player.level} / 第${state.progress.chapter}章）`,
+      msg: `合言葉からデータを連携しました（Lv.${state.player.level} / 第${state.progress.chapter}章）`
     };
   }
 
@@ -504,7 +504,7 @@
           onePunch: false,
           forceRoomType: "random",
           forceBiomeId: "random",
-          forgeMode: "normal",
+          forgeMode: "normal"
         };
       }
       return window.__ABYSS_DEBUG__;
@@ -514,5 +514,12 @@
     resetAllData,
     generateTransferCode,
     applyTransferCode,
+    importCloudState: (rawPayload) => {
+      if (!rawPayload || typeof rawPayload !== "object") return false;
+      state = normalizeState(rawPayload);
+      state.created = true;
+      saveGame();
+      return true;
+    }
   };
 })();

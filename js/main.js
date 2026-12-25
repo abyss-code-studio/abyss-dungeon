@@ -93,7 +93,7 @@
         <strong>${escapeHtml(j.name)}</strong>
         <small>${escapeHtml(j.role)}</small>
       </button>
-    `,
+    `
       )
       .join("");
 
@@ -299,7 +299,7 @@
           () => {
             showScreen("screen-top");
           },
-          false,
+          false
         );
       },
       onEnding: () => {
@@ -313,9 +313,9 @@
               showScreen("screen-top");
             });
           },
-          false,
+          false
         );
-      },
+      }
     });
   }
 
@@ -334,7 +334,7 @@
       priest: 3,
       reaper: 4,
       weaver: 4,
-      summoner: 4,
+      summoner: 4
     };
     const g = jobGroupMap[spirit.jobId] || 1;
     if (star === 2) {
@@ -348,7 +348,7 @@
     jobId,
     labelText,
     sizeClass,
-    includeBg = true,
+    includeBg = true
   ) {
     const gCode = gender === "female" ? "f" : "m";
     const bgPath = "assets/img/bg_camp.png";
@@ -419,7 +419,7 @@
       p.jobId,
       comp.job.name,
       "",
-      true,
+      true
     );
     box.classList.remove("hidden");
   }
@@ -437,7 +437,7 @@
       const ch = parseInt(itemKey.replace("ch_", ""), 10);
       return Boolean(
         (rem.chapters && rem.chapters[ch]) ||
-        (st.progress.clearedChapters || []).includes(ch),
+        (st.progress.clearedChapters || []).includes(ch)
       );
     }
     if (itemKey === "ending") return Boolean(rem.ending || st.progress.cleared);
@@ -452,7 +452,7 @@
       showAbyssNotice(
         "未クリアの回想です。\n本編のストーリーを進めると解放されます。",
         "未解放の回想",
-        true,
+        true
       );
       return;
     }
@@ -467,7 +467,7 @@
         "回想：プロローグ",
         DATA.prologueStory,
         returnToSettings,
-        true,
+        true
       );
     } else if (itemKey.startsWith("ch_")) {
       const ch = parseInt(itemKey.replace("ch_", ""), 10);
@@ -476,14 +476,14 @@
         `回想：第${ch}章クリア後`,
         lines,
         returnToSettings,
-        true,
+        true
       );
     } else if (itemKey === "ending") {
       playStorySequence(
         "回想：第10章エンディング",
         DATA.endingStory,
         returnToSettings,
-        true,
+        true
       );
     } else if (itemKey === "endroll") {
       startEndrollSequence(returnToSettings);
@@ -503,7 +503,7 @@
       { key: "ch_8", label: "第8章クリア後" },
       { key: "ch_9", label: "第9章クリア後" },
       { key: "ending", label: "第10章エンディング" },
-      { key: "endroll", label: "エンドロール" },
+      { key: "endroll", label: "エンドロール" }
     ];
 
     const listHtml = entries
@@ -537,7 +537,7 @@
         クリア済みのストーリー・エンディング・エンドロールを振り返り再生できます。
       </div>
       ${listHtml}
-    `,
+    `
     );
 
     document.querySelectorAll("[data-reminiscence-key]").forEach((btn) => {
@@ -751,7 +751,7 @@
         <div style="font-size:12px;color:#e4be6a;font-weight:700;">${escapeHtml(CFG.appName)} (${escapeHtml(CFG.version)})</div>
         <div style="font-size:10px;color:#94a3b8;margin-top:2px;">${escapeHtml(CFG.studio)}</div>
       </div>
-    `,
+    `
     );
 
     document.querySelectorAll("[data-switch-slot]").forEach((btn) => {
@@ -783,14 +783,14 @@
             showAbyssNotice(
               res.msg,
               res.ok ? "巻き戻し完了" : "エラー",
-              !res.ok,
+              !res.ok
             );
             if (res.ok) {
               renderTopScreen();
               openSettingsModal();
             }
           },
-          true,
+          true
         );
       });
 
@@ -823,7 +823,7 @@
           SOUND.setVolumes({
             bgm: st.settings.bgmVolume,
             se: st.settings.seVolume,
-            env: st.settings.envVolume,
+            env: st.settings.envVolume
           });
         }
         STATE.saveGame();
@@ -875,7 +875,7 @@
           closeModal();
           showScreen("screen-create");
         },
-        true,
+        true
       );
     });
 
@@ -902,7 +902,7 @@
         <strong style="display:block;margin:2px 0 4px;">${escapeHtml(n.title)}</strong>
         <p style="font-size:11px;color:#cbd5e1;line-height:1.5;">${escapeHtml(n.body)}</p>
       </div>
-    `,
+    `
           )
           .join("")
       : `<div class="card-dark" style="text-align:center;color:#94a3b8;padding:24px 12px;">現在お知らせはありません。</div>`;
@@ -925,7 +925,7 @@
         <p style="margin-top:8px;"><strong>3. 制作表記：</strong> ${escapeHtml(CFG.appName)} / ${escapeHtml(CFG.studio)}（${escapeHtml(CFG.developer)}）</p>
       </div>
     `,
-      { hideHome: fromTitle },
+      { hideHome: fromTitle }
     );
   }
 
@@ -966,7 +966,7 @@
         遊ぶセーブスロットを選んでください。（最大3スロット保存）
       </div>
       ${listHtml}
-    `,
+    `
     );
 
     document.querySelectorAll("[data-start-slot]").forEach((btn) => {
@@ -987,56 +987,120 @@
   }
 
   function openTransferModal() {
-    const code = STATE.generateTransferCode();
     const fromTitle = !document
       .getElementById("screen-top")
       ?.classList.contains("active");
+    const st = STATE.get();
+    const canIssue = Boolean(st && st.created);
+
     openModal(
       "連携・引継ぎ",
-
       `
       <div class="card-dark" style="border-color:rgba(244,207,114,0.45);background:rgba(28,22,42,0.92);">
         <div class="field-label" style="color:#f4cf72;margin-bottom:4px;">▼ データ保存と引継ぎの注意事項</div>
         <ul style="font-size:11px;color:#cbd5e1;line-height:1.65;padding-left:16px;">
           <li>通常セーブデータは<strong>ご利用端末のブラウザ内（ローカル）</strong>に保存されます。</li>
-          <li>ブラウザのキャッシュ・サイトデータ削除や端末の初期化・故障により、端末内のデータは消失します。</li>
-          <li>機種変更や万が一の消失に備え、定期的に引継ぎコードを発行・控えておくことをおすすめします。</li>
+          <li>ブラウザのキャッシュ削除や端末の初期化・故障により、端末内のデータは消失します。</li>
           <li>クラウド上の引継ぎデータ保持期限は<strong>発行から90日間</strong>です。期限を過ぎると自動削除されます。</li>
         </ul>
       </div>
-      <div class="card-dark">
-        <div class="field-label">現在の合言葉（引継ぎコード）</div>
-        <div style="font-size:15px;font-weight:800;color:#fde68a;background:#0b0d15;padding:10px;border-radius:8px;text-align:center;letter-spacing:0.08em;">
-          ${escapeHtml(code)}
+
+      <div class="card-dark" style="display:flex;flex-direction:column;gap:8px;">
+        <div class="field-label" style="margin:0;">① 引継ぎコードを発行する（クラウド保存）</div>
+        <button type="button" id="btn-issue-transfer" class="btn-secondary-abyss" ${canIssue ? "" : "disabled"}>
+          ${canIssue ? "現在のデータをクラウド保存してコード発行" : "冒険を開始すると発行できます"}
+        </button>
+        <div id="transfer-issued-box" class="hidden" style="display:flex;flex-direction:column;gap:6px;">
+          <div id="transfer-issued-code" style="font-size:15px;font-weight:800;color:#fde68a;background:#0b0d15;padding:10px;border-radius:8px;text-align:center;letter-spacing:0.08em;"></div>
+          <div id="transfer-issued-exp" style="font-size:10px;color:#94a3b8;text-align:center;"></div>
+          <button type="button" id="btn-copy-transfer" class="btn-ghost-sm">コードをコピー</button>
         </div>
       </div>
+
       <div class="card-dark">
-        <label class="field-label" for="input-transfer-code">合言葉を入力してデータ復元</label>
+        <label class="field-label" for="input-transfer-code">② 引継ぎコードを入力してデータ復元</label>
         <input type="text" id="input-transfer-code" class="input-abyss" placeholder="ABYSS-XXXXX-XXXXX" />
         <button type="button" id="btn-apply-transfer" class="btn-primary-abyss" style="margin-top:10px;">
-          合言葉でデータを反映
-                </button>
+          クラウドからデータを復元
+        </button>
       </div>
     `,
-      { hideHome: fromTitle },
+      { hideHome: fromTitle }
     );
-    document
-      .getElementById("btn-apply-transfer")
 
+    const issueBtn = document.getElementById("btn-issue-transfer");
+    issueBtn?.addEventListener("click", async () => {
+      if (!window.ABYSS_TRANSFER) return;
+      issueBtn.disabled = true;
+      const origText = issueBtn.textContent;
+      issueBtn.textContent = "クラウドへ保存中...";
+      const res = await window.ABYSS_TRANSFER.issueTransferCode(STATE.get());
+      issueBtn.disabled = false;
+      issueBtn.textContent = origText;
+
+      if (!res.ok) {
+        showAbyssNotice(
+          res.message || "発行に失敗しました。",
+          "発行エラー",
+          true
+        );
+        return;
+      }
+      const box = document.getElementById("transfer-issued-box");
+      const codeEl = document.getElementById("transfer-issued-code");
+      const expEl = document.getElementById("transfer-issued-exp");
+      if (codeEl) codeEl.textContent = res.data.code;
+      if (expEl && res.data.expiresAt) {
+        expEl.textContent = `有効期限：${new Date(res.data.expiresAt).toLocaleDateString("ja-JP")} まで（90日間）`;
+      }
+      box?.classList.remove("hidden");
+      showAbyssNotice(
+        "クラウドへ保存し、引継ぎコードを発行しました。\nコードを控えておいてください。",
+        "発行完了"
+      );
+    });
+
+    document
+      .getElementById("btn-copy-transfer")
       ?.addEventListener("click", () => {
-        const val = document.getElementById("input-transfer-code")?.value || "";
-        const res = STATE.applyTransferCode(val);
-        showAbyssNotice(res.msg, res.ok ? "連携完了" : "入力エラー", !res.ok);
-        if (res.ok) {
-          closeModal();
-          if (
-            document.getElementById("screen-top").classList.contains("active")
-          ) {
-            renderTopScreen();
-          }
-          updateTitleButtons();
-        }
+        const codeText =
+          document.getElementById("transfer-issued-code")?.textContent || "";
+        if (!codeText) return;
+        navigator.clipboard
+          ?.writeText(codeText)
+          .then(() => {
+            showAbyssNotice(`コピーしました：${codeText}`, "コピー完了");
+          })
+          .catch(() => {});
       });
+
+    const applyBtn = document.getElementById("btn-apply-transfer");
+    applyBtn?.addEventListener("click", async () => {
+      if (!window.ABYSS_TRANSFER) return;
+      const val = document.getElementById("input-transfer-code")?.value || "";
+      applyBtn.disabled = true;
+      const origText = applyBtn.textContent;
+      applyBtn.textContent = "復元中...";
+      const res = await window.ABYSS_TRANSFER.restoreTransferCode(val);
+      applyBtn.disabled = false;
+      applyBtn.textContent = origText;
+
+      if (!res.ok) {
+        showAbyssNotice(
+          res.message || "復元に失敗しました。",
+          "復元エラー",
+          true
+        );
+        return;
+      }
+      STATE.importCloudState(res.data.payload);
+      showAbyssNotice("クラウドからデータを復元しました！", "復元完了");
+      closeModal();
+      if (document.getElementById("screen-top")?.classList.contains("active")) {
+        renderTopScreen();
+      }
+      updateTitleButtons();
+    });
   }
 
   function openAdminModal() {
@@ -1057,7 +1121,7 @@
             "ADMIN：プロローグ",
             DATA.prologueStory,
             returnToAdmin,
-            true,
+            true
           );
         } else if (key && key.startsWith("ch_")) {
           const ch = Number(key.replace("ch_", "")) || 1;
@@ -1065,19 +1129,19 @@
             `ADMIN：第${ch}章クリア後`,
             DATA.chapterClearStories[ch] || [],
             returnToAdmin,
-            true,
+            true
           );
         } else if (key === "ending") {
           playStorySequence(
             "ADMIN：第10章エンディング",
             DATA.endingStory,
             returnToAdmin,
-            true,
+            true
           );
         } else if (key === "endroll") {
           startEndrollSequence(returnToAdmin);
         }
-      },
+      }
     });
   }
 
@@ -1111,7 +1175,7 @@
         <div class="field-label">スキル・魔法ツリー（Lv.1〜Lv.100）</div>
         ${skillsHtml}
       </div>
-    `,
+    `
     );
   }
 
@@ -1186,7 +1250,7 @@
         <button type="button" class="tab-btn ${activeSpiritSort === "order" ? "active" : ""}" data-pt-sort="order">獲得順</button>
       </div>
       <div class="spirit-grid">${poolHtml}</div>
-    `,
+    `
     );
 
     document.querySelectorAll("[data-pt-sort]").forEach((btn) => {
@@ -1267,7 +1331,7 @@
         <button type="button" class="tab-btn ${activeSpiritSort === "order" ? "active" : ""}" data-sp-sort="order">獲得順</button>
       </div>
       ${cards || "<p>英霊を召喚しましょう。</p>"}
-    `,
+    `
     );
 
     document.querySelectorAll("[data-sp-sort]").forEach((btn) => {
@@ -1289,7 +1353,7 @@
     const skillsHtml = (sp.skills || [])
       .map(
         (sk) =>
-          `<div style="font-size:11px;padding:3px 0;">Lv.${sk.lv}：<strong>${escapeHtml(sk.name)}</strong> <small>(${escapeHtml(sk.type)})</small></div>`,
+          `<div style="font-size:11px;padding:3px 0;">Lv.${sk.lv}：<strong>${escapeHtml(sk.name)}</strong> <small>(${escapeHtml(sk.type)})</small></div>`
       )
       .join("");
 
@@ -1315,7 +1379,7 @@
         <div class="field-label">習得スキル・魔法</div>
         ${skillsHtml}
       </div>
-    `,
+    `
     );
 
     document.getElementById("btn-do-lb")?.addEventListener("click", () => {
@@ -1323,7 +1387,7 @@
       showAbyssNotice(
         res.msg,
         res.ok ? "限界突破成功！" : "限界突破不可",
-        !res.ok,
+        !res.ok
       );
       if (res.ok) {
         STATE.saveGame();
@@ -1338,8 +1402,8 @@
       {
         key: "player",
         label: `${st.player.name}（主人公）`,
-        eqMap: st.player.equipment,
-      },
+        eqMap: st.player.equipment
+      }
     ];
     (st.partySpiritIds || []).filter(Boolean).forEach((spId) => {
       const sp = DATA.spirits.find((s) => s.id === spId);
@@ -1352,13 +1416,13 @@
             腰: null,
             足: null,
             武器: null,
-            盾: null,
+            盾: null
           };
         }
         list.push({
           key: spId,
           label: `${sp.name}（同行英霊）`,
-          eqMap: st.spiritEquips[spId],
+          eqMap: st.spiritEquips[spId]
         });
       }
     });
@@ -1379,7 +1443,7 @@
     const targetTabs = targets
       .map(
         (t) =>
-          `<button type="button" class="tab-btn ${t.key === activeEquipTarget ? "active" : ""}" data-eq-target="${t.key}">${escapeHtml(t.label)}</button>`,
+          `<button type="button" class="tab-btn ${t.key === activeEquipTarget ? "active" : ""}" data-eq-target="${t.key}">${escapeHtml(t.label)}</button>`
       )
       .join("");
 
@@ -1406,7 +1470,7 @@
 
     const allEquippedSet = new Set();
     Object.values(st.player.equipment || {}).forEach(
-      (u) => u && allEquippedSet.add(u),
+      (u) => u && allEquippedSet.add(u)
     );
     Object.values(st.spiritEquips || {}).forEach((map) => {
       Object.values(map || {}).forEach((u) => u && allEquippedSet.add(u));
@@ -1418,7 +1482,7 @@
       epic: 4,
       rare: 3,
       uncommon: 2,
-      common: 1,
+      common: 1
     };
 
     const filteredEquips = (st.equips || [])
@@ -1449,11 +1513,11 @@
 
     const slotFilterBtns = [
       { key: "all", label: "全部位" },
-      ...DATA.equipSlots.map((sl) => ({ key: sl, label: sl })),
+      ...DATA.equipSlots.map((sl) => ({ key: sl, label: sl }))
     ]
       .map(
         (f) =>
-          `<button type="button" class="tab-btn ${activeEquipSlotFilter === f.key ? "active" : ""}" style="padding:5px 4px;font-size:10px;" data-eq-slot-filter="${f.key}">${escapeHtml(f.label)}</button>`,
+          `<button type="button" class="tab-btn ${activeEquipSlotFilter === f.key ? "active" : ""}" style="padding:5px 4px;font-size:10px;" data-eq-slot-filter="${f.key}">${escapeHtml(f.label)}</button>`
       )
       .join("");
 
@@ -1494,7 +1558,7 @@
         <button type="button" class="tab-btn ${activeEquipSort === "def" ? "active" : ""}" data-eq-sort="def">防御順</button>
       </div>
       ${invHtml || '<div class="card-dark" style="color:#94a3b8;">該当する装備がありません。</div>'}
-    `,
+    `
     );
 
     document.querySelectorAll("[data-eq-target]").forEach((btn) => {
@@ -1577,7 +1641,7 @@
       const selLore = selectedKeyItemName
         ? DATA.keyItemLore[selectedKeyItemName] || {
             subtitle: "大事なもの",
-            story: "詳細は不明です。",
+            story: "詳細は不明です。"
           }
         : null;
       const detailBoxHtml = selectedKeyItemName
@@ -1612,7 +1676,7 @@
               <strong>${escapeHtml(eq.name)}</strong> ${eq.enhance ? `+${eq.enhance}` : ""} <small>[${escapeHtml(eq.slot)}]</small>
               <div style="font-size:10px;color:#94a3b8;">攻+${eq.atk} 防+${eq.def} HP+${eq.hp}</div>
             </div>
-          </div>`,
+          </div>`
           )
           .join("") || "<p>所持している装備はありません。</p>";
     }
@@ -1626,7 +1690,7 @@
         <button type="button" class="tab-btn ${activeBagTab === "equips" ? "active" : ""}" data-bag-tab="equips">装備</button>
       </div>
       ${bodyHtml}
-    `,
+    `
     );
 
     document.querySelectorAll("[data-bag-tab]").forEach((btn) => {
@@ -1661,7 +1725,7 @@
     const targetTabs = targets
       .map(
         (t) =>
-          `<button type="button" class="tab-btn ${t.key === activeStatusTarget ? "active" : ""}" data-st-target="${t.key}">${escapeHtml(t.label)}</button>`,
+          `<button type="button" class="tab-btn ${t.key === activeStatusTarget ? "active" : ""}" data-st-target="${t.key}">${escapeHtml(t.label)}</button>`
       )
       .join("");
 
@@ -1691,7 +1755,7 @@
           ${allocRow("agi", "AGI（素早さ）")}
           <button type="button" id="btn-reset-sp" class="btn-ghost-abyss" style="margin-top:8px;">再割り振り</button>
         </div>
-      `,
+      `
       );
 
       document.querySelectorAll("[data-alloc]").forEach((btn) => {
@@ -1748,7 +1812,7 @@
           ${allocRow("agi", "AGI（素早さ）")}
           <button type="button" id="btn-reset-sp-spirit" class="btn-ghost-abyss" style="margin-top:8px;">再割り振り</button>
         </div>
-      `,
+      `
       );
 
       document.querySelectorAll("[data-sp-alloc]").forEach((btn) => {
@@ -1804,7 +1868,7 @@
           <button type="button" class="${p.buildIndex === idx ? "btn-ghost-sm" : "btn-primary-sm"}" data-build-idx="${idx}">
             ${p.buildIndex === idx ? "選択中" : "選択"}
           </button>
-        </div>`,
+        </div>`
       )
       .join("");
 
@@ -1834,7 +1898,7 @@
 
       <div class="field-label" style="color:#a5b4fc;margin-top:6px;">▼ ステップ2：${escapeHtml(comp.job.name)} のビルドを選ぶ</div>
       <div style="display:flex;flex-direction:column;gap:6px;">${buildsHtml}</div>
-    `,
+    `
     );
 
     document.querySelectorAll("[data-switch-gender]").forEach((btn) => {
@@ -1882,13 +1946,13 @@
     const targetTabs = targets
       .map(
         (t) =>
-          `<button type="button" class="tab-btn ${t.key === activeForgeTarget ? "active" : ""}" data-fg-target="${t.key}">${escapeHtml(t.label)}</button>`,
+          `<button type="button" class="tab-btn ${t.key === activeForgeTarget ? "active" : ""}" data-fg-target="${t.key}">${escapeHtml(t.label)}</button>`
       )
       .join("");
 
     const allEquippedSet = new Set();
     Object.values(st.player.equipment || {}).forEach(
-      (u) => u && allEquippedSet.add(u),
+      (u) => u && allEquippedSet.add(u)
     );
     Object.values(st.spiritEquips || {}).forEach((map) => {
       Object.values(map || {}).forEach((u) => u && allEquippedSet.add(u));
@@ -1938,7 +2002,7 @@
       .join("");
 
     const unequippedList = st.equips.filter(
-      (eq) => !allEquippedSet.has(eq.uid),
+      (eq) => !allEquippedSet.has(eq.uid)
     );
     const unequippedHtml = unequippedList
       .map((eq) => renderEquipRow(eq, `未装備 [${eq.slot}]`, false))
@@ -1957,7 +2021,7 @@
       ${equippedSlotsHtml}
       <div class="field-label" style="margin-top:8px;">▼ 未装備の所持武具一覧</div>
       ${unequippedHtml || '<div class="card-dark" style="color:#94a3b8;">未装備の武具はありません。</div>'}
-    `,
+    `
     );
 
     document.querySelectorAll("[data-fg-target]").forEach((btn) => {
@@ -1974,7 +2038,7 @@
         showAbyssNotice(
           res.msg,
           isFail ? "鍛冶・強化結果" : "鍛冶・強化成功！",
-          isFail,
+          isFail
         );
         STATE.saveGame();
         renderTopScreen();
@@ -1987,7 +2051,7 @@
         if (res) {
           showAbyssNotice(
             `${res.name}を分解しました。\n獲得：錬成石 +${res.gainedStones}個 / ${res.gainedGold}G`,
-            "装備分解完了",
+            "装備分解完了"
           );
         }
         STATE.saveGame();
@@ -2087,7 +2151,7 @@
         showAbyssNotice(
           `ゴールドが足りません！\n必要：${total}G / 現在所持：${st.currencies.gold}G`,
           "予算オーバーエラー",
-          true,
+          true
         );
         return;
       }
@@ -2117,7 +2181,7 @@
         const total = q * c.price;
         if (st.currencies.gold < total) {
           alert(
-            `ゴールドが足りません！（必要：${total}G / 所持：${st.currencies.gold}G）`,
+            `ゴールドが足りません！（必要：${total}G / 所持：${st.currencies.gold}G）`
           );
           return;
         }
@@ -2166,7 +2230,7 @@
           <div style="font-size:11px;font-weight:700;margin-top:4px;">${escapeHtml(r.spirit.name)}</div>
           <div style="font-size:9px;color:#4ade80;">${r.isNew ? "NEW!" : `+${r.lb}凸`}</div>
         </div>
-      `,
+      `
           )
           .join("") +
         `</div>`;
@@ -2268,7 +2332,7 @@
             <div class="art-placeholder zoomable-art" style="height:76px;flex:1;" data-zoom-src="${escapeHtml(src)}" data-zoom-title="${escapeHtml(bi.name)}（背景${idx + 1}）">
               <img class="art-img" src="${escapeHtml(src)}" alt="${escapeHtml(bi.name)}" onload="this.classList.remove('hidden');if(this.nextElementSibling)this.nextElementSibling.style.display='none'" onerror="this.classList.add('hidden')" />
               <span>背景${idx + 1}</span>
-            </div>`,
+            </div>`
             )
             .join("");
           return `
@@ -2304,12 +2368,12 @@
         腰: "ベルトや腰当て。体幹を支え、最大HPと安定した防御性能をもたらす。",
         足: "具足やブーツ。深淵の悪路での踏ん張りと耐久力を支える。",
         武器: "片手剣・両手斧・杖・短剣・鎌など攻撃の要。強化による火力上昇幅が大きい。",
-        盾: "重装騎士などが構える守護の盾。被ダメージを大幅に軽減する。",
+        盾: "重装騎士などが構える守護の盾。被ダメージを大幅に軽減する。"
       };
       const rarityHtml = DATA.rarities
         .map(
           (r) =>
-            `<span style="color:${r.color};font-weight:700;">${escapeHtml(r.name)}(×${r.mult})</span>`,
+            `<span style="color:${r.color};font-weight:700;">${escapeHtml(r.name)}(×${r.mult})</span>`
         )
         .join(" / ");
       const slotsHtml = DATA.equipSlots
@@ -2318,7 +2382,7 @@
         <div class="card-dark">
           <strong>部位：${escapeHtml(sl)}</strong>
           <p style="font-size:11px;color:#cbd5e1;margin-top:3px;line-height:1.45;">${escapeHtml(slotDescMap[sl] || "")}</p>
-        </div>`,
+        </div>`
         )
         .join("");
       const ownedHtml = (st.equips || []).length
@@ -2359,7 +2423,7 @@
         <button type="button" class="tab-btn ${activeBestiaryTab === "equips" ? "active" : ""}" data-be-tab="equips">装備</button>
       </div>
       ${bodyHtml}
-    `,
+    `
     );
 
     document.querySelectorAll("[data-be-tab]").forEach((btn) => {
@@ -2497,7 +2561,7 @@
           () => {
             showScreen("screen-top");
           },
-          false,
+          false
         );
       });
 
@@ -2626,7 +2690,7 @@
           if (SOUND) SOUND.playSe("click");
           openSingleImageLightbox(
             zoomSrcEl.dataset.zoomSrc,
-            zoomSrcEl.dataset.zoomTitle || "イラスト詳細",
+            zoomSrcEl.dataset.zoomTitle || "イラスト詳細"
           );
           return;
         }
@@ -2644,7 +2708,7 @@
           openHeroLightbox();
         }
       },
-      true,
+      true
     );
   }
 
@@ -2659,7 +2723,7 @@
         SOUND.setVolumes({
           bgm: st.settings.bgmVolume ?? 0.7,
           se: st.settings.seVolume ?? 0.8,
-          env: st.settings.envVolume ?? 0.5,
+          env: st.settings.envVolume ?? 0.5
         });
       }
     }
