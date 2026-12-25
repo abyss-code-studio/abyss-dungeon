@@ -879,7 +879,7 @@
       );
     });
 
-    document
+        document
       .getElementById("set-version-tap")
       ?.addEventListener("click", () => {
         if (CFG.isProd) return;
@@ -891,7 +891,119 @@
       });
   }
 
+  function openTitleSettingsModal() {
+    const st = STATE.get();
+    const set = st.settings || {};
+    const soundOn = set.soundEnabled !== false;
+    const bgmPct = Math.round((set.bgmVolume ?? 0.7) * 100);
+    const sePct = Math.round((set.seVolume ?? 0.8) * 100);
+    const envPct = Math.round((set.envVolume ?? 0.5) * 100);
+    const healPct = set.autoHealThreshold ?? 50;
+
+    openModal(
+      "設定",
+      `
+      <div class="card-dark" style="display:flex;flex-direction:column;gap:8px;">
+        <div class="field-label" style="color:#f4cf72;margin:0;">▼ サウンド設定</div>
+        <label style="display:flex;justify-content:space-between;align-items:center;">
+          <span>サウンド全体 ON/OFF</span>
+          <input type="checkbox" id="tset-chk-sound" ${soundOn ? "checked" : ""} />
+        </label>
+        <label style="font-size:11px;">BGM音量：<b id="tval-bgm-vol">${bgmPct}%</b>
+          <input type="range" id="tset-rng-bgm" min="0" max="100" value="${bgmPct}" style="width:100%;" />
+        </label>
+        <label style="font-size:11px;">SE音量：<b id="tval-se-vol">${sePct}%</b>
+          <input type="range" id="tset-rng-se" min="0" max="100" value="${sePct}" style="width:100%;" />
+        </label>
+        <label style="font-size:11px;">環境音音量：<b id="tval-env-vol">${envPct}%</b>
+          <input type="range" id="tset-rng-env" min="0" max="100" value="${envPct}" style="width:100%;" />
+        </label>
+      </div>
+
+      <div class="card-dark" style="display:flex;flex-direction:column;gap:8px;">
+        <div class="field-label" style="color:#f4cf72;margin:0;">▼ 演出・オート設定</div>
+        <label style="display:flex;justify-content:space-between;align-items:center;">
+          <span>グラフィック品質</span>
+          <select id="tset-sel-quality" class="input-abyss" style="width:auto;padding:4px 8px;font-size:11px;">
+            <option value="standard" ${set.quality !== "light" ? "selected" : ""}>標準（高演出）</option>
+            <option value="light" ${set.quality === "light" ? "selected" : ""}>軽量・省電力</option>
+          </select>
+        </label>
+        <label style="display:flex;justify-content:space-between;align-items:center;">
+          <span>ダメージ数値表示</span>
+          <input type="checkbox" id="tset-chk-dmg" ${set.showDamage !== false ? "checked" : ""} />
+        </label>
+        <label style="display:flex;justify-content:space-between;align-items:center;">
+          <span>画面揺れ演出</span>
+          <input type="checkbox" id="tset-chk-shake" ${set.screenShake !== false ? "checked" : ""} />
+        </label>
+        <label style="display:flex;justify-content:space-between;align-items:center;">
+          <span>オート戦闘デフォルト</span>
+          <input type="checkbox" id="tset-chk-auto" ${set.autoBattle ? "checked" : ""} />
+        </label>
+        <label style="font-size:11px;">オートHP回復しきい値：<b id="tval-heal-th">${healPct}%</b>
+          <input type="range" id="tset-rng-heal" min="20" max="80" step="5" value="${healPct}" style="width:100%;" />
+        </label>
+      </div>
+    `,
+      { hideHome: true },
+    );
+
+    document
+      .getElementById("tset-chk-sound")
+      ?.addEventListener("change", (e) => {
+        st.settings.soundEnabled = e.target.checked;
+        if (SOUND) SOUND.setEnabled(e.target.checked);
+        STATE.saveGame();
+      });
+
+    const bindRange = (id, labelId, key, isPercentFloat) => {
+      document.getElementById(id)?.addEventListener("input", (e) => {
+        const v = Number(e.target.value);
+        const lbl = document.getElementById(labelId);
+        if (lbl) lbl.textContent = `${v}%`;
+        st.settings[key] = isPercentFloat ? v / 100 : v;
+        if (isPercentFloat && SOUND && SOUND.setVolumes) {
+          SOUND.setVolumes({
+            bgm: st.settings.bgmVolume,
+            se: st.settings.seVolume,
+            env: st.settings.envVolume,
+          });
+        }
+        STATE.saveGame();
+      });
+    };
+    bindRange("tset-rng-bgm", "tval-bgm-vol", "bgmVolume", true);
+    bindRange("tset-rng-se", "tval-se-vol", "seVolume", true);
+    bindRange("tset-rng-env", "tval-env-vol", "envVolume", true);
+    bindRange("tset-rng-heal", "tval-heal-th", "autoHealThreshold", false);
+
+    document
+      .getElementById("tset-sel-quality")
+      ?.addEventListener("change", (e) => {
+        st.settings.quality = e.target.value;
+        STATE.saveGame();
+      });
+    document.getElementById("tset-chk-dmg")?.addEventListener("change", (e) => {
+      st.settings.showDamage = e.target.checked;
+      STATE.saveGame();
+    });
+    document
+      .getElementById("tset-chk-shake")
+      ?.addEventListener("change", (e) => {
+        st.settings.screenShake = e.target.checked;
+        STATE.saveGame();
+      });
+    document
+      .getElementById("tset-chk-auto")
+      ?.addEventListener("change", (e) => {
+        st.settings.autoBattle = e.target.checked;
+        STATE.saveGame();
+      });
+  }
+
   function openNewsModal() {
+
     const items = Array.isArray(DATA.newsItems) ? DATA.newsItems : [];
     const html = items.length
       ? items
@@ -1005,7 +1117,8 @@
         遊ぶセーブスロットを選んでください。（最大3スロット保存）
       </div>
       ${listHtml}
-    `
+    `,
+      { hideHome: true }
     );
 
     document.querySelectorAll("[data-start-slot]").forEach((btn) => {
@@ -2653,6 +2766,14 @@
       ?.addEventListener("click", () => handleModalAction("terms"));
     document
       .getElementById("btn-title-transfer")
+      ?.addEventListener("click", () => handleModalAction("transfer"));
+    document
+      .getElementById("btn-title-settings")
+      ?.addEventListener("click", () => {
+        if (SOUND) SOUND.playSe("click");
+        openTitleSettingsModal();
+      });
+
       ?.addEventListener("click", () => handleModalAction("transfer"));
 
     document.getElementById("btn-shop-back")?.addEventListener("click", () => {
