@@ -912,21 +912,60 @@
     openModal("お知らせ", html, { hideHome: fromTitle });
   }
 
-  function openTermsModal() {
+  function openTermsModal(activeTab = "terms") {
     const fromTitle = !document
       .getElementById("screen-top")
       ?.classList.contains("active");
+
+    const tabContents = {
+      terms: `
+        <div class="card-dark" style="line-height:1.7;color:#cbd5e1;font-size:11.5px;">
+          <p><strong>第1条（適用）</strong><br>本規約は、${escapeHtml(CFG.studio)}（以下「当方」）が提供するゲーム『${escapeHtml(CFG.appName)}』（以下「本作」）の利用条件を定めるものです。</p>
+          <p style="margin-top:8px;"><strong>第2条（セーブデータと引継ぎ）</strong><br>進行データは端末内ストレージ（IndexedDB等）に保存されます。ブラウザのキャッシュ削除・端末故障等によるデータ消失について当方は責任を負いません。クラウド引継ぎコードのデータ保持期限は発行から90日間です。</p>
+          <p style="margin-top:8px;"><strong>第3条（禁止事項）</strong><br>セーブデータや通信の不正改ざん、リバースエンジニアリング、サーバーへ過度な負荷をかける行為を禁止します。</p>
+          <p style="margin-top:8px;"><strong>第4条（免責・変更）</strong><br>当方は予告なく本作の仕様変更・メンテナンス・提供終了を行うことがあります。</p>
+        </div>`,
+      privacy: `
+        <div class="card-dark" style="line-height:1.7;color:#cbd5e1;font-size:11.5px;">
+          <p><strong>1. 個人情報の非収集</strong><br>本作はアカウント登録を必要とせず、氏名・メールアドレス・電話番号等の個人情報を一切収集しません。</p>
+          <p style="margin-top:8px;"><strong>2. クラウド引継ぎデータ</strong><br>ユーザーが明示的に「引継ぎコード発行」を行った場合のみ、ゲーム進行データをCloudflare KVへ暗号化署名付きで一時保存し、90日経過後に自動削除します。</p>
+          <p style="margin-top:8px;"><strong>3. 不正アクセス対策</strong><br>連打・総当たり攻撃防止のため、接続元IPアドレスを復元不可能な形式（ハッシュ値）に変換し、短時間のみ回数制限に利用します。</p>
+        </div>`,
+      tokushoho: `
+        <div class="card-dark" style="line-height:1.7;color:#cbd5e1;font-size:11.5px;">
+          <p><strong>販売事業者・運営統括責任者：</strong>${escapeHtml(CFG.studio)}（代表：${escapeHtml(CFG.developer)}）</p>
+          <p style="margin-top:6px;"><strong>提供形態・価格：</strong>ブラウザ先行公開版は無料。将来のAndroid版（買い切り／追加DLC）の価格は各ストア購入画面に表示します。</p>
+          <p style="margin-top:6px;"><strong>支払方法・返品：</strong>各プラットフォーム（Google Play等）の決済規定および返金ポリシーに準拠します。デジタルコンテンツの性質上、購入後の返品・キャンセルはお受けできません。</p>
+          <p style="margin-top:6px;"><strong>お問い合わせ窓口：</strong>X（@abyss_code_ai）または公式ポータルサイトよりご連絡ください。所在地・電話番号は請求があった場合に遅滞なく開示いたします。</p>
+        </div>`,
+      rights: `
+        <div class="card-dark" style="line-height:1.7;color:#cbd5e1;font-size:11.5px;">
+          <p><strong>著作権表記</strong><br>© 2026 ${escapeHtml(CFG.studio)} / ${escapeHtml(CFG.developer)}. All Rights Reserved.</p>
+          <p style="margin-top:8px;"><strong>アセット・権利について</strong><br>本作に含まれるプログラム、シナリオ、イラスト、BGM等の著作権および関連権利は当方に帰属します。無断転載・二次配布を禁じます。</p>
+          <p style="margin-top:8px;"><strong>アプリ情報</strong><br>${escapeHtml(CFG.appName)}（${escapeHtml(CFG.version)}）</p>
+        </div>`
+    };
+
     openModal(
-      "利用規約・免責事項",
+      "規約・ポリシー・権利表記",
       `
-      <div class="card-dark" style="line-height:1.65;color:#cbd5e1;">
-        <p><strong>1. データ保存について：</strong> 本作の進行データはご利用の端末内ブラウザ（localStorage）に保存されます。ブラウザのキャッシュ削除や端末初期化にご注意ください。</p>
-        <p style="margin-top:8px;"><strong>2. 連携・引継ぎ：</strong> 短い合言葉（ABYSS-XXXXX-XXXXX）によるデータ連携をご利用いただけます。</p>
-        <p style="margin-top:8px;"><strong>3. 制作表記：</strong> ${escapeHtml(CFG.appName)} / ${escapeHtml(CFG.studio)}（${escapeHtml(CFG.developer)}）</p>
+      <div class="tab-bar four-cols">
+        <button type="button" class="tab-btn ${activeTab === "terms" ? "active" : ""}" data-terms-tab="terms">利用規約</button>
+        <button type="button" class="tab-btn ${activeTab === "privacy" ? "active" : ""}" data-terms-tab="privacy">プライバシー</button>
+        <button type="button" class="tab-btn ${activeTab === "tokushoho" ? "active" : ""}" data-terms-tab="tokushoho">特商法</button>
+        <button type="button" class="tab-btn ${activeTab === "rights" ? "active" : ""}" data-terms-tab="rights">権利表記</button>
       </div>
+      ${tabContents[activeTab] || tabContents.terms}
     `,
       { hideHome: fromTitle }
     );
+
+    document.querySelectorAll("[data-terms-tab]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (SOUND) SOUND.playSe("click");
+        openTermsModal(btn.dataset.termsTab);
+      });
+    });
   }
 
   async function openSlotSelectModal() {

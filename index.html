@@ -7,6 +7,8 @@
       content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
     />
     <title>abyss -深淵のダンジョン-</title>
+    <meta name="theme-color" content="#0d0f17" />
+    <link rel="manifest" href="manifest.json" />
     <link rel="stylesheet" href="css/style.css" />
   </head>
   <body>
@@ -715,5 +717,12 @@
     <!-- テスト環境限定（本番公開時はこの1行と js/admin/ フォルダを除外） -->
     <script src="js/admin/admin_panel.js"></script>
     <script src="js/main.js"></script>
+    <script>
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", () => {
+          navigator.serviceWorker.register("./sw.js").catch(() => {});
+        });
+      }
+    </script>
   </body>
 </html>
