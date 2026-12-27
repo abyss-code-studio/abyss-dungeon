@@ -1925,6 +1925,10 @@ body {
   overflow: hidden;
 }
 
+.modal-window.fixed-height {
+  height: 82dvh;
+}
+
 .modal-header {
   display: flex;
   justify-content: space-between;
@@ -1963,6 +1967,35 @@ body {
   flex-direction: column;
   gap: 10px;
   font-size: 12px;
+}
+
+.modal-body > .tab-bar:first-child,
+.modal-body > .sticky-top-bar {
+  position: sticky;
+  top: -14px;
+  z-index: 8;
+  background: #141828;
+  padding: 12px 0 8px;
+  margin: -14px 0 2px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.modal-body > .tab-bar:first-child {
+  flex-direction: row;
+  gap: 6px;
+}
+
+.feature-scroll-body > .sticky-top-bar {
+  position: sticky;
+  top: -12px;
+  z-index: 8;
+  background: #0a0c16;
+  padding: 10px 0 8px;
+  margin: -12px 0 2px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .tab-bar {
@@ -2020,7 +2053,8 @@ body {
 
 .spirit-showcase-box.pt-showcase {
   width: 100%;
-  height: 104px;
+  flex: 1;
+  min-height: 210px;
 }
 
 .spirit-showcase-box.tile-showcase {
@@ -2165,22 +2199,32 @@ body {
   }
 }
 
-/* パーティー3枠表示 */
+/* パーティー3枠表示（画面いっぱい大型化） */
 .pt-three-slots {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 8px;
+  flex: 1;
+  min-height: 0;
+  align-items: stretch;
 }
 
 .pt-slot-card {
   background: rgba(16, 20, 36, 0.92);
-  border: 1.5px solid rgba(255, 255, 255, 0.14);
+  border: 1.5px solid rgba(255, 255, 255, 0.16);
   border-radius: 12px;
   padding: 7px;
   display: flex;
   flex-direction: column;
+  justify-content: space-between;
   gap: 6px;
   cursor: pointer;
+  height: 100%;
+}
+
+.pt-slot-card:active {
+  transform: scale(0.98);
+  border-color: #e4be6a;
 }
 
 .pt-slot-card.selected {
@@ -2200,8 +2244,17 @@ body {
 
 .pt-slot-stats {
   font-size: 10px;
-  line-height: 1.38;
+  line-height: 1.45;
   color: #cbd5e1;
+  background: rgba(8, 10, 18, 0.55);
+  border-radius: 8px;
+  padding: 6px 5px;
+}
+
+.spirit-tile.selected-pick {
+  border-color: #f4cf72;
+  background: rgba(244, 207, 114, 0.16);
+  box-shadow: 0 0 12px rgba(244, 207, 114, 0.45);
 }
 
 /* 所持英霊グリッド */

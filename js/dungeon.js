@@ -81,7 +81,7 @@
     projectiles: [],
     particles: [],
     floatingTexts: [],
-    logs: [],
+    logs: []
   };
 
   let playerEnt = {
@@ -100,7 +100,7 @@
     skillCooldowns: [0, 0],
     stuckTimer: 0,
     lastCheckX: 0,
-    lastCheckY: 0,
+    lastCheckY: 0
   };
 
   let followerEnts = [];
@@ -112,12 +112,12 @@
     originY: 0,
     dx: 0,
     dy: 0,
-    active: false,
+    active: false
   };
   let pinchState = {
     active: false,
     startDist: 0,
-    startZoom: 1.0,
+    startZoom: 1.0
   };
 
   let camera = { x: 0, y: 0 };
@@ -136,7 +136,7 @@
       floor: floorData.floor,
       biomeId: floorData.biome ? floorData.biome.id : "grass",
       roomType: floorData.roomType,
-      isBossFloor: isBossActive,
+      isBossFloor: isBossActive
     };
     if (isBossActive) {
       SOUND.playBgm("boss", contextInfo);
@@ -266,7 +266,7 @@
 
     const tiles = Array.from({ length: MAP_H }, () => Array(MAP_W).fill(0));
     const explored = Array.from({ length: MAP_H }, () =>
-      Array(MAP_W).fill(false),
+      Array(MAP_W).fill(false)
     );
     const rooms = [];
 
@@ -337,7 +337,7 @@
         w: aw,
         h: ah,
         cx: Math.floor(ax + aw / 2),
-        cy: Math.floor(ay + ah / 2),
+        cy: Math.floor(ay + ah / 2)
       };
       rooms.push(arena);
       for (let yy = ay; yy < ay + ah; yy++) {
@@ -362,7 +362,7 @@
             x < r.x + r.w + 2 &&
             x + w + 2 > r.x &&
             y < r.y + r.h + 2 &&
-            y + h + 2 > r.y,
+            y + h + 2 > r.y
         );
         if (overlaps) continue;
 
@@ -372,7 +372,7 @@
           w,
           h,
           cx: Math.floor(x + w / 2),
-          cy: Math.floor(y + h / 2),
+          cy: Math.floor(y + h / 2)
         });
         for (let yy = y; yy < y + h; yy++) {
           for (let xx = x; xx < x + w; xx++) {
@@ -444,7 +444,7 @@
         treasureChests.push({
           x: (tr.cx + (i % 2 === 0 ? -1 : 1) + 0.5) * TILE,
           y: (tr.cy + (i < 2 ? -1 : 1) + 0.5) * TILE,
-          opened: false,
+          opened: false
         });
       }
     }
@@ -490,7 +490,7 @@
         atk: Math.round(tpl.atk * scaleMult),
         def: Math.round(tpl.def * scaleMult),
         spd: tpl.spd,
-        atkCooldown: 0.7 + Math.random() * 0.6,
+        atkCooldown: 0.7 + Math.random() * 0.6
       });
       st.bestiarySeen[tpl.id] = true;
     }
@@ -519,7 +519,7 @@
         atk: Math.round(bTpl.atk * bMult),
         def: Math.round(bTpl.def * bMult),
         spd: 0.95,
-        atkCooldown: 1.0,
+        atkCooldown: 1.0
       };
       enemies.push(boss);
       st.bestiarySeen[bTpl.id] = true;
@@ -543,7 +543,7 @@
       projectiles: [],
       particles: [],
       floatingTexts: [],
-      logs: [],
+      logs: []
     };
 
     syncPartyEntities();
@@ -560,7 +560,7 @@
             : "ABYSS FLOOR",
         cutinTitle,
         cutinDesc,
-        themeClass,
+        themeClass
       );
     }
     pushLog(`${cutinTitle}（${biome.name}）へ進入`);
@@ -599,7 +599,7 @@
         atkCooldown: 0.5,
         stuckTime: 0,
         lastX: playerEnt.x,
-        lastY: playerEnt.y,
+        lastY: playerEnt.y
       };
     });
   }
@@ -609,7 +609,7 @@
       [px - radius, py - radius],
       [px + radius, py - radius],
       [px - radius, py + radius],
-      [px + radius, py + radius],
+      [px + radius, py + radius]
     ];
     for (const [x, y] of pts) {
       const tx = Math.floor(x / TILE);
@@ -632,7 +632,7 @@
     if (sx === gx && sy === gy) return { x: goalX, y: goalY };
 
     const visited = Array.from({ length: MAP_H }, () =>
-      Array(MAP_W).fill(false),
+      Array(MAP_W).fill(false)
     );
     const parent = Array.from({ length: MAP_H }, () => Array(MAP_W).fill(null));
     const q = [[sx, sy]];
@@ -642,7 +642,7 @@
       [1, 0],
       [-1, 0],
       [0, 1],
-      [0, -1],
+      [0, -1]
     ];
     let found = false;
     while (q.length > 0) {
@@ -673,7 +673,7 @@
     }
     return {
       x: (cur[0] + 0.5) * TILE,
-      y: (cur[1] + 0.5) * TILE,
+      y: (cur[1] + 0.5) * TILE
     };
   }
 
@@ -730,7 +730,7 @@
       y,
       text,
       color: color || "#fff",
-      life: 0.75,
+      life: 0.75
     });
   }
 
@@ -744,7 +744,7 @@
         vx: Math.cos(ang) * spd,
         vy: Math.sin(ang) * spd,
         color,
-        life: 0.35 + Math.random() * 0.2,
+        life: 0.35 + Math.random() * 0.2
       });
     }
   }
@@ -768,7 +768,7 @@
     } else {
       playerEnt.atkCooldown = Math.max(
         0.22,
-        0.52 / Math.max(0.7, playerEnt.spd),
+        0.52 / Math.max(0.7, playerEnt.spd)
       );
       if (window.ABYSS_SOUND) window.ABYSS_SOUND.playSe("attack");
     }
@@ -794,22 +794,21 @@
         const rawDmg = Math.max(
           4,
           Math.round(
-            (playerEnt.atk * mult - en.def * 0.45) *
-              (0.9 + Math.random() * 0.2),
-          ),
+            (playerEnt.atk * mult - en.def * 0.45) * (0.9 + Math.random() * 0.2)
+          )
         );
         en.hp -= rawDmg;
         spawnBurst(
           en.x,
           en.y,
           isSkill ? "#c084fc" : "#ffd166",
-          isSkill ? 12 : 6,
+          isSkill ? 12 : 6
         );
         addFloatingText(
           en.x,
           en.y - 12,
           `-${rawDmg}`,
-          isSkill ? "#e0aaff" : "#ffe66d",
+          isSkill ? "#e0aaff" : "#ffe66d"
         );
       }
     });
@@ -823,7 +822,7 @@
         vy: Math.sin(ang) * 280,
         dmg: Math.max(5, Math.round(playerEnt.atk * mult * 0.85)),
         color: isSkill ? "#c084fc" : "#7dd3fc",
-        life: 0.45,
+        life: 0.45
       });
     } else if (isSkill) {
       pushLog(`${st.player.name}の「${skillName}」発動！`);
@@ -879,10 +878,10 @@
       }
       const mhMult = en.isMH ? CFG.rewards.monsterHouseMult : 1.0;
       const goldGain = Math.round(
-        (en.isBoss ? 300 : 28) * (1 + (floorData.chapter - 1) * 0.35) * mhMult,
+        (en.isBoss ? 300 : 28) * (1 + (floorData.chapter - 1) * 0.35) * mhMult
       );
       const expGain = Math.round(
-        (en.isBoss ? 180 : 26) * (1 + (floorData.chapter - 1) * 0.28) * mhMult,
+        (en.isBoss ? 180 : 26) * (1 + (floorData.chapter - 1) * 0.28) * mhMult
       );
       st.currencies.gold += goldGain;
       const lvUp = STATE.addExp(expGain);
@@ -906,12 +905,19 @@
 
       if (Math.random() * 100 < (en.isBoss ? 88 : 16)) {
         const dropped = generateRandomEquip(floorData.chapter, en.isBoss);
-        st.equips.push(dropped);
-        if (dropped.rarity === "legendary" || dropped.rarity === "mythic") {
-          showRareDropCelebration(dropped.rarity, dropped.name);
-          pushLog(`✦【希少獲得】${dropped.name}を入手！`);
+        const autoRes = tryAutoDecomposeEquip(dropped);
+        if (autoRes) {
+          pushLog(
+            `[自動分解] ${dropped.name} → 石+${autoRes.stones} / +${autoRes.gold}G`
+          );
         } else {
-          pushLog(`装備入手：「${dropped.name}」`);
+          st.equips.push(dropped);
+          if (dropped.rarity === "legendary" || dropped.rarity === "mythic") {
+            showRareDropCelebration(dropped.rarity, dropped.name);
+            pushLog(`✦【希少獲得】${dropped.name}を入手！`);
+          } else {
+            pushLog(`装備入手：「${dropped.name}」`);
+          }
         }
       }
 
@@ -930,6 +936,30 @@
     if (floorData.boss && floorData.boss.hp <= 0) {
       floorData.boss = null;
     }
+  }
+
+  function tryAutoDecomposeEquip(eq) {
+    const st = STATE.get();
+    const limitKey = (st.settings && st.settings.autoDecomposeRarity) || "none";
+    if (limitKey === "none") return null;
+    const rankMap = {
+      common: 1,
+      uncommon: 2,
+      rare: 3,
+      epic: 4,
+      legendary: 5,
+      mythic: 6
+    };
+    const eqRank = rankMap[eq.rarity] || 1;
+    const limitRank = rankMap[limitKey] || 0;
+    if (eqRank > limitRank) return null;
+    const rObj =
+      DATA.rarities.find((r) => r.key === eq.rarity) || DATA.rarities[0];
+    const stones = Math.max(1, Math.round(2 * rObj.mult));
+    const gold = Math.max(20, Math.round(40 * rObj.mult));
+    st.currencies.stones += stones;
+    st.currencies.gold += gold;
+    return { stones, gold, rarityName: rObj.name };
   }
 
   function generateRandomEquip(chapter, isBoss) {
@@ -956,7 +986,7 @@
       def: slot === "武器" ? 0 : 6 + chapter * 3,
       hp: 15 + chapter * 12,
       isStaff: false,
-      armorType: slot === "鎧" ? "light" : null,
+      armorType: slot === "鎧" ? "light" : null
     };
   }
 
@@ -988,7 +1018,7 @@
       st.progress.floor = nextFloor;
       STATE.saveGame();
       pushLog(
-        `深淵の守護者 ${bossEnt ? bossEnt.name : ""} を撃破！ B${nextFloor}Fへ進む`,
+        `深淵の守護者 ${bossEnt ? bossEnt.name : ""} を撃破！ B${nextFloor}Fへ進む`
       );
       generateFloor(CFG.maxChapter, nextFloor, false);
     } else if (clearedCh < CFG.maxChapter) {
@@ -1054,18 +1084,26 @@
         }
         if (Math.random() < 0.45) {
           const eq = generateRandomEquip(floorData.chapter, false);
-          st.equips.push(eq);
-          rewardItems.push(`装備「${eq.name}」`);
-          if (eq.rarity === "legendary" || eq.rarity === "mythic") {
-            showRareDropCelebration(eq.rarity, eq.name);
+          const autoRes = tryAutoDecomposeEquip(eq);
+          if (autoRes) {
+            rewardItems.push(
+              `[自動分解] ${eq.name} → 石+${autoRes.stones} / +${autoRes.gold}G`
+            );
+          } else {
+            st.equips.push(eq);
+            rewardItems.push(`装備「${eq.name}」`);
+            if (eq.rarity === "legendary" || eq.rarity === "mythic") {
+              showRareDropCelebration(eq.rarity, eq.name);
+            }
           }
         }
+
         spawnBurst(ch.x, ch.y, "#f4cf72", 14);
         pushLog(`宝箱開封：${rewardItems.join(" / ")}`);
         openChestPopup(
           "秘宝の宝箱を開封！",
           "深淵の財宝を獲得しました",
-          rewardItems,
+          rewardItems
         );
       }
     });
@@ -1080,11 +1118,11 @@
       try {
         const nextChapter = Math.max(
           1,
-          Number(floorData.chapter) || st.progress.chapter || 1,
+          Number(floorData.chapter) || st.progress.chapter || 1
         );
         const nextFloor = Math.max(
           1,
-          (Number(floorData.floor) || st.progress.floor || 1) + 1,
+          (Number(floorData.floor) || st.progress.floor || 1) + 1
         );
         st.player.hp = Math.max(1, playerEnt.hp);
         st.player.mp = Math.max(0, playerEnt.mp);
@@ -1135,11 +1173,11 @@
         st.consumables[chosenRev.id] -= 1;
         fallenSpirit.hp = Math.max(
           1,
-          Math.round(fallenSpirit.maxHp * chosenRev.power),
+          Math.round(fallenSpirit.maxHp * chosenRev.power)
         );
         fallenSpirit.mp = Math.max(
           1,
-          Math.round((fallenSpirit.maxMp || 30) * 0.5),
+          Math.round((fallenSpirit.maxMp || 30) * 0.5)
         );
         autoItemCooldown = 2.8;
         spawnBurst(fallenSpirit.x, fallenSpirit.y, "#fde047", 12);
@@ -1147,7 +1185,7 @@
           fallenSpirit.x,
           fallenSpirit.y - 14,
           "蘇生！",
-          "#fde047",
+          "#fde047"
         );
         pushLog(`[AUTO] ${fallenSpirit.name}に${chosenRev.name}を使用！`);
         return;
@@ -1168,7 +1206,7 @@
           playerEnt.x,
           playerEnt.y - 14,
           `HP+${pot.power}`,
-          "#4ade80",
+          "#4ade80"
         );
         pushLog(`[AUTO] ${pot.name}でHP回復`);
         return;
@@ -1177,7 +1215,7 @@
 
     // 3. 同行英霊のHP不足判定（45%以下で発動）
     const injuredSpirit = followerEnts.find(
-      (f) => f.hp > 0 && f.hp / Math.max(1, f.maxHp) <= 0.45,
+      (f) => f.hp > 0 && f.hp / Math.max(1, f.maxHp) <= 0.45
     );
     if (injuredSpirit) {
       const missingSpHp = injuredSpirit.maxHp - injuredSpirit.hp;
@@ -1187,14 +1225,14 @@
         st.consumables[pot.id] -= 1;
         injuredSpirit.hp = Math.min(
           injuredSpirit.maxHp,
-          injuredSpirit.hp + pot.power,
+          injuredSpirit.hp + pot.power
         );
         autoItemCooldown = 2.8;
         addFloatingText(
           injuredSpirit.x,
           injuredSpirit.y - 14,
           `HP+${pot.power}`,
-          "#4ade80",
+          "#4ade80"
         );
         pushLog(`[AUTO] ${injuredSpirit.name}に${pot.name}を使用`);
         return;
@@ -1215,7 +1253,7 @@
           playerEnt.x,
           playerEnt.y - 14,
           `MP+${mpPot.power}`,
-          "#60a5fa",
+          "#60a5fa"
         );
         pushLog(`[AUTO] ${mpPot.name}でMP回復`);
       }
@@ -1282,7 +1320,7 @@
         if (playerEnt.stuckTimer >= 0.45) {
           const movedSinceCheck = Math.hypot(
             playerEnt.x - playerEnt.lastCheckX,
-            playerEnt.y - playerEnt.lastCheckY,
+            playerEnt.y - playerEnt.lastCheckY
           );
           if (movedSinceCheck < 6) {
             const cx = (Math.floor(playerEnt.x / TILE) + 0.5) * TILE;
@@ -1352,7 +1390,7 @@
 
       if (f.atkCooldown <= 0) {
         const nearEn = floorData.enemies.find(
-          (e) => e.hp > 0 && Math.hypot(e.x - f.x, e.y - f.y) < 98,
+          (e) => e.hp > 0 && Math.hypot(e.x - f.x, e.y - f.y) < 98
         );
         if (nearEn) {
           f.atkCooldown = 0.85;
@@ -1447,7 +1485,7 @@
     const st = STATE.get();
     const startRoom = (floorData.rooms && floorData.rooms[0]) || {
       cx: 6,
-      cy: 6,
+      cy: 6
     };
     playerEnt.x = (startRoom.cx + 0.5) * TILE;
     playerEnt.y = (startRoom.cy + 0.5) * TILE;
@@ -1473,7 +1511,7 @@
       playerEnt.x,
       playerEnt.y - 16,
       "初期地点へリスポーン！",
-      "#7dd3fc",
+      "#7dd3fc"
     );
     pushLog(`B${floorData.floor}Fの初期地点へリスポーンしました`);
     STATE.saveGame();
@@ -1530,7 +1568,7 @@
         st.consumables[k] -= 1;
         playerEnt.hp = Math.max(
           1,
-          Math.round(playerEnt.maxHp * (tpl ? tpl.power : 0.5)),
+          Math.round(playerEnt.maxHp * (tpl ? tpl.power : 0.5))
         );
         st.player.hp = playerEnt.hp;
         pushLog(`${tpl ? tpl.name : "復活薬"}が発動し踏みとどまった！`);
@@ -1578,7 +1616,7 @@
         playerEnt.x,
         playerEnt.y - 14,
         `HP+${tpl.power}`,
-        "#4ade80",
+        "#4ade80"
       );
       pushLog(`${tpl.name}を使用（HP回復）`);
     } else if (tpl.type === "mp") {
@@ -1588,7 +1626,7 @@
         playerEnt.x,
         playerEnt.y - 14,
         `MP+${tpl.power}`,
-        "#60a5fa",
+        "#60a5fa"
       );
       pushLog(`${tpl.name}を使用（MP回復）`);
     }
@@ -1641,32 +1679,32 @@
         core: "186, 230, 253",
         mid: "56, 189, 248",
         outer: "2, 132, 199",
-        scale: 1.0,
+        scale: 1.0
       },
       7: {
         core: "254, 249, 195",
         mid: "250, 204, 21",
         outer: "202, 138, 4",
-        scale: 1.08,
+        scale: 1.08
       },
       8: {
         core: "243, 232, 255",
         mid: "192, 132, 252",
         outer: "126, 34, 206",
-        scale: 1.16,
+        scale: 1.16
       },
       9: {
         core: "255, 228, 230",
         mid: "244, 63, 94",
         outer: "190, 18, 60",
-        scale: 1.25,
+        scale: 1.25
       },
       10: {
         core: "255, 255, 255",
         mid: "253, 224, 71",
         outer: "244, 63, 94",
-        scale: 1.48,
-      },
+        scale: 1.48
+      }
     };
     const cfg = paletteMap[Math.min(10, enhLv)] || paletteMap[6];
     const flicker =
@@ -1692,15 +1730,15 @@
       cx,
       cy + 16,
       cx,
-      cy - 34 * cfg.scale,
+      cy - 34 * cfg.scale
     );
     pillarGrad.addColorStop(
       0,
-      `rgba(${cfg.mid}, ${enhLv >= 10 ? 0.52 : 0.34})`,
+      `rgba(${cfg.mid}, ${enhLv >= 10 ? 0.52 : 0.34})`
     );
     pillarGrad.addColorStop(
       0.55,
-      `rgba(${cfg.core}, ${enhLv >= 10 ? 0.34 : 0.2})`,
+      `rgba(${cfg.core}, ${enhLv >= 10 ? 0.34 : 0.2})`
     );
     pillarGrad.addColorStop(1, `rgba(${cfg.outer}, 0)`);
     ctx.fillStyle = pillarGrad;
@@ -1737,7 +1775,7 @@
         cx - flareW,
         cy - 6,
         cx + flareW,
-        cy - 6,
+        cy - 6
       );
       fGradH.addColorStop(0, "rgba(244, 63, 94, 0)");
       fGradH.addColorStop(0.5, "rgba(255, 250, 220, 0.78)");
@@ -1762,7 +1800,7 @@
       10,
       cx,
       cy - 8,
-      r * 1.32,
+      r * 1.32
     );
     darkMist.addColorStop(0, "rgba(6, 2, 14, 0.78)");
     darkMist.addColorStop(0.55, "rgba(24, 6, 46, 0.52)");
@@ -1780,7 +1818,7 @@
       6,
       cx,
       cy - 10,
-      r * 1.18,
+      r * 1.18
     );
     violetFlare.addColorStop(0, "rgba(216, 180, 254, 0.34)");
     violetFlare.addColorStop(0.45, "rgba(147, 51, 234, 0.42)");
@@ -1883,7 +1921,7 @@
       3,
       ch.x,
       ch.y,
-      28 * pulse,
+      28 * pulse
     );
     grad.addColorStop(0, "rgba(254, 240, 138, 0.95)");
     grad.addColorStop(0.55, "rgba(245, 158, 11, 0.68)");
@@ -1979,7 +2017,7 @@
           floorData.stairPos.x * TILE,
           floorData.stairPos.y * TILE,
           isBossAlive,
-          timeSec,
+          timeSec
         );
       }
     } else {
@@ -2015,7 +2053,7 @@
 
             if (t === 2) {
               const isBossAlive = Boolean(
-                floorData.boss && floorData.boss.hp > 0,
+                floorData.boss && floorData.boss.hp > 0
               );
               drawDistinctStaircase(px, py, isBossAlive, timeSec);
             } else if (t === 3 && !floorData.fountainUsed) {
@@ -2063,7 +2101,7 @@
 
     const gCode = st.player.gender === "female" ? "f" : "m";
     const heroImg = getDungeonImage(
-      `assets/img/hero_${gCode}_${st.player.jobId}.png`,
+      `assets/img/hero_${gCode}_${st.player.jobId}.png`
     );
     const heroFlip = Math.cos(playerEnt.facingAngle) < -0.15;
 
@@ -2079,7 +2117,7 @@
         playerEnt.y - 5,
         32,
         42,
-        heroFlip,
+        heroFlip
       )
     ) {
       ctx.fillStyle = "#38bdf8";
@@ -2095,7 +2133,7 @@
     ctx.moveTo(playerEnt.x, playerEnt.y);
     ctx.lineTo(
       playerEnt.x + Math.cos(playerEnt.facingAngle) * 20,
-      playerEnt.y + Math.sin(playerEnt.facingAngle) * 20,
+      playerEnt.y + Math.sin(playerEnt.facingAngle) * 20
     );
     ctx.strokeStyle = "#fde047";
     ctx.lineWidth = 1.5;
@@ -2130,7 +2168,7 @@
           en.y - (en.isBoss ? 12 : 2),
           size,
           size,
-          false,
+          false
         )
       ) {
         ctx.fillStyle = en.isBoss ? "#ff3b5c" : en.isMH ? "#fb7185" : "#ef4444";
@@ -2202,7 +2240,7 @@
         floorData.fountainPos.x * cellW,
         floorData.fountainPos.y * cellH,
         cellW,
-        cellH,
+        cellH
       );
     }
 
@@ -2213,7 +2251,7 @@
         (ch.x / TILE) * cellW - 1,
         (ch.y / TILE) * cellH - 1,
         2.5,
-        2.5,
+        2.5
       );
     });
 
@@ -2224,7 +2262,7 @@
         (en.x / TILE) * cellW - 1,
         (en.y / TILE) * cellH - 1,
         2.5,
-        2.5,
+        2.5
       );
     });
 
@@ -2235,7 +2273,7 @@
       (playerEnt.y / TILE) * cellH,
       3,
       0,
-      Math.PI * 2,
+      Math.PI * 2
     );
     miniCtx.fill();
   }
@@ -2249,7 +2287,7 @@
       monsterHouse: "モンスターハウス",
       treasure: "お宝部屋",
       fountain: "神秘の泉",
-      boss: "ボス階層",
+      boss: "ボス階層"
     };
 
     const biomeEl = document.getElementById("dng-biome-tag");
@@ -2285,7 +2323,7 @@
             priest: 3,
             reaper: 4,
             weaver: 4,
-            summoner: 4,
+            summoner: 4
           }[jobId] || 1;
         if (star === 2) return `assets/img/fx_spirit_star2_${grp}.png`;
         return `assets/img/fx_spirit_star1_${grp <= 2 ? 1 : 2}.png`;
@@ -2300,15 +2338,15 @@
         mp,
         maxMp,
         fxPath,
-        portraitPath,
+        portraitPath
       ) => {
         const hpPct = Math.max(
           0,
-          Math.min(100, (hp / Math.max(1, maxHp)) * 100),
+          Math.min(100, (hp / Math.max(1, maxHp)) * 100)
         );
         const mpPct = Math.max(
           0,
-          Math.min(100, (mp / Math.max(1, maxMp)) * 100),
+          Math.min(100, (mp / Math.max(1, maxMp)) * 100)
         );
         const isDead = hp <= 0;
         return `
@@ -2352,7 +2390,7 @@
         playerEnt.mp,
         playerEnt.maxMp,
         `assets/img/fx_hero_${st.player.jobId}.png`,
-        `assets/img/hero_${gCode}_${st.player.jobId}.png`,
+        `assets/img/hero_${gCode}_${st.player.jobId}.png`
       );
 
       followerEnts.forEach((f) => {
@@ -2369,7 +2407,7 @@
           curMp,
           maxMp,
           getSpiritFxPath(f.id, f.star, jobId),
-          `assets/img/spirit_${f.id}.png`,
+          `assets/img/spirit_${f.id}.png`
         );
       });
 
@@ -2384,7 +2422,7 @@
           floorData.boss.name;
         const pct = Math.max(
           0,
-          (floorData.boss.hp / floorData.boss.maxHp) * 100,
+          (floorData.boss.hp / floorData.boss.maxHp) * 100
         );
         document.getElementById("dng-boss-hp-bar").style.width = pct + "%";
       } else {
@@ -2397,7 +2435,7 @@
     if (s1Btn) {
       s1Btn.querySelector("span").textContent = (job.skills[0] || "技1").slice(
         0,
-        3,
+        3
       );
       document.getElementById("cd-skill-1").textContent =
         playerEnt.skillCooldowns[0] > 0
@@ -2407,7 +2445,7 @@
     if (s2Btn) {
       s2Btn.querySelector("span").textContent = (job.skills[1] || "技2").slice(
         0,
-        3,
+        3
       );
       document.getElementById("cd-skill-2").textContent =
         playerEnt.skillCooldowns[1] > 0
@@ -2492,14 +2530,14 @@
                 (
                   (st.settings.zoom || 1) +
                   dir * CFG.dungeonView.zoomStep
-                ).toFixed(2),
-              ),
-            ),
+                ).toFixed(2)
+              )
+            )
           );
           st.settings.zoom = nextZoom;
           updateHudDom();
         },
-        { passive: false },
+        { passive: false }
       );
 
       canvas.addEventListener(
@@ -2512,7 +2550,7 @@
           pinchState.startDist = Math.hypot(dx, dy);
           pinchState.startZoom = STATE.get().settings.zoom || 1.0;
         },
-        { passive: true },
+        { passive: true }
       );
 
       canvas.addEventListener(
@@ -2528,14 +2566,14 @@
               CFG.dungeonView.maxZoom,
               Math.max(
                 CFG.dungeonView.minZoom,
-                Number((pinchState.startZoom * ratio).toFixed(2)),
-              ),
+                Number((pinchState.startZoom * ratio).toFixed(2))
+              )
             );
             STATE.get().settings.zoom = nextZoom;
             updateHudDom();
           }
         },
-        { passive: true },
+        { passive: true }
       );
 
       canvas.addEventListener("touchend", () => {
@@ -2560,7 +2598,7 @@
           originY: oy,
           dx: 0,
           dy: 0,
-          active: true,
+          active: true
         };
         stickBase.style.left = ox + "px";
         stickBase.style.top = oy + "px";
@@ -2691,7 +2729,7 @@
             (c) =>
               !c.opened &&
               Math.floor(c.x / TILE) === x &&
-              Math.floor(c.y / TILE) === y,
+              Math.floor(c.y / TILE) === y
           );
           if (x === ptx && y === pty) bg = "#38bdf8";
           else if (t === 2) bg = "#fbbf24";
@@ -2722,6 +2760,6 @@
     useConsumableInDungeon,
     buildFullMapHtml,
     refreshParty: syncPartyEntities,
-    refreshBgm: playDungeonBgm,
+    refreshBgm: playDungeonBgm
   };
 })();

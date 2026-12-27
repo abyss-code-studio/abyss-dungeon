@@ -86,6 +86,7 @@
         showDamage: true,
         screenShake: true,
         autoHealThreshold: 50,
+        autoDecomposeRarity: "none",
         speedIndex: 0,
         zoom: 1.0
       }

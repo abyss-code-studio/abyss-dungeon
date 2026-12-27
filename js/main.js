@@ -21,6 +21,7 @@
   let activeEquipTarget = "player";
   let activeStatusTarget = "player";
   let activeForgeTarget = "player";
+  let activeForgeSort = "rarity";
   let activeSpiritSort = "rarity";
   let activeBestiaryTab = "mobs";
   let activeBagTab = "consumables";
@@ -618,6 +619,15 @@
   function openModal(title, htmlContent, options = {}) {
     document.getElementById("modal-title").textContent = title;
     document.getElementById("modal-body").innerHTML = htmlContent;
+    const winEl = document.querySelector("#modal-backdrop .modal-window");
+    if (winEl) {
+      const hasTabs =
+        options.fixedHeight === true ||
+        (options.fixedHeight !== false &&
+          (String(htmlContent).includes("tab-bar") ||
+            String(htmlContent).includes("data-adm-tab")));
+      winEl.classList.toggle("fixed-height", hasTabs);
+    }
     const homeBtn = document.getElementById("btn-modal-home");
     if (homeBtn) {
       homeBtn.classList.toggle("hidden", options.hideHome === true);
@@ -734,10 +744,22 @@
           <span>オート戦闘デフォルト</span>
           <input type="checkbox" id="set-chk-auto" ${set.autoBattle ? "checked" : ""} />
         </label>
-                <label style="font-size:11px;">オートHP回復しきい値：<b id="val-heal-th">${healPct}%</b>
+                        <label style="font-size:11px;">オートHP回復しきい値：<b id="val-heal-th">${healPct}%</b>
           <input type="range" id="set-rng-heal" min="20" max="80" step="5" value="${healPct}" style="width:100%;" />
         </label>
+        <label style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <span>ドロップ自動分解</span>
+          <select id="set-sel-autodecomp" class="input-abyss" style="width:auto;padding:4px 8px;font-size:11px;">
+            <option value="none" ${(set.autoDecomposeRarity || "none") === "none" ? "selected" : ""}>しない</option>
+            <option value="common" ${set.autoDecomposeRarity === "common" ? "selected" : ""}>コモン以下</option>
+            <option value="uncommon" ${set.autoDecomposeRarity === "uncommon" ? "selected" : ""}>アンコモン以下</option>
+            <option value="rare" ${set.autoDecomposeRarity === "rare" ? "selected" : ""}>レア以下</option>
+            <option value="epic" ${set.autoDecomposeRarity === "epic" ? "selected" : ""}>エピック以下</option>
+            <option value="legendary" ${set.autoDecomposeRarity === "legendary" ? "selected" : ""}>レジェンダリー以下</option>
+          </select>
+        </label>
       </div>
+
 
       <div class="card-dark" style="display:flex;flex-direction:column;gap:8px;">
         <div class="field-label" style="color:#f4cf72;margin:0;">▼ ストーリー・その他</div>
@@ -854,6 +876,12 @@
       st.settings.autoBattle = e.target.checked;
       STATE.saveGame();
     });
+    document
+      .getElementById("set-sel-autodecomp")
+      ?.addEventListener("change", (e) => {
+        st.settings.autoDecomposeRarity = e.target.value;
+        STATE.saveGame();
+      });
 
     document
       .getElementById("set-btn-reminiscence")
@@ -941,10 +969,22 @@
           <span>オート戦闘デフォルト</span>
           <input type="checkbox" id="tset-chk-auto" ${set.autoBattle ? "checked" : ""} />
         </label>
-        <label style="font-size:11px;">オートHP回復しきい値：<b id="tval-heal-th">${healPct}%</b>
+                <label style="font-size:11px;">オートHP回復しきい値：<b id="tval-heal-th">${healPct}%</b>
           <input type="range" id="tset-rng-heal" min="20" max="80" step="5" value="${healPct}" style="width:100%;" />
         </label>
+        <label style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <span>ドロップ自動分解</span>
+          <select id="tset-sel-autodecomp" class="input-abyss" style="width:auto;padding:4px 8px;font-size:11px;">
+            <option value="none" ${(set.autoDecomposeRarity || "none") === "none" ? "selected" : ""}>しない</option>
+            <option value="common" ${set.autoDecomposeRarity === "common" ? "selected" : ""}>コモン以下</option>
+            <option value="uncommon" ${set.autoDecomposeRarity === "uncommon" ? "selected" : ""}>アンコモン以下</option>
+            <option value="rare" ${set.autoDecomposeRarity === "rare" ? "selected" : ""}>レア以下</option>
+            <option value="epic" ${set.autoDecomposeRarity === "epic" ? "selected" : ""}>エピック以下</option>
+            <option value="legendary" ${set.autoDecomposeRarity === "legendary" ? "selected" : ""}>レジェンダリー以下</option>
+          </select>
+        </label>
       </div>
+
     `,
       { hideHome: true }
     );
@@ -998,6 +1038,12 @@
       .getElementById("tset-chk-auto")
       ?.addEventListener("change", (e) => {
         st.settings.autoBattle = e.target.checked;
+        STATE.saveGame();
+      });
+    document
+      .getElementById("tset-sel-autodecomp")
+      ?.addEventListener("change", (e) => {
+        st.settings.autoDecomposeRarity = e.target.value;
         STATE.saveGame();
       });
   }
@@ -1226,31 +1272,47 @@
       });
 
     const applyBtn = document.getElementById("btn-apply-transfer");
-    applyBtn?.addEventListener("click", async () => {
+    applyBtn?.addEventListener("click", () => {
       if (!window.ABYSS_TRANSFER) return;
-      const val = document.getElementById("input-transfer-code")?.value || "";
-      applyBtn.disabled = true;
-      const origText = applyBtn.textContent;
-      applyBtn.textContent = "復元中...";
-      const res = await window.ABYSS_TRANSFER.restoreTransferCode(val);
-      applyBtn.disabled = false;
-      applyBtn.textContent = origText;
-
-      if (!res.ok) {
-        showAbyssNotice(
-          res.message || "復元に失敗しました。",
-          "復元エラー",
-          true
-        );
+      const val = (
+        document.getElementById("input-transfer-code")?.value || ""
+      ).trim();
+      if (!val) {
+        showAbyssNotice("引継ぎコードを入力してください。", "入力エラー", true);
         return;
       }
-      STATE.importCloudState(res.data.payload);
-      showAbyssNotice("クラウドからデータを復元しました！", "復元完了");
-      closeModal();
-      if (document.getElementById("screen-top")?.classList.contains("active")) {
-        renderTopScreen();
-      }
-      updateTitleButtons();
+      const curSlot = STATE.getCurrentSlotId ? STATE.getCurrentSlotId() : 1;
+      showAbyssConfirm(
+        `現在のスロット${curSlot}のデータを上書きして、クラウドから復元しますか？`,
+        "データ復元の確認",
+        async () => {
+          applyBtn.disabled = true;
+          const origText = applyBtn.textContent;
+          applyBtn.textContent = "復元中...";
+          const res = await window.ABYSS_TRANSFER.restoreTransferCode(val);
+          applyBtn.disabled = false;
+          applyBtn.textContent = origText;
+
+          if (!res.ok) {
+            showAbyssNotice(
+              res.message || "復元に失敗しました。",
+              "復元エラー",
+              true
+            );
+            return;
+          }
+          STATE.importCloudState(res.data.payload);
+          showAbyssNotice("クラウドからデータを復元しました！", "復元完了");
+          closeModal();
+          if (
+            document.getElementById("screen-top")?.classList.contains("active")
+          ) {
+            renderTopScreen();
+          }
+          updateTitleButtons();
+        },
+        true
+      );
     });
   }
 
@@ -1346,6 +1408,12 @@
     return ids;
   }
 
+  function renderSpiritShowcaseNoZoom(spirit, sizeClass) {
+    return renderSpiritShowcaseHtml(spirit, sizeClass)
+      .replace(/data-zoom-spirit="[^"]*"/g, "")
+      .replace("zoomable-art", "");
+  }
+
   function openPartyModal() {
     const st = STATE.get();
     const slotsHtml = [0, 1, 2]
@@ -1353,36 +1421,32 @@
         const spId = st.partySpiritIds[idx];
         if (!spId) {
           return `
-          <div class="pt-slot-card ${activePartySlot === idx ? "selected" : ""}" data-pt-slot="${idx}">
+          <div class="pt-slot-card" data-pt-slot="${idx}">
+            <div style="font-size:10px;font-weight:800;color:#94a3b8;text-align:center;">SLOT ${idx + 1}</div>
             <div class="spirit-showcase-box pt-showcase">
-              <span class="spirit-layer-fallback">枠${idx + 1}<br>未編成</span>
+              <span class="spirit-layer-fallback">枠${idx + 1}<br>未編成<br><br>タップで編成</span>
             </div>
-            <div class="pt-slot-stats">タップで英霊を編成</div>
+            <div class="pt-slot-stats" style="text-align:center;color:#94a3b8;">
+              タップして英霊を選択
+            </div>
           </div>`;
         }
         const sv = STATE.getSpiritComputedStats(spId);
         return `
-        <div class="pt-slot-card ${activePartySlot === idx ? "selected" : ""}" data-pt-slot="${idx}">
-          ${renderSpiritShowcaseHtml(sv.spirit, "pt-showcase")}
-          <div class="pt-slot-stats">
-            <strong>${escapeHtml(sv.spirit.name)}</strong> (+${sv.own.lb || 0})<br>
-            Lv.${sv.level} / ${escapeHtml(sv.job.name)}<br>
-            HP:${sv.maxHp} 攻:${sv.atk}
+        <div class="pt-slot-card" data-pt-slot="${idx}">
+          <div style="display:flex;justify-content:space-between;align-items:center;font-size:10px;">
+            <strong style="color:#f4cf72;">SLOT ${idx + 1}</strong>
+            <span class="lv-tag">+${sv.own.lb || 0}凸</span>
           </div>
-        </div>`;
-      })
-      .join("");
-
-    const ownedIds = getSortedOwnedSpiritIds(activeSpiritSort);
-    const poolHtml = ownedIds
-      .map((id) => {
-        const sv = STATE.getSpiritComputedStats(id);
-        const inPt = st.partySpiritIds.includes(id);
-        return `
-        <div class="spirit-tile ${inPt ? "in-pt" : ""}" data-assign-spirit="${id}">
-          ${renderSpiritShowcaseHtml(sv.spirit, "tile-showcase")}
-          <div style="font-size:11px;font-weight:700;margin-top:4px;">${escapeHtml(sv.spirit.name)}</div>
-          <div style="font-size:9px;color:${inPt ? "#4ade80" : "#94a3b8"};">${inPt ? "編成中" : `+${sv.own.lb || 0}凸 / タップ編成`}</div>
+          ${renderSpiritShowcaseNoZoom(sv.spirit, "pt-showcase")}
+          <div class="pt-slot-stats">
+            <div style="font-size:11px;font-weight:800;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(sv.spirit.name)}</div>
+            <div style="color:#e4be6a;font-size:9.5px;">Lv.${sv.level} / ${escapeHtml(sv.job.name)}</div>
+            <div style="margin-top:3px;border-top:1px solid rgba(255,255,255,0.08);padding-top:3px;">
+              HP:${sv.maxHp} / MP:${sv.maxMp}<br>
+              攻:${sv.atk} / 防:${sv.def} / 速:${sv.spd}
+            </div>
+          </div>
         </div>`;
       })
       .join("");
@@ -1390,56 +1454,124 @@
     openModal(
       "パーティー編成（同行英霊3枠）",
       `
+      <div style="font-size:11px;color:#cbd5e1;text-align:center;">
+        変更したい枠をタップすると英霊選択画面へ移動します
+      </div>
       <div class="pt-three-slots">${slotsHtml}</div>
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;">
-        <span class="field-label" style="margin:0;">枠${activePartySlot + 1} に割り当てる英霊を選択</span>
-        <button type="button" id="btn-clear-pt-slot" class="btn-ghost-sm">枠${activePartySlot + 1}を外す</button>
-      </div>
-      <div class="tab-bar">
-        <button type="button" class="tab-btn ${activeSpiritSort === "rarity" ? "active" : ""}" data-pt-sort="rarity">レアリティ順</button>
-        <button type="button" class="tab-btn ${activeSpiritSort === "lb" ? "active" : ""}" data-pt-sort="lb">限界突破順</button>
-        <button type="button" class="tab-btn ${activeSpiritSort === "order" ? "active" : ""}" data-pt-sort="order">獲得順</button>
-      </div>
-      <div class="spirit-grid">${poolHtml}</div>
-    `
+    `,
+      { fixedHeight: true }
     );
-
-    document.querySelectorAll("[data-pt-sort]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        if (SOUND) SOUND.playSe("click");
-        activeSpiritSort = btn.dataset.ptSort;
-        openPartyModal();
-      });
-    });
 
     document.querySelectorAll("[data-pt-slot]").forEach((el) => {
       el.addEventListener("click", () => {
+        if (SOUND) SOUND.playSe("click");
         activePartySlot = parseInt(el.dataset.ptSlot, 10);
-        openPartyModal();
+        const curSpId = st.partySpiritIds[activePartySlot] || null;
+        openPartySelectModal(activePartySlot, curSpId);
+      });
+    });
+  }
+
+  function openPartySelectModal(slotIdx, pickedSpiritId) {
+    const st = STATE.get();
+    const ownedIds = getSortedOwnedSpiritIds(activeSpiritSort);
+    const pickedSv = pickedSpiritId
+      ? STATE.getSpiritComputedStats(pickedSpiritId)
+      : null;
+
+    const poolHtml = ownedIds
+      .map((id) => {
+        const sv = STATE.getSpiritComputedStats(id);
+        const inPtIdx = st.partySpiritIds.indexOf(id);
+        const isPicked = id === pickedSpiritId;
+        const statusLabel = isPicked
+          ? "選択中"
+          : inPtIdx !== -1
+            ? `枠${inPtIdx + 1}に編成中`
+            : `+${sv.own.lb || 0}凸`;
+        return `
+        <div class="spirit-tile ${inPtIdx !== -1 ? "in-pt" : ""} ${isPicked ? "selected-pick" : ""}" data-pick-spirit="${id}">
+          ${renderSpiritShowcaseNoZoom(sv.spirit, "tile-showcase")}
+          <div style="font-size:11px;font-weight:700;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(sv.spirit.name)}</div>
+          <div style="font-size:9px;color:${isPicked ? "#f4cf72" : inPtIdx !== -1 ? "#4ade80" : "#94a3b8"};">${statusLabel}</div>
+        </div>`;
+      })
+      .join("");
+
+    openModal(
+      `枠${slotIdx + 1} の英霊を選択`,
+      `
+      <div class="sticky-top-bar">
+        <div class="tab-bar" style="margin-bottom:0;">
+          <button type="button" class="tab-btn ${activeSpiritSort === "rarity" ? "active" : ""}" data-ptsel-sort="rarity">レアリティ順</button>
+          <button type="button" class="tab-btn ${activeSpiritSort === "lb" ? "active" : ""}" data-ptsel-sort="lb">限界突破順</button>
+          <button type="button" class="tab-btn ${activeSpiritSort === "order" ? "active" : ""}" data-ptsel-sort="order">獲得順</button>
+        </div>
+        <div class="card-dark" style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:7px 10px;">
+          <div style="font-size:11px;min-width:0;flex:1;">
+            選択中：<strong style="color:#f4cf72;">${pickedSv ? escapeHtml(pickedSv.spirit.name) : "なし（未編成）"}</strong>
+            ${pickedSv ? `<div style="font-size:9.5px;color:#94a3b8;">${escapeHtml(pickedSv.job.name)} / HP:${pickedSv.maxHp} 攻:${pickedSv.atk}</div>` : ""}
+          </div>
+          <div style="display:flex;gap:5px;flex-shrink:0;">
+            <button type="button" id="btn-ptsel-clear" class="btn-ghost-sm">外す</button>
+            <button type="button" id="btn-ptsel-cancel" class="btn-ghost-sm">戻る</button>
+            <button type="button" id="btn-ptsel-ok" class="btn-primary-sm">OK</button>
+          </div>
+        </div>
+      </div>
+      <div class="spirit-grid">${poolHtml}</div>
+    `,
+      { fixedHeight: true }
+    );
+
+    document.querySelectorAll("[data-ptsel-sort]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (SOUND) SOUND.playSe("click");
+        activeSpiritSort = btn.dataset.ptselSort;
+        openPartySelectModal(slotIdx, pickedSpiritId);
+      });
+    });
+
+    document.querySelectorAll("[data-pick-spirit]").forEach((el) => {
+      el.addEventListener("click", () => {
+        if (SOUND) SOUND.playSe("click");
+        openPartySelectModal(slotIdx, el.dataset.pickSpirit);
       });
     });
 
     document
-      .getElementById("btn-clear-pt-slot")
+      .getElementById("btn-ptsel-cancel")
       ?.addEventListener("click", () => {
-        st.partySpiritIds[activePartySlot] = null;
+        if (SOUND) SOUND.playSe("click");
+        openPartyModal();
+      });
+
+    document
+      .getElementById("btn-ptsel-clear")
+      ?.addEventListener("click", () => {
+        if (SOUND) SOUND.playSe("click");
+        st.partySpiritIds[slotIdx] = null;
         st.partySpiritIds = st.partySpiritIds.filter(Boolean);
         STATE.saveGame();
         openPartyModal();
       });
 
-    document.querySelectorAll("[data-assign-spirit]").forEach((el) => {
-      el.addEventListener("click", () => {
-        const spId = el.dataset.assignSpirit;
-        const existingIdx = st.partySpiritIds.indexOf(spId);
-        if (existingIdx !== -1) {
-          st.partySpiritIds.splice(existingIdx, 1);
+    document.getElementById("btn-ptsel-ok")?.addEventListener("click", () => {
+      if (SOUND) SOUND.playSe("click");
+      if (pickedSpiritId) {
+        const existingIdx = st.partySpiritIds.indexOf(pickedSpiritId);
+        if (existingIdx !== -1 && existingIdx !== slotIdx) {
+          const prevInTarget = st.partySpiritIds[slotIdx] || null;
+          st.partySpiritIds[existingIdx] = prevInTarget;
         }
-        st.partySpiritIds[activePartySlot] = spId;
+        st.partySpiritIds[slotIdx] = pickedSpiritId;
         st.partySpiritIds = st.partySpiritIds.filter(Boolean).slice(0, 3);
-        STATE.saveGame();
-        openPartyModal();
-      });
+      } else {
+        st.partySpiritIds[slotIdx] = null;
+        st.partySpiritIds = st.partySpiritIds.filter(Boolean);
+      }
+      STATE.saveGame();
+      openPartyModal();
     });
   }
 
@@ -1534,16 +1666,29 @@
     );
 
     document.getElementById("btn-do-lb")?.addEventListener("click", () => {
-      const res = FORGE_GACHA.limitBreakSpirit(spId);
-      showAbyssNotice(
-        res.msg,
-        res.ok ? "限界突破成功！" : "限界突破不可",
-        !res.ok
+      const spareCopies = Math.max(
+        0,
+        (sv.own.count || 1) - 1 - (sv.own.lb || 0)
       );
-      if (res.ok) {
-        STATE.saveGame();
-        openSpiritDetailModal(spId);
-      }
+      const costText =
+        spareCopies > 0 ? "重複魂を1個消費" : `英霊魂を ${sp.star * 2}個 消費`;
+      showAbyssConfirm(
+        `${sp.name}を限界突破（+${(sv.own.lb || 0) + 1}凸）しますか？\n（${costText}します）`,
+        "限界突破の確認",
+        () => {
+          const res = FORGE_GACHA.limitBreakSpirit(spId);
+          showAbyssNotice(
+            res.msg,
+            res.ok ? "限界突破成功！" : "限界突破不可",
+            !res.ok
+          );
+          if (res.ok) {
+            STATE.saveGame();
+            openSpiritDetailModal(spId);
+          }
+        },
+        false
+      );
     });
   }
 
@@ -1605,8 +1750,9 @@
         const rObj = item
           ? DATA.rarities.find((r) => r.key === item.rarity) || DATA.rarities[0]
           : null;
+        const isLocked = Boolean(item && item.is_locked);
         return `
-        <div class="card-dark" style="display:flex;justify-content:space-between;align-items:center;">
+        <div class="card-dark" style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
           <div>
             <small style="color:#94a3b8;">${slot}</small>
             <div>
@@ -1614,7 +1760,14 @@
               ${item ? `<div style="font-size:10px;color:#cbd5e1;">攻+${item.atk} 防+${item.def} HP+${item.hp}</div>` : ""}
             </div>
           </div>
-          ${item ? `<button type="button" class="btn-ghost-sm" data-unequip-slot="${slot}">外す</button>` : ""}
+          ${
+            item
+              ? `<div style="display:flex;gap:4px;align-items:center;flex-shrink:0;">
+                  <button type="button" class="btn-ghost-sm" data-eq-lock="${item.uid}" title="保護ロック" style="padding:5px 7px;color:${isLocked ? "#facc15" : "#64748b"};border-color:${isLocked ? "rgba(250,204,21,0.65)" : "rgba(255,255,255,0.16)"};">${isLocked ? "★" : "☆"}</button>
+                  <button type="button" class="btn-ghost-sm" data-unequip-slot="${slot}">外す</button>
+                </div>`
+              : ""
+          }
         </div>`;
       })
       .join("");
@@ -1677,14 +1830,18 @@
         const rObj =
           DATA.rarities.find((r) => r.key === eq.rarity) || DATA.rarities[0];
         const isEq = allEquippedSet.has(eq.uid);
+        const isLocked = Boolean(eq.is_locked);
         return `
-        <div class="card-dark" style="display:flex;justify-content:space-between;align-items:center;${isEq ? "border-color:rgba(228,190,106,0.45);" : ""}">
-          <div>
+        <div class="card-dark" style="display:flex;justify-content:space-between;align-items:center;gap:6px;${isEq ? "border-color:rgba(228,190,106,0.45);" : isLocked ? "border-color:rgba(250,204,21,0.55);" : ""}">
+          <div style="min-width:0;flex:1;">
             <strong style="color:${rObj.color};">${escapeHtml(eq.name)}</strong> ${eq.enhance ? `+${eq.enhance}` : ""} <small>[${eq.slot} / ${rObj.name}]</small>
             ${isEq ? '<span style="font-size:9px;background:#f4cf72;color:#141008;font-weight:800;padding:1px 5px;border-radius:4px;margin-left:4px;">装備中</span>' : ""}
             <div style="font-size:10px;color:#94a3b8;">攻+${eq.atk} 防+${eq.def} HP+${eq.hp}</div>
           </div>
-          <button type="button" class="btn-primary-sm" data-equip-uid="${eq.uid}">装備</button>
+          <div style="display:flex;gap:4px;align-items:center;flex-shrink:0;">
+            <button type="button" class="btn-ghost-sm" data-eq-lock="${eq.uid}" title="保護ロック" style="padding:5px 7px;color:${isLocked ? "#facc15" : "#64748b"};border-color:${isLocked ? "rgba(250,204,21,0.65)" : "rgba(255,255,255,0.16)"};">${isLocked ? "★" : "☆"}</button>
+            <button type="button" class="btn-primary-sm" data-equip-uid="${eq.uid}">装備</button>
+          </div>
         </div>`;
       })
       .join("");
@@ -1748,6 +1905,17 @@
         curTarget.eqMap[btn.dataset.unequipSlot] = null;
         STATE.saveGame();
         renderTopScreen();
+        openEquipModal();
+      });
+    });
+
+    document.querySelectorAll("[data-eq-lock]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const eq = STATE.getEquipByUid(btn.dataset.eqLock);
+        if (!eq) return;
+        eq.is_locked = !eq.is_locked;
+        if (SOUND) SOUND.playSe("click");
+        STATE.saveGame();
         openEquipModal();
       });
     });
@@ -1925,11 +2093,19 @@
 
       document.getElementById("btn-reset-sp")?.addEventListener("click", () => {
         const refund = p.stats.vit + p.stats.mnd + p.stats.str + p.stats.agi;
-        p.stats = { vit: 0, mnd: 0, str: 0, agi: 0 };
-        p.sp += refund;
-        STATE.saveGame();
-        renderTopScreen();
-        openStatusModal();
+        if (refund <= 0) return;
+        showAbyssConfirm(
+          `振り分けたステータス（${refund} SP分）をすべてリセットしますか？`,
+          "再割り振りの確認",
+          () => {
+            p.stats = { vit: 0, mnd: 0, str: 0, agi: 0 };
+            p.sp += refund;
+            STATE.saveGame();
+            renderTopScreen();
+            openStatusModal();
+          },
+          true
+        );
       });
     } else {
       const sv = STATE.getSpiritComputedStats(curTarget.key);
@@ -1978,9 +2154,22 @@
       document
         .getElementById("btn-reset-sp-spirit")
         ?.addEventListener("click", () => {
-          st.spiritStats[curTarget.key] = { vit: 0, mnd: 0, str: 0, agi: 0 };
-          STATE.saveGame();
-          openStatusModal();
+          if (usedSp <= 0) return;
+          showAbyssConfirm(
+            `${sv.spirit.name}の振り分けステータス（${usedSp} SP分）をリセットしますか？`,
+            "再割り振りの確認",
+            () => {
+              st.spiritStats[curTarget.key] = {
+                vit: 0,
+                mnd: 0,
+                str: 0,
+                agi: 0
+              };
+              STATE.saveGame();
+              openStatusModal();
+            },
+            true
+          );
         });
     }
 
@@ -2109,28 +2298,43 @@
       Object.values(map || {}).forEach((u) => u && allEquippedSet.add(u));
     });
 
+    const rarityRankMap = {
+      mythic: 6,
+      legendary: 5,
+      epic: 4,
+      rare: 3,
+      uncommon: 2,
+      common: 1
+    };
+
     const renderEquipRow = (eq, slotLabel, isEquipped) => {
       const rule = CFG.forge.levels[eq.enhance + 1];
+      const rObj =
+        DATA.rarities.find((r) => r.key === eq.rarity) || DATA.rarities[0];
+      const isLocked = Boolean(eq.is_locked);
       const boxStyle = isEquipped
-        ? "display:flex;justify-content:space-between;align-items:center;gap:8px;border:1.5px solid #e4be6a;background:linear-gradient(135deg,rgba(228,190,106,0.18) 0%,rgba(24,28,48,0.95) 100%);"
-        : "display:flex;justify-content:space-between;align-items:center;gap:8px;";
+        ? "display:flex;justify-content:space-between;align-items:center;gap:6px;border:1.5px solid #e4be6a;background:linear-gradient(135deg,rgba(228,190,106,0.18) 0%,rgba(24,28,48,0.95) 100%);"
+        : isLocked
+          ? "display:flex;justify-content:space-between;align-items:center;gap:6px;border:1px solid rgba(250,204,21,0.55);"
+          : "display:flex;justify-content:space-between;align-items:center;gap:6px;";
       const badgeHtml = isEquipped
         ? `<span style="display:inline-block;font-size:9px;font-weight:800;color:#141008;background:#f4cf72;padding:1px 6px;border-radius:5px;margin-left:4px;">装備中</span>`
         : "";
       return `
       <div class="card-dark" style="${boxStyle}">
         <div style="min-width:0;flex:1;">
-          <div style="font-size:10px;color:${isEquipped ? "#f4cf72" : "#94a3b8"};">${escapeHtml(slotLabel)}</div>
+          <div style="font-size:10px;color:${isEquipped ? "#f4cf72" : "#94a3b8"};">${escapeHtml(slotLabel)} / <span style="color:${rObj.color};">${escapeHtml(rObj.name)}</span></div>
           <div style="margin-top:1px;">
-            <strong style="color:${isEquipped ? "#fffbeb" : "#f3f4f8"};">${escapeHtml(eq.name)} +${eq.enhance}</strong>${badgeHtml}
+            <strong style="color:${rObj.color};">${escapeHtml(eq.name)} +${eq.enhance}</strong>${badgeHtml}
           </div>
           <div style="font-size:10px;color:#cbd5e1;margin-top:2px;">
             攻+${eq.atk} 防+${eq.def} HP+${eq.hp} ｜ ${rule ? `次：石${rule.stones} / ${rule.gold}G（${rule.success}%）` : "最大強化"}
           </div>
         </div>
-        <div style="display:flex;gap:4px;flex-shrink:0;">
+        <div style="display:flex;gap:4px;flex-shrink:0;align-items:center;">
+          <button type="button" class="btn-ghost-sm" data-forge-lock="${eq.uid}" title="保護ロック" style="padding:5px 7px;color:${isLocked ? "#facc15" : "#64748b"};border-color:${isLocked ? "rgba(250,204,21,0.65)" : "rgba(255,255,255,0.16)"};">${isLocked ? "★" : "☆"}</button>
           ${rule ? `<button type="button" class="btn-primary-sm" data-forge-enh="${eq.uid}">強化</button>` : ""}
-          <button type="button" class="btn-ghost-sm" data-forge-dec="${eq.uid}">分解</button>
+          <button type="button" class="btn-ghost-sm" data-forge-dec="${eq.uid}" ${isLocked ? "disabled style='opacity:0.35;cursor:not-allowed;'" : ""}>分解</button>
         </div>
       </div>`;
     };
@@ -2152,9 +2356,23 @@
       })
       .join("");
 
-    const unequippedList = st.equips.filter(
-      (eq) => !allEquippedSet.has(eq.uid)
-    );
+    const unequippedList = st.equips
+      .filter((eq) => !allEquippedSet.has(eq.uid))
+      .sort((a, b) => {
+        if (activeForgeSort === "enhance") {
+          return (b.enhance || 0) - (a.enhance || 0);
+        }
+        if (activeForgeSort === "slot") {
+          const sa = DATA.equipSlots.indexOf(a.slot);
+          const sb = DATA.equipSlots.indexOf(b.slot);
+          if (sa !== sb) return sa - sb;
+        }
+        const ra = rarityRankMap[a.rarity] || 0;
+        const rb = rarityRankMap[b.rarity] || 0;
+        if (rb !== ra) return rb - ra;
+        return (b.enhance || 0) - (a.enhance || 0);
+      });
+
     const unequippedHtml = unequippedList
       .map((eq) => renderEquipRow(eq, `未装備 [${eq.slot}]`, false))
       .join("");
@@ -2162,15 +2380,26 @@
     openModal(
       "鍛冶（強化・分解）",
       `
-      <div class="card-dark" style="display:flex;justify-content:space-around;align-items:center;padding:8px 10px;border-color:rgba(103,212,255,0.4);">
-        <span>現在の錬成石：<strong style="color:#67d4ff;font-size:14px;">${st.currencies.stones}個</strong></span>
-        <span>所持ゴールド：<strong style="color:#f4cf72;font-size:14px;">${st.currencies.gold}G</strong></span>
+      <div class="sticky-top-bar">
+        <div class="card-dark" style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:8px 10px;border-color:rgba(103,212,255,0.4);">
+          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <span>錬成石：<strong style="color:#67d4ff;font-size:13px;">${st.currencies.stones}個</strong></span>
+            <span>G：<strong style="color:#f4cf72;font-size:13px;">${st.currencies.gold}G</strong></span>
+          </div>
+          <button type="button" id="btn-open-bulk-decomp" class="btn-secondary-abyss" style="width:auto;min-height:30px;padding:4px 10px;font-size:11px;">まとめて一括分解</button>
+        </div>
+        <div class="tab-bar" style="margin-bottom:0;">${targetTabs}</div>
       </div>
 
-      <div class="tab-bar">${targetTabs}</div>
+
       <div class="field-label" style="color:#f4cf72;margin-top:2px;">▼ ${escapeHtml(curTarget.label)} の装備中スロット</div>
       ${equippedSlotsHtml}
-      <div class="field-label" style="margin-top:8px;">▼ 未装備の所持武具一覧</div>
+      <div class="field-label" style="margin-top:8px;">▼ 未装備の所持武具一覧（☆タップでお気に入り保護）</div>
+      <div class="tab-bar">
+        <button type="button" class="tab-btn ${activeForgeSort === "rarity" ? "active" : ""}" data-fg-sort="rarity">レアリティ順</button>
+        <button type="button" class="tab-btn ${activeForgeSort === "enhance" ? "active" : ""}" data-fg-sort="enhance">強化値順</button>
+        <button type="button" class="tab-btn ${activeForgeSort === "slot" ? "active" : ""}" data-fg-sort="slot">部位順</button>
+      </div>
       ${unequippedHtml || '<div class="card-dark" style="color:#94a3b8;">未装備の武具はありません。</div>'}
     `
     );
@@ -2181,35 +2410,258 @@
         openForgeModal();
       });
     });
+    document.querySelectorAll("[data-fg-sort]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (SOUND) SOUND.playSe("click");
+        activeForgeSort = btn.dataset.fgSort;
+        openForgeModal();
+      });
+    });
+    document.querySelectorAll("[data-forge-lock]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const eq = STATE.getEquipByUid(btn.dataset.forgeLock);
+        if (!eq) return;
+        eq.is_locked = !eq.is_locked;
+        if (SOUND) SOUND.playSe("click");
+        STATE.saveGame();
+        openForgeModal();
+      });
+    });
     document.querySelectorAll("[data-forge-enh]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        const res = FORGE_GACHA.enhanceEquip(btn.dataset.forgeEnh);
-        const isFail =
-          res.status === "demote" || res.status === "fail" || !res.ok;
-        showAbyssNotice(
-          res.msg,
-          isFail ? "鍛冶・強化結果" : "鍛冶・強化成功！",
-          isFail
-        );
-        STATE.saveGame();
-        renderTopScreen();
-        openForgeModal();
+        const uid = btn.dataset.forgeEnh;
+        const eq = STATE.getEquipByUid(uid);
+        if (!eq) return;
+        const nextRule = CFG.forge.levels[(eq.enhance || 0) + 1];
+        const execEnhance = () => {
+          const res = FORGE_GACHA.enhanceEquip(uid);
+          const isFail =
+            res.status === "demote" || res.status === "fail" || !res.ok;
+          showAbyssNotice(
+            res.msg,
+            isFail ? "鍛冶・強化結果" : "鍛冶・強化成功！",
+            isFail
+          );
+          STATE.saveGame();
+          renderTopScreen();
+          openForgeModal();
+        };
+        if (nextRule && nextRule.demote > 0) {
+          showAbyssConfirm(
+            `${eq.name} +${eq.enhance} を +${eq.enhance + 1} へ強化しますか？\n（成功:${nextRule.success}% / 降格リスク:${nextRule.demote}%）`,
+            "高段階強化の確認",
+            execEnhance,
+            true
+          );
+        } else {
+          execEnhance();
+        }
       });
     });
+
     document.querySelectorAll("[data-forge-dec]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        const res = FORGE_GACHA.decomposeEquip(btn.dataset.forgeDec);
-        if (res) {
+        const uid = btn.dataset.forgeDec;
+        const eq = STATE.getEquipByUid(uid);
+        if (!eq) return;
+        if (eq.is_locked) {
           showAbyssNotice(
-            `${res.name}を分解しました。\n獲得：錬成石 +${res.gainedStones}個 / ${res.gainedGold}G`,
-            "装備分解完了"
+            `${eq.name}は保護ロック中のため分解できません。`,
+            "保護中",
+            true
           );
+          return;
         }
-        STATE.saveGame();
-        renderTopScreen();
-        openForgeModal();
+        const isEqNow = allEquippedSet.has(uid);
+        const warnPrefix = isEqNow ? "⚠️ 現在装備中の武具です！\n" : "";
+        showAbyssConfirm(
+          `${warnPrefix}${eq.name}${eq.enhance ? ` +${eq.enhance}` : ""} を分解しますか？\n（この操作は取り消せません）`,
+          "装備分解の確認",
+          () => {
+            const res = FORGE_GACHA.decomposeEquip(uid);
+            if (res && !res.blocked) {
+              showAbyssNotice(
+                `${res.name}を分解しました。\n獲得：錬成石 +${res.gainedStones}個 / ${res.gainedGold}G`,
+                "装備分解完了"
+              );
+            }
+            STATE.saveGame();
+            renderTopScreen();
+            openForgeModal();
+          },
+          true
+        );
       });
     });
+
+    document
+      .getElementById("btn-open-bulk-decomp")
+      ?.addEventListener("click", () => {
+        if (SOUND) SOUND.playSe("click");
+        openBulkDecomposeModal();
+      });
+  }
+
+  let bulkDecompSlots = new Set(DATA.equipSlots);
+  let bulkDecompRarities = new Set(["common", "uncommon"]);
+
+  function openBulkDecomposeModal() {
+    const st = STATE.get();
+    const allEquippedSet = new Set();
+    Object.values(st.player.equipment || {}).forEach(
+      (u) => u && allEquippedSet.add(u)
+    );
+    Object.values(st.spiritEquips || {}).forEach((map) => {
+      Object.values(map || {}).forEach((u) => u && allEquippedSet.add(u));
+    });
+
+    const targets = (st.equips || []).filter(
+      (eq) =>
+        !allEquippedSet.has(eq.uid) &&
+        !eq.is_locked &&
+        bulkDecompSlots.has(eq.slot) &&
+        bulkDecompRarities.has(eq.rarity)
+    );
+
+    let estStones = 0;
+    let estGold = 0;
+    targets.forEach((eq) => {
+      const rObj =
+        DATA.rarities.find((r) => r.key === eq.rarity) || DATA.rarities[0];
+      estStones += Math.max(
+        1,
+        Math.round((2 + (eq.enhance || 0) * 2) * rObj.mult)
+      );
+      estGold += Math.max(
+        20,
+        Math.round((40 + (eq.enhance || 0) * 50) * rObj.mult)
+      );
+    });
+
+    const slotBtnsHtml = DATA.equipSlots
+      .map((sl) => {
+        const on = bulkDecompSlots.has(sl);
+        return `<button type="button" class="tab-btn ${on ? "active" : ""}" data-bulk-slot="${escapeHtml(sl)}">${escapeHtml(sl)}</button>`;
+      })
+      .join("");
+
+    const rareBtnsHtml = DATA.rarities
+      .map((r) => {
+        const on = bulkDecompRarities.has(r.key);
+        return `<button type="button" class="tab-btn ${on ? "active" : ""}" style="${on ? `border-color:${r.color};color:${r.color};` : ""}" data-bulk-rare="${r.key}">${escapeHtml(r.name)}</button>`;
+      })
+      .join("");
+
+    openModal(
+      "一括分解（部位・レア度選択）",
+      `
+      <div class="sticky-top-bar">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <span style="font-size:11px;color:#cbd5e1;">※装備中・★保護中は自動で除外されます</span>
+          <button type="button" id="btn-bulk-back-forge" class="btn-ghost-sm">◀ 鍛冶へ戻る</button>
+        </div>
+      </div>
+
+      <div class="card-dark" style="display:flex;flex-direction:column;gap:8px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span class="field-label" style="margin:0;color:#f4cf72;">▼ 分解する部位を選択</span>
+          <div style="display:flex;gap:4px;">
+            <button type="button" id="btn-bulk-slot-all" class="btn-ghost-sm">全選択</button>
+            <button type="button" id="btn-bulk-slot-none" class="btn-ghost-sm">解除</button>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:5px;">${slotBtnsHtml}</div>
+      </div>
+
+      <div class="card-dark" style="display:flex;flex-direction:column;gap:8px;">
+        <span class="field-label" style="margin:0;color:#f4cf72;">▼ 分解するレア度を選択</span>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:5px;">${rareBtnsHtml}</div>
+      </div>
+
+      <div class="card-dark" style="border-color:rgba(244,207,114,0.5);text-align:center;">
+        <div style="font-size:12px;color:#e2e8f0;">分解対象：<strong style="font-size:16px;color:#f4cf72;">${targets.length} 件</strong></div>
+        <div style="font-size:11px;color:#94a3b8;margin-top:4px;">
+          獲得予定：錬成石 <strong style="color:#67d4ff;">+${estStones}個</strong> ／ <strong style="color:#f4cf72;">+${estGold}G</strong>
+        </div>
+        <button type="button" id="btn-exec-bulk-decomp" class="btn-danger-abyss" style="margin-top:10px;min-height:44px;font-size:13px;" ${targets.length > 0 ? "" : "disabled"}>
+          選択した ${targets.length} 件を一括分解する
+        </button>
+      </div>
+    `,
+      { fixedHeight: true }
+    );
+
+    document
+      .getElementById("btn-bulk-back-forge")
+      ?.addEventListener("click", () => {
+        if (SOUND) SOUND.playSe("click");
+        openForgeModal();
+      });
+
+    document
+      .getElementById("btn-bulk-slot-all")
+      ?.addEventListener("click", () => {
+        bulkDecompSlots = new Set(DATA.equipSlots);
+        openBulkDecomposeModal();
+      });
+
+    document
+      .getElementById("btn-bulk-slot-none")
+      ?.addEventListener("click", () => {
+        bulkDecompSlots = new Set();
+        openBulkDecomposeModal();
+      });
+
+    document.querySelectorAll("[data-bulk-slot]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const sl = btn.dataset.bulkSlot;
+        if (bulkDecompSlots.has(sl)) bulkDecompSlots.delete(sl);
+        else bulkDecompSlots.add(sl);
+        if (SOUND) SOUND.playSe("click");
+        openBulkDecomposeModal();
+      });
+    });
+
+    document.querySelectorAll("[data-bulk-rare]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const rk = btn.dataset.bulkRare;
+        if (bulkDecompRarities.has(rk)) bulkDecompRarities.delete(rk);
+        else bulkDecompRarities.add(rk);
+        if (SOUND) SOUND.playSe("click");
+        openBulkDecomposeModal();
+      });
+    });
+
+    document
+      .getElementById("btn-exec-bulk-decomp")
+      ?.addEventListener("click", () => {
+        if (!targets.length) return;
+        showAbyssConfirm(
+          `対象 ${targets.length} 件の未装備・未保護武具を一括分解しますか？\n（獲得予定：錬成石 +${estStones}個 / +${estGold}G）`,
+          "一括分解の確認",
+          () => {
+            let totalStones = 0;
+            let totalGold = 0;
+            let count = 0;
+            targets.forEach((eq) => {
+              const res = FORGE_GACHA.decomposeEquip(eq.uid);
+              if (res && !res.blocked) {
+                totalStones += res.gainedStones;
+                totalGold += res.gainedGold;
+                count += 1;
+              }
+            });
+            STATE.saveGame();
+            renderTopScreen();
+            showAbyssNotice(
+              `${count} 件の武具を一括分解しました！\n獲得：錬成石 +${totalStones}個 / +${totalGold}G`,
+              "一括分解完了"
+            );
+            openBulkDecomposeModal();
+          },
+          true
+        );
+      });
   }
 
   function getTodayDateKey() {
@@ -2329,11 +2781,13 @@
       .join("");
 
     bodyEl.innerHTML = `
-      <div class="card-dark" style="display:flex;justify-content:space-around;align-items:center;padding:8px 10px;border-color:rgba(228,190,106,0.5);flex-wrap:wrap;gap:6px;">
-        <span>到達：<strong style="color:#f4cf72;">第${curCh}章</strong></span>
-        <span>G：<strong style="color:#f4cf72;font-size:14px;">${curGold}G</strong></span>
-        <span>魂：<strong style="color:#d8a8ff;">${st.currencies.souls}</strong></span>
-        <span>石：<strong style="color:#67d4ff;">${st.currencies.stones}</strong></span>
+      <div class="sticky-top-bar">
+        <div class="card-dark" style="display:flex;justify-content:space-around;align-items:center;padding:8px 10px;border-color:rgba(228,190,106,0.5);flex-wrap:wrap;gap:6px;">
+          <span>到達：<strong style="color:#f4cf72;">第${curCh}章</strong></span>
+          <span>G：<strong style="color:#f4cf72;font-size:14px;">${curGold}G</strong></span>
+          <span>魂：<strong style="color:#d8a8ff;">${st.currencies.souls}</strong></span>
+          <span>石：<strong style="color:#67d4ff;">${st.currencies.stones}</strong></span>
+        </div>
       </div>
       ${listHtml}
     `;
@@ -2440,10 +2894,13 @@
     }
 
     bodyEl.innerHTML = `
-      <div class="card-dark" style="text-align:center;padding:8px 10px;border-color:rgba(216,168,255,0.45);">
-        <span>現在の所持英霊魂：<strong style="color:#d8a8ff;font-size:15px;">${st.currencies.souls}個</strong></span>
+      <div class="sticky-top-bar">
+        <div class="card-dark" style="text-align:center;padding:8px 10px;border-color:rgba(216,168,255,0.45);">
+          <span>現在の所持英霊魂：<strong style="color:#d8a8ff;font-size:15px;">${st.currencies.souls}個</strong></span>
+        </div>
       </div>
       ${bannerHtml}
+
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px;">
         <button type="button" id="btn-gacha-1" class="btn-primary-abyss" ${st.currencies.souls >= 1 ? "" : "disabled"}>単発（魂1）</button>
         <button type="button" id="btn-gacha-10" class="btn-secondary-abyss" ${st.currencies.souls >= 10 ? "" : "disabled"}>10連（魂10）</button>
@@ -2849,7 +3306,14 @@
       .getElementById("btn-dungeon-home")
       ?.addEventListener("click", () => {
         if (SOUND) SOUND.playSe("click");
-        DUNGEON.returnToCamp();
+        showAbyssConfirm(
+          "現在の状態を保存して探索を切り上げ、ホーム（安置エリア）へ戻りますか？",
+          "ホーム帰還の確認",
+          () => {
+            DUNGEON.returnToCamp();
+          },
+          false
+        );
       });
 
     document.getElementById("btn-dng-bag")?.addEventListener("click", () => {

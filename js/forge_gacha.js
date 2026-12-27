@@ -13,12 +13,16 @@
     if (roll < CFG.gacha.rates[3]) star = 3;
     else if (roll < CFG.gacha.rates[3] + CFG.gacha.rates[2]) star = 2;
 
-    const pool = DATA.spirits.filter(s => s.star === star);
+    const pool = DATA.spirits.filter((s) => s.star === star);
     const picked = pool[Math.floor(Math.random() * pool.length)];
 
     if (!st.spiritsOwned[picked.id]) {
       const nextOrder = Object.keys(st.spiritsOwned).length + 1;
-      st.spiritsOwned[picked.id] = { count: 1, lb: 0, obtainedOrder: nextOrder };
+      st.spiritsOwned[picked.id] = {
+        count: 1,
+        lb: 0,
+        obtainedOrder: nextOrder
+      };
       if (st.partySpiritIds.length < 3) {
         st.partySpiritIds.push(picked.id);
       }
@@ -40,30 +44,41 @@
   function limitBreakSpirit(spId) {
     const st = STATE.get();
     const own = st.spiritsOwned[spId];
-    const sp = DATA.spirits.find(s => s.id === spId);
+    const sp = DATA.spirits.find((s) => s.id === spId);
     if (!own || !sp) return { ok: false, msg: "未所持の英霊です" };
-    if (own.lb >= CFG.gacha.maxLimitBreak) return { ok: false, msg: "すでに最大限界突破(+10)です" };
+    if (own.lb >= CFG.gacha.maxLimitBreak)
+      return { ok: false, msg: "すでに最大限界突破(+10)です" };
 
     const spareCopies = Math.max(0, (own.count || 1) - 1 - (own.lb || 0));
     if (spareCopies > 0) {
       own.lb += 1;
       if (window.ABYSS_SOUND) window.ABYSS_SOUND.playSe("gacha_rare");
-      return { ok: true, msg: `${sp.name}が限界突破！ +${own.lb}凸へ到達（重複魂使用）` };
+      return {
+        ok: true,
+        msg: `${sp.name}が限界突破！ +${own.lb}凸へ到達（重複魂使用）`
+      };
     }
     const soulCost = sp.star * 2;
     if (st.currencies.souls < soulCost) {
-      return { ok: false, msg: `英霊魂が不足しています（必要：${soulCost}個）` };
+      return {
+        ok: false,
+        msg: `英霊魂が不足しています（必要：${soulCost}個）`
+      };
     }
     st.currencies.souls -= soulCost;
     own.lb += 1;
     if (window.ABYSS_SOUND) window.ABYSS_SOUND.playSe("gacha_rare");
-    return { ok: true, msg: `${sp.name}が限界突破！ +${own.lb}凸へ到達（英霊魂-${soulCost}）` };
+    return {
+      ok: true,
+      msg: `${sp.name}が限界突破！ +${own.lb}凸へ到達（英霊魂-${soulCost}）`
+    };
   }
 
   function runGachaBatch(count) {
     const st = STATE.get();
     const actual = Math.min(count, st.currencies.souls);
-    if (actual <= 0) return { results: [], tier: "none", bannerTitle: "", bannerSub: "" };
+    if (actual <= 0)
+      return { results: [], tier: "none", bannerTitle: "", bannerSub: "" };
 
     st.currencies.souls -= actual;
     const results = [];
@@ -71,8 +86,8 @@
       results.push(rollGachaOnce());
     }
 
-    const star3Count = results.filter(r => r.spirit.star === 3).length;
-    const star2Count = results.filter(r => r.spirit.star === 2).length;
+    const star3Count = results.filter((r) => r.spirit.star === 3).length;
+    const star2Count = results.filter((r) => r.spirit.star === 2).length;
     let tier = "normal";
     let bannerTitle = "召喚完了 — 深淵の魂が応えた";
     let bannerSub = "英霊の記憶がパーティーの力となる";
@@ -85,7 +100,8 @@
     } else if (star3Count === 1 || star2Count >= 2) {
       tier = "grand";
       bannerTitle = "◆ 当たり・黄金の魂共鳴演出 ◆";
-      bannerSub = star3Count === 1 ? "★3英霊が降臨！" : `★2英霊が ${star2Count}体 参陣！`;
+      bannerSub =
+        star3Count === 1 ? "★3英霊が降臨！" : `★2英霊が ${star2Count}体 参陣！`;
       if (window.ABYSS_SOUND) window.ABYSS_SOUND.playSe("gacha_rare");
     } else if (window.ABYSS_SOUND) {
       window.ABYSS_SOUND.playSe("chest");
@@ -96,9 +112,10 @@
 
   function enhanceEquip(uid) {
     const st = STATE.get();
-    const item = st.equips.find(e => e.uid === uid);
+    const item = st.equips.find((e) => e.uid === uid);
     if (!item) return { ok: false, msg: "装備が見つかりません" };
-    if (item.enhance >= CFG.forge.maxEnhance) return { ok: false, msg: "すでに最大強化(+10)です" };
+    if (item.enhance >= CFG.forge.maxEnhance)
+      return { ok: false, msg: "すでに最大強化(+10)です" };
 
     const nextLv = item.enhance + 1;
     const rule = CFG.forge.levels[nextLv];
@@ -113,7 +130,8 @@
     if (r < rule.success) {
       item.enhance = nextLv;
       const auraNote = rule.aura >= 6 ? `【Lv.${rule.aura}オーラ覚醒！】` : "";
-      if (window.ABYSS_SOUND) window.ABYSS_SOUND.playSe(rule.aura >= 8 ? "rare" : "skill");
+      if (window.ABYSS_SOUND)
+        window.ABYSS_SOUND.playSe(rule.aura >= 8 ? "rare" : "skill");
       return {
         ok: true,
         status: "success",
@@ -143,13 +161,23 @@
 
   function decomposeEquip(uid) {
     const st = STATE.get();
-    const idx = st.equips.findIndex(e => e.uid === uid);
+    const idx = st.equips.findIndex((e) => e.uid === uid);
     if (idx === -1) return null;
     const item = st.equips[idx];
+    if (item.is_locked) {
+      return { blocked: true, name: item.name };
+    }
     STATE.unequipFromAll(uid);
-    const rObj = DATA.rarities.find(r => r.key === item.rarity) || DATA.rarities[0];
-    const gainedStones = Math.max(1, Math.round((2 + item.enhance * 2) * rObj.mult));
-    const gainedGold = Math.max(20, Math.round((40 + item.enhance * 50) * rObj.mult));
+    const rObj =
+      DATA.rarities.find((r) => r.key === item.rarity) || DATA.rarities[0];
+    const gainedStones = Math.max(
+      1,
+      Math.round((2 + item.enhance * 2) * rObj.mult)
+    );
+    const gainedGold = Math.max(
+      20,
+      Math.round((40 + item.enhance * 50) * rObj.mult)
+    );
     st.equips.splice(idx, 1);
     st.currencies.stones += gainedStones;
     st.currencies.gold += gainedGold;
