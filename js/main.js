@@ -2778,8 +2778,11 @@
 
     showScreen("screen-shop");
     const shopImg = document.getElementById("shop-stage-img");
-    if (shopImg && !shopImg.src && shopImg.dataset.src) {
-      shopImg.src = shopImg.dataset.src;
+    if (shopImg && shopImg.dataset.src) {
+      if (!shopImg.getAttribute("src")) {
+        shopImg.src = shopImg.dataset.src;
+      }
+      shopImg.classList.remove("hidden");
     }
 
     if (SOUND) SOUND.playBgm("shop");
@@ -2947,8 +2950,11 @@
 
     showScreen("screen-gacha");
     const gachaImg = document.getElementById("gacha-stage-img");
-    if (gachaImg && !gachaImg.src && gachaImg.dataset.src) {
-      gachaImg.src = gachaImg.dataset.src;
+    if (gachaImg && gachaImg.dataset.src) {
+      if (!gachaImg.getAttribute("src")) {
+        gachaImg.src = gachaImg.dataset.src;
+      }
+      gachaImg.classList.remove("hidden");
     }
 
     if (SOUND) SOUND.playBgm("ritual");
@@ -3023,21 +3029,40 @@
     const st = STATE.get();
     let bodyHtml = "";
 
+    const badge = (label, ok) =>
+      `<span style="font-size:9px;font-weight:800;padding:2px 6px;border-radius:6px;white-space:nowrap;border:1px solid ${ok ? "rgba(74,222,128,0.6)" : "rgba(148,163,184,0.35)"};background:${ok ? "rgba(34,197,94,0.18)" : "rgba(15,23,42,0.75)"};color:${ok ? "#86efac" : "#94a3b8"};">${label}</span>`;
+
+    const kills = st.bestiaryKills || {};
+    const visited = st.biomesVisited || { grass: true };
+
     if (activeBestiaryTab === "mobs") {
       bodyHtml = DATA.mobs
         .map((m) => {
           const bio = DATA.biomes.find((b) => b.id === m.biome);
+          const kCnt = Number(kills[m.id]) || 0;
+          const defeated = kCnt > 0;
           return `
         <div class="card-dark" style="display:flex;gap:10px;align-items:flex-start;">
-          <div class="art-placeholder zoomable-art" style="width:72px;height:72px;background:rgba(12,15,28,0.85);" data-zoom-src="${escapeHtml(m.img)}" data-zoom-title="${escapeHtml(m.name)}">
-            <img class="art-img" style="object-fit:contain;" src="${escapeHtml(m.img)}" alt="${escapeHtml(m.name)}" onload="this.classList.remove('hidden');if(this.nextElementSibling)this.nextElementSibling.style.display='none'" onerror="this.classList.add('hidden')" />
-            <span>${escapeHtml(m.name)}</span>
+          <div class="art-placeholder ${defeated ? "zoomable-art" : ""}" style="width:72px;height:72px;background:rgba(12,15,28,0.85);" ${defeated ? `data-zoom-src="${escapeHtml(m.img)}" data-zoom-title="${escapeHtml(m.name)}"` : ""}>
+            ${
+              defeated
+                ? `<img class="art-img" style="object-fit:contain;" src="${escapeHtml(m.img)}" alt="${escapeHtml(m.name)}" onload="this.classList.remove('hidden');if(this.nextElementSibling)this.nextElementSibling.style.display='none'" onerror="this.classList.add('hidden')" /><span>${escapeHtml(m.name)}</span>`
+                : `<span style="font-size:20px;color:#64748b;">?</span>`
+            }
           </div>
           <div style="flex:1;min-width:0;">
-            <strong>${escapeHtml(m.name)}</strong> <small style="color:#e4be6a;">[${escapeHtml(bio ? bio.name : m.biome)}]</small>
-            <div style="font-size:10px;color:#94a3b8;margin-top:2px;">HP:${m.hp} / 攻:${m.atk} / 防:${m.def}</div>
-            <p style="font-size:11px;color:#cbd5e1;margin-top:4px;line-height:1.45;">${escapeHtml(m.desc)}</p>
-            ${m.lore ? `<p style="font-size:10px;color:#94a3b8;margin-top:3px;line-height:1.4;">${escapeHtml(m.lore)}</p>` : ""}
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+              <strong>${defeated ? escapeHtml(m.name) : "？？？（未討伐）"}</strong>
+              ${badge(defeated ? "討伐済" : "未討伐", defeated)}
+            </div>
+            <div style="font-size:10px;color:#e4be6a;margin-top:2px;">[${escapeHtml(bio ? bio.name : m.biome)}] ／ 総撃破：${kCnt}体</div>
+            ${
+              defeated
+                ? `<div style="font-size:10px;color:#94a3b8;margin-top:2px;">HP:${m.hp} / 攻:${m.atk} / 防:${m.def}</div>
+                   <p style="font-size:11px;color:#cbd5e1;margin-top:4px;line-height:1.45;">${escapeHtml(m.desc)}</p>
+                   ${m.lore ? `<p style="font-size:10px;color:#94a3b8;margin-top:3px;line-height:1.4;">${escapeHtml(m.lore)}</p>` : ""}`
+                : `<p style="font-size:10.5px;color:#64748b;margin-top:4px;">討伐すると画像と詳細が解放されます。</p>`
+            }
           </div>
         </div>`;
         })
@@ -3046,17 +3071,30 @@
       bodyHtml = DATA.bosses
         .map((b) => {
           const bio = DATA.biomes.find((x) => x.id === b.biome);
+          const kCnt = Number(kills[b.id]) || 0;
+          const defeated = kCnt > 0;
           return `
         <div class="card-dark" style="display:flex;gap:10px;align-items:flex-start;">
-          <div class="art-placeholder zoomable-art" style="width:80px;height:80px;background:rgba(12,15,28,0.85);" data-zoom-src="${escapeHtml(b.img)}" data-zoom-title="第${b.chapter}章：${escapeHtml(b.name)}">
-            <img class="art-img" style="object-fit:contain;" src="${escapeHtml(b.img)}" alt="${escapeHtml(b.name)}" onload="this.classList.remove('hidden');if(this.nextElementSibling)this.nextElementSibling.style.display='none'" onerror="this.classList.add('hidden')" />
-            <span>第${b.chapter}章ボス</span>
+          <div class="art-placeholder ${defeated ? "zoomable-art" : ""}" style="width:80px;height:80px;background:rgba(12,15,28,0.85);" ${defeated ? `data-zoom-src="${escapeHtml(b.img)}" data-zoom-title="第${b.chapter}章：${escapeHtml(b.name)}"` : ""}>
+            ${
+              defeated
+                ? `<img class="art-img" style="object-fit:contain;" src="${escapeHtml(b.img)}" alt="${escapeHtml(b.name)}" onload="this.classList.remove('hidden');if(this.nextElementSibling)this.nextElementSibling.style.display='none'" onerror="this.classList.add('hidden')" /><span>第${b.chapter}章ボス</span>`
+                : `<span style="font-size:22px;color:#64748b;">?</span>`
+            }
           </div>
           <div style="flex:1;min-width:0;">
-            <strong>第${b.chapter}章：${escapeHtml(b.name)}</strong>
-            <div style="font-size:10px;color:#e4be6a;margin-top:2px;">領域：${escapeHtml(bio ? bio.name : b.biome)} / 遺物：${escapeHtml(b.keyItem)}</div>
-            <p style="font-size:11px;color:#cbd5e1;margin-top:4px;line-height:1.45;">${escapeHtml(b.desc)}</p>
-            ${b.lore ? `<p style="font-size:10px;color:#94a3b8;margin-top:3px;line-height:1.4;">${escapeHtml(b.lore)}</p>` : ""}
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+              <strong>第${b.chapter}章：${defeated ? escapeHtml(b.name) : "？？？（未討伐）"}</strong>
+              ${badge(defeated ? "討伐済" : "未討伐", defeated)}
+            </div>
+            <div style="font-size:10px;color:#e4be6a;margin-top:2px;">領域：${escapeHtml(bio ? bio.name : b.biome)} ／ 総撃破：${kCnt}体</div>
+            ${
+              defeated
+                ? `<div style="font-size:10px;color:#94a3b8;margin-top:2px;">遺物：${escapeHtml(b.keyItem)}</div>
+                   <p style="font-size:11px;color:#cbd5e1;margin-top:4px;line-height:1.45;">${escapeHtml(b.desc)}</p>
+                   ${b.lore ? `<p style="font-size:10px;color:#94a3b8;margin-top:3px;line-height:1.4;">${escapeHtml(b.lore)}</p>` : ""}`
+                : `<p style="font-size:10.5px;color:#64748b;margin-top:4px;">討伐すると画像と詳細が解放されます。</p>`
+            }
           </div>
         </div>`;
         })
@@ -3065,11 +3103,19 @@
       bodyHtml = DATA.spirits
         .map((sp) => {
           const job = STATE.getJob(sp.jobId);
+          const tiers = (DATA.jobTiers && DATA.jobTiers[sp.jobId]) || {};
+          const spTier = sp.star >= 4 ? 3 : sp.star === 3 ? 2 : 1;
+          const spJobName = (tiers[spTier] && tiers[spTier].name) || job.name;
+          const owned = Boolean(st.spiritsOwned && st.spiritsOwned[sp.id]);
           return `
         <div class="card-dark" style="display:flex;gap:10px;align-items:flex-start;">
           ${renderSpiritShowcaseHtml(sp, "mini-showcase")}
           <div style="flex:1;min-width:0;">
-            <strong>${escapeHtml(sp.name)}</strong> <small style="color:#f4cf72;">(★${sp.star} / ${escapeHtml(job.name)})</small>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+              <strong>${escapeHtml(sp.name)}</strong>
+              ${badge(owned ? "獲得済" : "未獲得", owned)}
+            </div>
+            <div style="font-size:10px;color:#f4cf72;margin-top:2px;">★${sp.star} / ${escapeHtml(spJobName)}</div>
             <div style="font-size:10px;color:#cbd5e1;margin-top:2px;">
               身長：${escapeHtml(sp.height)} / 体重：${escapeHtml(sp.weight)} / 好きなもの：${escapeHtml(sp.favorite)}
             </div>
@@ -3083,47 +3129,75 @@
     } else if (activeBestiaryTab === "biomes") {
       bodyHtml = DATA.biomes
         .map((bi) => {
+          const isReached = Boolean(visited[bi.id]);
           const imgList = bi.imgs && bi.imgs.length ? bi.imgs : [bi.img || ""];
-          const thumbsHtml = imgList
-            .filter(Boolean)
-            .map(
-              (src, idx) => `
-            <div class="art-placeholder zoomable-art" style="height:76px;flex:1;" data-zoom-src="${escapeHtml(src)}" data-zoom-title="${escapeHtml(bi.name)}（背景${idx + 1}）">
-              <img class="art-img" src="${escapeHtml(src)}" alt="${escapeHtml(bi.name)}" onload="this.classList.remove('hidden');if(this.nextElementSibling)this.nextElementSibling.style.display='none'" onerror="this.classList.add('hidden')" />
-              <span>背景${idx + 1}</span>
-            </div>`
-            )
-            .join("");
+          const thumbsHtml = isReached
+            ? imgList
+                .filter(Boolean)
+                .map(
+                  (src, idx) => `
+                <div class="art-placeholder zoomable-art" style="height:76px;flex:1;" data-zoom-src="${escapeHtml(src)}" data-zoom-title="${escapeHtml(bi.name)}（背景${idx + 1}）">
+                  <img class="art-img" src="${escapeHtml(src)}" alt="${escapeHtml(bi.name)}" onload="this.classList.remove('hidden');if(this.nextElementSibling)this.nextElementSibling.style.display='none'" onerror="this.classList.add('hidden')" />
+                  <span>背景${idx + 1}</span>
+                </div>`
+                )
+                .join("")
+            : `<div class="art-placeholder" style="height:64px;flex:1;color:#64748b;">未到達エリア（足を踏み入れると解放）</div>`;
           return `
         <div class="card-dark">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px;">
+            <strong>${isReached ? escapeHtml(bi.name) : "？？？"}</strong>
+            ${badge(isReached ? "到達済" : "未到達", isReached)}
+          </div>
           <div style="display:flex;gap:6px;margin-bottom:8px;">${thumbsHtml}</div>
-          <strong>${escapeHtml(bi.name)}</strong> <small style="color:#e4be6a;">(${escapeHtml(bi.chapters)})</small>
-          <p style="font-size:11px;color:#cbd5e1;margin-top:4px;line-height:1.45;">${escapeHtml(bi.desc)}</p>
-          ${bi.lore ? `<p style="font-size:10px;color:#94a3b8;margin-top:3px;line-height:1.4;">${escapeHtml(bi.lore)}</p>` : ""}
+          ${
+            isReached
+              ? `<small style="color:#e4be6a;">(${escapeHtml(bi.chapters)})</small>
+                 <p style="font-size:11px;color:#cbd5e1;margin-top:4px;line-height:1.45;">${escapeHtml(bi.desc)}</p>
+                 ${bi.lore ? `<p style="font-size:10px;color:#94a3b8;margin-top:3px;line-height:1.4;">${escapeHtml(bi.lore)}</p>` : ""}`
+              : `<p style="font-size:10.5px;color:#64748b;">この領域に到達すると背景画像と情報が解放されます。</p>`
+          }
         </div>`;
         })
         .join("");
     } else if (activeBestiaryTab === "jobs") {
+      const canT2 = STATE.canUnlockJobTier
+        ? STATE.canUnlockJobTier(2)
+        : (st.player.level || 1) >= 30;
+      const canT3 = STATE.canUnlockJobTier
+        ? STATE.canUnlockJobTier(3)
+        : (st.player.level || 1) >= 70;
       bodyHtml = DATA.jobs
         .map((j) => {
           const tiers = (DATA.jobTiers && DATA.jobTiers[j.id]) || {};
-          const t2 = tiers[2]
-            ? `${tiers[2].name}(Lv.${tiers[2].reqLv})`
-            : "未定";
-          const t3 = tiers[3]
-            ? `${tiers[3].name}(Lv.${tiers[3].reqLv})`
-            : "未定";
           const skillNames = (j.skillTree || [])
             .map((s) => `${s.name}(Lv.${s.lv})`)
             .join(" / ");
+          const tierRow = (tNum, unlocked) => {
+            const info = tiers[tNum] || {
+              name: j.name,
+              reqLv: 1,
+              desc: j.desc
+            };
+            return `
+              <div style="margin-top:6px;padding:7px 8px;border-radius:8px;background:rgba(10,12,22,0.55);border:1px solid rgba(255,255,255,0.08);">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                  <span style="font-size:11px;font-weight:700;color:${unlocked ? "#fde68a" : "#94a3b8"};">[${tNum}次職] ${escapeHtml(info.name)}</span>
+                  ${badge(unlocked ? "解放済" : `Lv.${info.reqLv}`, unlocked)}
+                </div>
+                <p style="font-size:10.5px;color:${unlocked ? "#cbd5e1" : "#64748b"};margin-top:3px;line-height:1.45;">
+                  ${unlocked ? escapeHtml(info.desc) : "条件を満たすと詳細説明が解放されます。"}
+                </p>
+              </div>`;
+          };
           return `
         <div class="card-dark">
           <strong>${escapeHtml(j.name)}</strong> <small style="color:#e4be6a;">[${escapeHtml(j.role)}]</small>
-          <div style="font-size:10px;color:#fde68a;margin-top:2px;">転職先：2次「${escapeHtml(t2)}」 → 3次「${escapeHtml(t3)}」</div>
           <div style="font-size:10px;color:#94a3b8;margin-top:2px;">装備適正：${escapeHtml(j.equipHint)}</div>
-          <p style="font-size:11px;color:#cbd5e1;margin-top:4px;line-height:1.45;">${escapeHtml(j.desc)}</p>
-          ${j.lore ? `<p style="font-size:10px;color:#94a3b8;margin-top:3px;line-height:1.4;">${escapeHtml(j.lore)}</p>` : ""}
-          <div style="font-size:10px;color:#a5b4fc;margin-top:4px;line-height:1.4;">習得技：${escapeHtml(skillNames)}</div>
+          ${tierRow(1, true)}
+          ${tierRow(2, canT2)}
+          ${tierRow(3, canT3)}
+          <div style="font-size:10px;color:#a5b4fc;margin-top:6px;line-height:1.4;">習得技：${escapeHtml(skillNames)}</div>
         </div>`;
         })
         .join("");

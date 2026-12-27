@@ -556,8 +556,11 @@
     };
 
     syncPartyEntities();
+    if (!st.biomesVisited) st.biomesVisited = {};
+    if (biome && biome.id) st.biomesVisited[biome.id] = true;
     revealAround(playerEnt.x, playerEnt.y, 5);
     updateHudDom();
+
     if (active) playDungeonBgm();
 
     if (!skipCutin) {
@@ -893,6 +896,8 @@
         (en.isBoss ? 180 : 26) * (1 + (floorData.chapter - 1) * 0.28) * mhMult
       );
       st.currencies.gold += goldGain;
+      if (!st.bestiaryKills) st.bestiaryKills = {};
+      st.bestiaryKills[en.tplId] = (st.bestiaryKills[en.tplId] || 0) + 1;
       const lvUp = STATE.addExp(expGain);
 
       const soulChance = en.isBoss

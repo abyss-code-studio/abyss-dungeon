@@ -77,6 +77,9 @@
       keyItems: ["恋人の写真"],
       shopDailyBought: {},
       bestiarySeen: {},
+      bestiaryKills: {},
+      biomesVisited: { grass: true },
+
       gachaState: {
         pityCount: 0 // ★4確定天井カウンタ（100連）
       },
@@ -165,6 +168,17 @@
       base.bestiarySeen,
       raw.bestiarySeen || {}
     );
+    merged.bestiaryKills = Object.assign(
+      {},
+      base.bestiaryKills,
+      raw.bestiaryKills || {}
+    );
+    merged.biomesVisited = Object.assign(
+      {},
+      base.biomesVisited,
+      raw.biomesVisited || {}
+    );
+
     merged.settings = Object.assign({}, base.settings, raw.settings || {});
     merged.gachaState = Object.assign(
       {},
