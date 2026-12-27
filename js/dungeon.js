@@ -21,6 +21,7 @@
   let chestAutoTimer = null;
   let descendingFloor = false;
   let respawnConfirmOpen = false;
+  let pausedByUi = false;
 
   function openRespawnConfirmPanel() {
     if (!active) return;
@@ -324,11 +325,12 @@
     const isSingleArenaFloor =
       roomType === "boss" ||
       roomType === "monsterHouse" ||
-      roomType === "treasure";
+      roomType === "treasure" ||
+      roomType === "fountain";
 
     if (isSingleArenaFloor) {
-      const aw = 18;
-      const ah = 14;
+      const aw = roomType === "fountain" ? 12 : 18;
+      const ah = roomType === "fountain" ? 14 : 14;
       const ax = Math.floor((MAP_W - aw) / 2);
       const ay = Math.floor((MAP_H - ah) / 2);
       const arena = {
@@ -406,7 +408,12 @@
       }
     }
 
-    const bgImagePath = pickBgImagePath(biome, roomType);
+    const bgImagePath =
+      roomType === "fountain" &&
+      DATA.specialRoomBgs &&
+      DATA.specialRoomBgs.fountain
+        ? DATA.specialRoomBgs.fountain
+        : pickBgImagePath(biome, roomType);
 
     const startRoom = isSingleArenaFloor
       ? { cx: rooms[0].cx, cy: rooms[0].y + rooms[0].h - 3 }
@@ -428,13 +435,8 @@
 
     let fountainPos = null;
     if (roomType === "fountain") {
-      fountainPos = { x: startRoom.cx + 1, y: startRoom.cy };
-      if (tiles[fountainPos.y]?.[fountainPos.x] === 1) {
-        tiles[fountainPos.y][fountainPos.x] = 3;
-      } else {
-        fountainPos = { x: startRoom.cx, y: startRoom.cy };
-        tiles[fountainPos.y][fountainPos.x] = 3;
-      }
+      fountainPos = { x: rooms[0].cx, y: rooms[0].cy };
+      tiles[fountainPos.y][fountainPos.x] = 3;
     }
 
     const treasureChests = [];
@@ -460,7 +462,14 @@
       (roomType === "monsterHouse" ? CFG.rewards.monsterHouseMult : 1.0);
 
     const enemies = [];
-    const mobCount = roomType === "monsterHouse" ? 12 : isBossFloor ? 2 : 6;
+    const mobCount =
+      roomType === "fountain"
+        ? 0
+        : roomType === "monsterHouse"
+          ? 12
+          : isBossFloor
+            ? 2
+            : 6;
     for (let i = 0; i < mobCount; i++) {
       const rm =
         rooms[
@@ -1066,9 +1075,22 @@
       playerEnt.mp = playerEnt.maxMp;
       st.player.hp = playerEnt.hp;
       st.player.mp = playerEnt.mp;
-      spawnBurst(playerEnt.x, playerEnt.y, "#38bdf8", 14);
-      addFloatingText(playerEnt.x, playerEnt.y - 14, "全回復！", "#7dd3fc");
-      pushLog("神秘の泉でHP・MPが完全回復した！");
+      followerEnts.forEach((f) => {
+        f.hp = f.maxHp;
+        f.mp = f.maxMp || f.maxHp;
+      });
+      if (window.ABYSS_SOUND) {
+        window.ABYSS_SOUND.playSe("chest");
+        window.ABYSS_SOUND.playSe("rare");
+      }
+      spawnBurst(playerEnt.x, playerEnt.y, "#38bdf8", 22);
+      addFloatingText(
+        playerEnt.x,
+        playerEnt.y - 16,
+        "全員全回復＆蘇生！",
+        "#7dd3fc"
+      );
+      pushLog("神秘の泉でパーティー全員が完全回復（蘇生含む）した！");
     }
 
     floorData.treasureChests.forEach((ch) => {
@@ -1261,7 +1283,8 @@
   }
 
   function updateSimulation(dt) {
-    if (defeatRespawnOpen || respawnConfirmOpen) return;
+    if (!active || pausedByUi || defeatRespawnOpen || respawnConfirmOpen)
+      return;
     const st = STATE.get();
     autoItemCooldown = Math.max(0, autoItemCooldown - dt);
     playerEnt.atkCooldown = Math.max(0, playerEnt.atkCooldown - dt);
@@ -1306,7 +1329,14 @@
 
       let goalX = (floorData.stairPos.x + 0.5) * TILE;
       let goalY = (floorData.stairPos.y + 0.5) * TILE;
-      if (target) {
+      if (
+        floorData.roomType === "fountain" &&
+        !floorData.fountainUsed &&
+        floorData.fountainPos
+      ) {
+        goalX = (floorData.fountainPos.x + 0.5) * TILE;
+        goalY = (floorData.fountainPos.y + 0.5) * TILE;
+      } else if (target) {
         goalX = target.x;
         goalY = target.y;
       }
@@ -1992,7 +2022,8 @@
     const isSingleArena =
       floorData.roomType === "boss" ||
       floorData.roomType === "monsterHouse" ||
-      floorData.roomType === "treasure";
+      floorData.roomType === "treasure" ||
+      floorData.roomType === "fountain";
     const arenaRoom = isSingleArena && floorData.rooms && floorData.rooms[0];
 
     if (isSingleArena && arenaRoom) {
@@ -2010,6 +2041,71 @@
       ctx.strokeStyle = "rgba(228, 190, 106, 0.35)";
       ctx.lineWidth = 3;
       ctx.strokeRect(rx, ry, rw, rh);
+
+      if (floorData.fountainPos) {
+        const fcx = rx + rw / 2;
+        const fcy = ry + rh / 2 + Math.round(rh * 0.045);
+        const fImg = getDungeonImage("assets/img/icon_fountain.png");
+        const used = Boolean(floorData.fountainUsed);
+        const pulse = 0.92 + Math.sin(timeSec * 3.6) * 0.08;
+
+        ctx.save();
+        ctx.globalAlpha = used ? 0.62 : 1.0;
+
+        // 1. 背景台座を隠しつつ境界をぼかすソフト下地
+        const baseGrad = ctx.createRadialGradient(fcx, fcy, 10, fcx, fcy, 54);
+        if (used) {
+          baseGrad.addColorStop(0, "rgba(15, 23, 42, 0.92)");
+          baseGrad.addColorStop(0.7, "rgba(15, 23, 42, 0.55)");
+          baseGrad.addColorStop(1, "rgba(15, 23, 42, 0)");
+        } else {
+          baseGrad.addColorStop(0, "rgba(8, 28, 48, 0.88)");
+          baseGrad.addColorStop(0.68, "rgba(14, 116, 144, 0.35)");
+          baseGrad.addColorStop(1, "rgba(14, 116, 144, 0)");
+        }
+        ctx.fillStyle = baseGrad;
+        ctx.beginPath();
+        ctx.arc(fcx, fcy, 54, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 2. 周囲の発光（加算合成・リング線なし）
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        const glowR = 64 * pulse;
+        const glowGrad = ctx.createRadialGradient(fcx, fcy, 8, fcx, fcy, glowR);
+        if (used) {
+          glowGrad.addColorStop(0, "rgba(148, 163, 184, 0.16)");
+          glowGrad.addColorStop(1, "rgba(148, 163, 184, 0)");
+        } else {
+          glowGrad.addColorStop(0, "rgba(125, 211, 252, 0.45)");
+          glowGrad.addColorStop(0.55, "rgba(56, 189, 248, 0.24)");
+          glowGrad.addColorStop(1, "rgba(56, 189, 248, 0)");
+        }
+        ctx.fillStyle = glowGrad;
+        ctx.beginPath();
+        ctx.arc(fcx, fcy, glowR, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // 3. 泉オブジェクト本体（台座を覆うサイズ）
+        if (!drawSpriteCentered(fImg, fcx, fcy, 92, 92, false)) {
+          ctx.fillStyle = used ? "#64748b" : "#38bdf8";
+          ctx.beginPath();
+          ctx.arc(fcx, fcy, 22, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // 4. ラベル
+        ctx.font = "bold 10px sans-serif";
+        ctx.textAlign = "center";
+        ctx.strokeStyle = "#000000";
+        ctx.lineWidth = 3;
+        const label = used ? "USED" : "FOUNTAIN";
+        ctx.strokeText(label, fcx, fcy + 52);
+        ctx.fillStyle = used ? "#cbd5e1" : "#e0f2fe";
+        ctx.fillText(label, fcx, fcy + 52);
+        ctx.restore();
+      }
 
       if (floorData.stairPos) {
         const isBossAlive = Boolean(floorData.boss && floorData.boss.hp > 0);
@@ -2057,10 +2153,22 @@
               );
               drawDistinctStaircase(px, py, isBossAlive, timeSec);
             } else if (t === 3 && !floorData.fountainUsed) {
-              ctx.fillStyle = "#38bdf8";
-              ctx.beginPath();
-              ctx.arc(px + TILE / 2, py + TILE / 2, 11, 0, Math.PI * 2);
-              ctx.fill();
+              const fImg = getDungeonImage("assets/img/icon_fountain.png");
+              if (
+                !drawSpriteCentered(
+                  fImg,
+                  px + TILE / 2,
+                  py + TILE / 2,
+                  42,
+                  42,
+                  false
+                )
+              ) {
+                ctx.fillStyle = "#38bdf8";
+                ctx.beginPath();
+                ctx.arc(px + TILE / 2, py + TILE / 2, 11, 0, Math.PI * 2);
+                ctx.fill();
+              }
             }
           }
         }
@@ -2478,17 +2586,19 @@
     const rawDt = Math.min(0.05, (now - lastTime) / 1000);
     lastTime = now;
 
-    const st = STATE.get();
-    const speedMult =
-      CFG.dungeonView.speeds[
-        st.settings.speedIndex % CFG.dungeonView.speeds.length
-      ] || 1;
-    accTime += rawDt * speedMult;
+    if (!pausedByUi) {
+      const st = STATE.get();
+      const speedMult =
+        CFG.dungeonView.speeds[
+          st.settings.speedIndex % CFG.dungeonView.speeds.length
+        ] || 1;
+      accTime += rawDt * speedMult;
 
-    const fixedStep = 1 / 60;
-    while (accTime >= fixedStep) {
-      updateSimulation(fixedStep);
-      accTime -= fixedStep;
+      const fixedStep = 1 / 60;
+      while (accTime >= fixedStep) {
+        updateSimulation(fixedStep);
+        accTime -= fixedStep;
+      }
     }
 
     renderCanvas();
@@ -2760,6 +2870,10 @@
     useConsumableInDungeon,
     buildFullMapHtml,
     refreshParty: syncPartyEntities,
-    refreshBgm: playDungeonBgm
+    refreshBgm: playDungeonBgm,
+    setPaused: (flag) => {
+      pausedByUi = Boolean(flag);
+    },
+    isPaused: () => pausedByUi
   };
 })();

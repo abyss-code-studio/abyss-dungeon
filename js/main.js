@@ -636,6 +636,9 @@
   }
 
   function closeModal() {
+    if (DUNGEON && typeof DUNGEON.setPaused === "function") {
+      DUNGEON.setPaused(false);
+    }
     document.getElementById("modal-backdrop").classList.add("hidden");
     if (SOUND) {
       if (document.getElementById("screen-top")?.classList.contains("active")) {
@@ -1730,7 +1733,14 @@
   let activeEquipSort = "rarity";
 
   function openEquipModal() {
+    const onDungeonNow = Boolean(
+      document.getElementById("screen-dungeon")?.classList.contains("active")
+    );
+    if (onDungeonNow && DUNGEON && typeof DUNGEON.setPaused === "function") {
+      DUNGEON.setPaused(true);
+    }
     const targets = getActiveMemberTargets();
+
     const curTarget =
       targets.find((t) => t.key === activeEquipTarget) || targets[0];
     activeEquipTarget = curTarget.key;
@@ -1936,7 +1946,11 @@
 
   function openBagModal(inDungeonMode) {
     const st = STATE.get();
+    if (inDungeonMode && DUNGEON && typeof DUNGEON.setPaused === "function") {
+      DUNGEON.setPaused(true);
+    }
     const keyItems = st.keyItems || [];
+
     if (keyItems.length && !keyItems.includes(selectedKeyItemName)) {
       selectedKeyItemName = keyItems[0];
     }
