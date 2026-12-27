@@ -2212,132 +2212,184 @@
     });
   }
 
+  function getTodayDateKey() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  }
+
+  function ensureShopDailyState(st) {
+    const today = getTodayDateKey();
+    if (
+      !st.shopDailyBought ||
+      st.shopDailyBought.date !== today ||
+      !st.shopDailyBought.items
+    ) {
+      st.shopDailyBought = { date: today, items: {} };
+    }
+    return st.shopDailyBought.items;
+  }
+
   function openShopModal() {
     const st = STATE.get();
     const curGold = st.currencies.gold || 0;
+    const curCh = st.progress.cleared
+      ? CFG.maxChapter
+      : Math.max(1, Number(st.progress.chapter) || 1);
+    const dailyBought = ensureShopDailyState(st);
     const bodyEl = document.getElementById("shop-screen-body");
     if (!bodyEl) return;
 
     showScreen("screen-shop");
     if (SOUND) SOUND.playBgm("shop");
 
-    const itemsHtml = DATA.consumables
-      .map((c) => {
-        const cnt = st.consumables[c.id] || 0;
-        const overInit = c.price > curGold;
+    const catalog = [
+      {
+        id: "soul_exchange",
+        name: "英霊魂交換",
+        price: 150,
+        minChapter: 1,
+        dailyLimit: 10,
+        owned: st.currencies.souls || 0,
+        desc: "単価：150G → 英霊魂1個",
+        btnLabel: "交換",
+        onBuy: (q) => {
+          st.currencies.souls += q;
+        }
+      },
+      {
+        id: "stone_exchange",
+        name: "錬成石交換",
+        price: 300,
+        minChapter: 7,
+        dailyLimit: 10,
+        owned: st.currencies.stones || 0,
+        desc: "単価：300G → 錬成石1個（鍛冶強化素材）",
+        btnLabel: "交換",
+        onBuy: (q) => {
+          st.currencies.stones += q;
+        }
+      },
+      ...DATA.consumables.map((c) => ({
+        id: c.id,
+        name: c.name,
+        price: c.price,
+        minChapter: c.minChapter || 1,
+        dailyLimit: c.dailyLimit || 0,
+        owned: st.consumables[c.id] || 0,
+        desc: `単価：${c.price}G / 効果値：${c.power}`,
+        btnLabel: "購入",
+        onBuy: (q) => {
+          st.consumables[c.id] = (st.consumables[c.id] || 0) + q;
+        }
+      }))
+    ];
+
+    const listHtml = catalog
+      .map((item) => {
+        const unlocked = curCh >= item.minChapter;
+        const bought = Number(dailyBought[item.id]) || 0;
+        const remain =
+          item.dailyLimit > 0 ? Math.max(0, item.dailyLimit - bought) : 999;
+        const soldOut = item.dailyLimit > 0 && remain <= 0;
+        const limitBadge =
+          item.dailyLimit > 0
+            ? `<span style="font-size:9.5px;color:${soldOut ? "#ff6b81" : "#38bdf8"};margin-left:4px;">本日残り ${remain}/${item.dailyLimit}</span>`
+            : "";
+
+        if (!unlocked) {
+          return `
+            <div class="card-dark" style="opacity:0.5;display:flex;justify-content:space-between;align-items:center;gap:8px;">
+              <div>
+                <strong>🔒 ${escapeHtml(item.name)}</strong>
+                <div style="font-size:10px;color:#94a3b8;">${escapeHtml(item.desc)}</div>
+              </div>
+              <span style="font-size:10px;color:#f4cf72;font-weight:700;white-space:nowrap;">第${item.minChapter}章で解放</span>
+            </div>`;
+        }
+
+        const overInit = item.price > curGold;
         return `
-        <div class="card-dark" style="display:flex;flex-direction:column;gap:6px;">
-          <div style="display:flex;justify-content:space-between;align-items:center;">
-            <div>
-              <strong>${escapeHtml(c.name)}</strong> <small style="color:#94a3b8;">(所持:${cnt})</small>
-              <div style="font-size:10px;color:#e4be6a;">単価：${c.price}G / 効果値：${c.power}</div>
+          <div class="card-dark" style="display:flex;flex-direction:column;gap:6px;${soldOut ? "opacity:0.65;" : ""}">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+              <div>
+                <strong>${escapeHtml(item.name)}</strong> <small style="color:#94a3b8;">(所持:${item.owned})</small>${limitBadge}
+                <div style="font-size:10px;color:#e4be6a;">${escapeHtml(item.desc)}</div>
+              </div>
+              <div style="display:flex;align-items:center;gap:4px;">
+                <input type="number" min="1" max="${remain}" value="1" class="input-abyss" style="width:56px;padding:5px 4px;text-align:center;font-size:12px;" data-shop-qty="${item.id}" ${soldOut ? "disabled" : ""} />
+                <span style="font-size:11px;color:#cbd5e1;">個</span>
+                <button type="button" class="btn-primary-sm" data-shop-buy="${item.id}" ${soldOut ? "disabled" : ""}>${soldOut ? "売切" : item.btnLabel}</button>
+              </div>
             </div>
-            <div style="display:flex;align-items:center;gap:4px;">
-              <input type="number" min="1" max="999" value="1" class="input-abyss" style="width:62px;padding:5px 6px;text-align:center;font-size:12px;" data-qty-pot="${c.id}" />
-              <span style="font-size:11px;color:#cbd5e1;">個</span>
-              <button type="button" class="btn-primary-sm" data-buy-pot="${c.id}">購入</button>
+            <div id="shop-total-${item.id}" style="font-size:11px;text-align:right;color:${soldOut ? "#94a3b8" : overInit ? "#ff6b81" : "#86efac"};font-weight:700;">
+              ${soldOut ? "本日の購入上限に達しました（翌日リセット）" : overInit ? `合計：${item.price}G（予算オーバー！${item.price - curGold}G不足）` : `合計：${item.price}G`}
             </div>
-          </div>
-          <div id="shop-total-pot-${c.id}" style="font-size:11px;text-align:right;color:${overInit ? "#ff6b81" : "#86efac"};font-weight:700;">
-            ${overInit ? `合計：${c.price}G（予算オーバー！${c.price - curGold}G不足）` : `合計：${c.price}G`}
-          </div>
-        </div>`;
+          </div>`;
       })
       .join("");
 
-    const soulOverInit = 150 > curGold;
-
     bodyEl.innerHTML = `
-      <div class="card-dark" style="display:flex;justify-content:space-around;align-items:center;padding:8px 10px;border-color:rgba(228,190,106,0.5);">
-        <span>現在のゴールド：<strong style="color:#f4cf72;font-size:15px;">${curGold}G</strong></span>
-        <span>所持英霊魂：<strong style="color:#d8a8ff;font-size:14px;">${st.currencies.souls}個</strong></span>
+      <div class="card-dark" style="display:flex;justify-content:space-around;align-items:center;padding:8px 10px;border-color:rgba(228,190,106,0.5);flex-wrap:wrap;gap:6px;">
+        <span>到達：<strong style="color:#f4cf72;">第${curCh}章</strong></span>
+        <span>G：<strong style="color:#f4cf72;font-size:14px;">${curGold}G</strong></span>
+        <span>魂：<strong style="color:#d8a8ff;">${st.currencies.souls}</strong></span>
+        <span>石：<strong style="color:#67d4ff;">${st.currencies.stones}</strong></span>
       </div>
-      <div class="card-dark" style="display:flex;flex-direction:column;gap:6px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;">
-          <div>
-            <strong>英霊魂交換</strong> <small style="color:#94a3b8;">(所持:${st.currencies.souls})</small>
-            <div style="font-size:10px;color:#e4be6a;">単価：150G → 英霊魂1個</div>
-          </div>
-          <div style="display:flex;align-items:center;gap:4px;">
-            <input type="number" id="qty-buy-soul" min="1" max="999" value="1" class="input-abyss" style="width:62px;padding:5px 6px;text-align:center;font-size:12px;" />
-            <span style="font-size:11px;color:#cbd5e1;">個</span>
-            <button type="button" id="btn-buy-soul" class="btn-primary-sm">交換</button>
-          </div>
-        </div>
-        <div id="shop-total-soul" style="font-size:11px;text-align:right;color:${soulOverInit ? "#ff6b81" : "#86efac"};font-weight:700;">
-          ${soulOverInit ? `合計：150G（予算オーバー！${150 - curGold}G不足）` : `合計：150G`}
-        </div>
-      </div>
-      ${itemsHtml}
+      ${listHtml}
     `;
 
-    const parseQty = (raw) => {
+    const parseQty = (raw, maxLimit) => {
       const n = Math.floor(Number(raw));
-      return Number.isFinite(n) && n >= 1 ? n : 1;
+      if (!Number.isFinite(n) || n < 1) return 1;
+      return Math.min(n, maxLimit);
     };
 
-    const updateTotalLabel = (el, totalCost) => {
-      if (!el) return;
-      const goldNow = STATE.get().currencies.gold || 0;
-      if (totalCost > goldNow) {
-        el.style.color = "#ff6b81";
-        el.textContent = `合計：${totalCost}G（予算オーバー！${totalCost - goldNow}G不足）`;
-      } else {
-        el.style.color = "#86efac";
-        el.textContent = `合計：${totalCost}G`;
-      }
-    };
+    catalog.forEach((item) => {
+      const inp = bodyEl.querySelector(`[data-shop-qty="${item.id}"]`);
+      const btn = bodyEl.querySelector(`[data-shop-buy="${item.id}"]`);
+      const totalEl = document.getElementById(`shop-total-${item.id}`);
+      if (!inp || !btn) return;
+      const bought = Number(dailyBought[item.id]) || 0;
+      const remain =
+        item.dailyLimit > 0 ? Math.max(0, item.dailyLimit - bought) : 999;
 
-    const soulQtyInput = document.getElementById("qty-buy-soul");
-    const soulTotalEl = document.getElementById("shop-total-soul");
-    soulQtyInput?.addEventListener("input", () => {
-      const q = parseQty(soulQtyInput.value);
-      updateTotalLabel(soulTotalEl, q * 150);
-    });
-
-    document.getElementById("btn-buy-soul")?.addEventListener("click", () => {
-      const q = parseQty(soulQtyInput?.value);
-      const total = q * 150;
-      if (st.currencies.gold < total) {
-        showAbyssNotice(
-          `ゴールドが足りません！\n必要：${total}G / 現在所持：${st.currencies.gold}G`,
-          "予算オーバーエラー",
-          true
-        );
-        return;
-      }
-
-      st.currencies.gold -= total;
-      st.currencies.souls += q;
-      STATE.saveGame();
-      openShopModal();
-    });
-
-    document.querySelectorAll("[data-qty-pot]").forEach((inp) => {
       inp.addEventListener("input", () => {
-        const c = DATA.consumables.find((x) => x.id === inp.dataset.qtyPot);
-        if (!c) return;
-        const q = parseQty(inp.value);
-        const totalEl = document.getElementById(`shop-total-pot-${c.id}`);
-        updateTotalLabel(totalEl, q * c.price);
+        const q = parseQty(inp.value, remain);
+        const total = q * item.price;
+        if (totalEl) {
+          totalEl.style.color = total > curGold ? "#ff6b81" : "#86efac";
+          totalEl.textContent =
+            total > curGold
+              ? `合計：${total}G（予算オーバー！${total - curGold}G不足）`
+              : `合計：${total}G`;
+        }
       });
-    });
 
-    document.querySelectorAll("[data-buy-pot]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        const c = DATA.consumables.find((x) => x.id === btn.dataset.buyPot);
-        if (!c) return;
-        const inp = document.querySelector(`[data-qty-pot="${c.id}"]`);
-        const q = parseQty(inp?.value);
-        const total = q * c.price;
+        const q = parseQty(inp.value, remain);
+        const total = q * item.price;
+        if (item.dailyLimit > 0 && q > remain) {
+          showAbyssNotice(
+            `本日の購入上限を超えています（残り ${remain}個）`,
+            "購入上限",
+            true
+          );
+          return;
+        }
         if (st.currencies.gold < total) {
-          alert(
-            `ゴールドが足りません！（必要：${total}G / 所持：${st.currencies.gold}G）`
+          showAbyssNotice(
+            `ゴールドが足りません！\n必要：${total}G / 現在所持：${st.currencies.gold}G`,
+            "予算オーバーエラー",
+            true
           );
           return;
         }
         st.currencies.gold -= total;
-        st.consumables[c.id] = (st.consumables[c.id] || 0) + q;
+        item.onBuy(q);
+        if (item.dailyLimit > 0) {
+          dailyBought[item.id] = bought + q;
+        }
+        if (SOUND) SOUND.playSe("click");
         STATE.saveGame();
         openShopModal();
       });
