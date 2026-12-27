@@ -1081,8 +1081,10 @@ body {
   flex-shrink: 0;
 }
 
-/* 中央：特大主人公全身立ち絵・インパクト演出 */
+/* 中央：特大主人公全身立ち絵・インパクト演出（PC・スマホ共通バランス） */
 .camp-center {
+  --hero-card-h: clamp(250px, 49dvh, 510px);
+  --hero-card-w: min(84%, calc(var(--hero-card-h) * 0.75));
   position: relative;
   z-index: 2;
   flex: 1;
@@ -1090,14 +1092,13 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 4px 0;
+  justify-content: space-evenly;
+  padding: 6px 0;
 }
 
 .camp-hero-showcase {
   position: relative;
-  flex: 1;
+  flex: 0 1 auto;
   min-height: 0;
   width: 100%;
   display: flex;
@@ -1108,8 +1109,8 @@ body {
 
 .hero-aura-ring {
   position: absolute;
-  width: 240px;
-  height: 240px;
+  width: min(320px, 72vw);
+  height: min(320px, 72vw);
   border-radius: 50%;
   background: radial-gradient(
     circle,
@@ -1137,10 +1138,9 @@ body {
 .hero-stand-featured {
   position: relative;
   z-index: 2;
-  height: 100%;
-  max-height: 365px;
+  width: var(--hero-card-w);
+  max-height: var(--hero-card-h);
   aspect-ratio: 3 / 4;
-  width: auto;
   cursor: pointer;
   border: 1.5px solid rgba(228, 190, 106, 0.85);
   background: rgba(15, 19, 34, 0.58);
@@ -1156,8 +1156,8 @@ body {
 }
 
 .hero-pedestal {
-  width: 230px;
-  height: 18px;
+  width: var(--hero-card-w);
+  height: 16px;
   margin-top: -8px;
   border-radius: 50%;
   background: radial-gradient(
@@ -1274,11 +1274,10 @@ body {
   gap: 10px;
 }
 
-/* 主人公画像と下部メニューのちょうど真ん中に迫力サイズで配置 */
+/* 主人公画像と両サイド幅を揃え、下部メニューとの中間に配置 */
 .dive-cta-box {
-  width: 96%;
-  max-width: 440px;
-  margin: 14px auto 18px;
+  width: var(--hero-card-w);
+  margin: 0 auto;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1287,6 +1286,7 @@ body {
 
 .btn-dive-abyss {
   position: relative;
+  z-index: 5;
   width: 100%;
   padding: 10px 14px;
   border-radius: 12px;
@@ -1295,13 +1295,15 @@ body {
   color: #fff;
   cursor: pointer;
   box-shadow: 0 6px 20px rgba(225, 29, 72, 0.35);
+  transform: scale(1.7);
+  transform-origin: center center;
   transition:
     transform 0.14s ease,
     filter 0.14s ease;
 }
 
 .btn-dive-abyss:active {
-  transform: scale(0.97);
+  transform: scale(1.65);
   filter: brightness(1.08);
 }
 
