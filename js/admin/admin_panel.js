@@ -60,7 +60,7 @@
         onePunch: false,
         forceRoomType: "random",
         forceBiomeId: "random",
-        forgeMode: "normal",
+        forgeMode: "normal"
       };
     }
     return window.__ABYSS_DEBUG__;
@@ -79,7 +79,7 @@
         <input type="password" id="adm-pw-input" class="input-abyss" placeholder="パスワードを入力" autocomplete="off" />
         <button type="button" id="adm-pw-submit" class="btn-primary-abyss">認証して開く</button>
       </div>
-    `,
+    `
     );
 
     const submit = async () => {
@@ -89,7 +89,7 @@
         showAbyssNotice(
           "この環境では暗号化認証を利用できません。",
           "認証エラー",
-          true,
+          true
         );
         return;
       }
@@ -129,7 +129,7 @@
       closeModal,
       renderTopScreen,
       showAbyssNotice,
-      showAbyssConfirm,
+      showAbyssConfirm
     } = deps;
 
     const isAdminNow = STATE.isAdminMode && STATE.isAdminMode();
@@ -142,7 +142,7 @@
       { id: "equip", label: "装備・鍛冶" },
       { id: "spirit", label: "英霊・義" },
       { id: "story", label: "物語・店" },
-      { id: "diag", label: "音・診断" },
+      { id: "diag", label: "音・診断" }
     ];
 
     const tabBarHtml = `
@@ -150,7 +150,7 @@
         ${tabs
           .map(
             (t) =>
-              `<button type="button" class="tab-btn ${activeTab === t.id ? "active" : ""}" data-adm-tab="${t.id}">${t.label}</button>`,
+              `<button type="button" class="tab-btn ${activeTab === t.id ? "active" : ""}" data-adm-tab="${t.id}">${t.label}</button>`
           )
           .join("")}
       </div>
@@ -223,8 +223,8 @@
         `<option value="random" ${dbg.forceBiomeId === "random" ? "selected" : ""}>自動（章/エンドレス連動）</option>`,
         ...DATA.biomes.map(
           (b) =>
-            `<option value="${b.id}" ${dbg.forceBiomeId === b.id ? "selected" : ""}>${escapeHtml(b.name)}</option>`,
-        ),
+            `<option value="${b.id}" ${dbg.forceBiomeId === b.id ? "selected" : ""}>${escapeHtml(b.name)}</option>`
+        )
       ].join("");
 
       bodyHtml = `
@@ -257,10 +257,15 @@
             <span>無敵モード（被ダメージ0）</span>
             <input type="checkbox" id="adm-chk-invincible" ${dbg.invincible ? "checked" : ""} />
           </label>
-          <label style="display:flex;justify-content:space-between;align-items:center;">
+                    <label style="display:flex;justify-content:space-between;align-items:center;">
             <span>ワンパンモード（超火力）</span>
             <input type="checkbox" id="adm-chk-onepunch" ${dbg.onePunch ? "checked" : ""} />
           </label>
+          <label style="display:flex;justify-content:space-between;align-items:center;">
+            <span>主人公 2次・3次職 全開放</span>
+            <input type="checkbox" id="adm-chk-unlock-tiers" ${dbg.unlockAllJobTiers ? "checked" : ""} />
+          </label>
+
         </div>
       `;
     } else if (activeTab === "equip") {
@@ -279,7 +284,7 @@
           const rareOpts = DATA.rarities
             .map(
               (r) =>
-                `<option value="${r.key}" ${r.key === curRare ? "selected" : ""}>${escapeHtml(r.name)}</option>`,
+                `<option value="${r.key}" ${r.key === curRare ? "selected" : ""}>${escapeHtml(r.name)}</option>`
             )
             .join("");
 
@@ -319,15 +324,15 @@
       const spiritOpts = DATA.spirits
         .map(
           (s) =>
-            `<option value="${s.id}">★${s.star} ${escapeHtml(s.name)}</option>`,
+            `<option value="${s.id}">★${s.star} ${escapeHtml(s.name)}</option>`
         )
         .join("");
       bodyHtml = `
         <div class="card-dark" style="display:flex;flex-direction:column;gap:8px;">
-          <div class="field-label" style="color:#f4cf72;margin:0;">▼ 全英霊30体一括解放（凸数指定）</div>
+          <div class="field-label" style="color:#f4cf72;margin:0;">▼ 全英霊40体一括解放（凸数指定）</div>
           <div style="display:flex;gap:6px;align-items:center;">
             <input type="number" id="adm-all-lb" class="input-abyss" min="0" max="10" value="10" style="width:80px;" />
-            <button type="button" id="adm-unlock-spirits" class="btn-primary-sm" style="flex:1;">全30体を指定凸数で解放</button>
+            <button type="button" id="adm-unlock-spirits" class="btn-primary-sm" style="flex:1;">全40体を指定凸数で解放</button>
           </div>
         </div>
 
@@ -384,7 +389,7 @@
         "bgm_boss_ch10_abyscore",
         "bgm_talk_story",
         "bgm_ending_talk",
-        "bgm_ending_credits",
+        "bgm_ending_credits"
       ];
       const backup = STATE.getCurrentBackupInfo
         ? await STATE.getCurrentBackupInfo()
@@ -439,11 +444,11 @@
     document.getElementById("adm-apply-lv")?.addEventListener("click", () => {
       const lv = Math.max(
         1,
-        Math.min(9999, Number(document.getElementById("adm-lv")?.value) || 1),
+        Math.min(9999, Number(document.getElementById("adm-lv")?.value) || 1)
       );
       const sp = Math.max(
         0,
-        Math.min(99999, Number(document.getElementById("adm-sp")?.value) || 0),
+        Math.min(99999, Number(document.getElementById("adm-sp")?.value) || 0)
       );
       const cur = STATE.get();
       cur.player.level = lv;
@@ -466,7 +471,7 @@
         renderTopScreen();
         showAbyssNotice(
           `HPを ${cur.player.hp}/${comp.maxHp} に設定しました。`,
-          "Admin反映",
+          "Admin反映"
         );
       });
     });
@@ -481,7 +486,7 @@
         renderTopScreen();
         showAbyssNotice(
           `MPを ${cur.player.mp}/${comp.maxMp} に設定しました。`,
-          "Admin反映",
+          "Admin反映"
         );
       });
     });
@@ -490,15 +495,15 @@
       const cur = STATE.get();
       cur.currencies.gold = Math.max(
         0,
-        Number(document.getElementById("adm-gold")?.value) || 0,
+        Number(document.getElementById("adm-gold")?.value) || 0
       );
       cur.currencies.stones = Math.max(
         0,
-        Number(document.getElementById("adm-stones")?.value) || 0,
+        Number(document.getElementById("adm-stones")?.value) || 0
       );
       cur.currencies.souls = Math.max(
         0,
-        Number(document.getElementById("adm-souls")?.value) || 0,
+        Number(document.getElementById("adm-souls")?.value) || 0
       );
       STATE.saveGame();
       renderTopScreen();
@@ -510,8 +515,8 @@
         0,
         Math.min(
           999,
-          Number(document.getElementById("adm-pot-qty")?.value) || 0,
-        ),
+          Number(document.getElementById("adm-pot-qty")?.value) || 0
+        )
       );
       const cur = STATE.get();
       DATA.consumables.forEach((c) => {
@@ -529,20 +534,20 @@
           1,
           Math.min(
             999,
-            Number(document.getElementById("adm-floor")?.value) || 1,
-          ),
+            Number(document.getElementById("adm-floor")?.value) || 1
+          )
         );
         const cur = STATE.get();
         cur.progress.floor = fl;
         cur.progress.chapter = Math.min(
           CFG.maxChapter,
-          Math.floor((fl - 1) / 10) + 1,
+          Math.floor((fl - 1) / 10) + 1
         );
         STATE.saveGame();
         renderTopScreen();
         showAbyssNotice(
           `階層を 第${cur.progress.chapter}章 B${fl}F に設定しました。`,
-          "Admin反映",
+          "Admin反映"
         );
       });
 
@@ -563,6 +568,11 @@
       .getElementById("adm-chk-onepunch")
       ?.addEventListener("change", (e) => {
         dbg.onePunch = e.target.checked;
+      });
+    document
+      .getElementById("adm-chk-unlock-tiers")
+      ?.addEventListener("change", (e) => {
+        dbg.unlockAllJobTiers = e.target.checked;
       });
 
     // 装備・鍛冶系（全部位個別適用＆一括適用）
@@ -585,7 +595,7 @@
         def: slot === "武器" ? 5 : 30,
         hp: 120,
         isStaff: false,
-        armorType: slot === "鎧" ? "light" : null,
+        armorType: slot === "鎧" ? "light" : null
       };
       cur.equips.push(eq);
       cur.player.equipment[slot] = uid;
@@ -601,7 +611,7 @@
         openAdminModal(deps);
         showAbyssNotice(
           `${eq.name} +${eq.enhance} を装備しました。`,
-          "Admin反映",
+          "Admin反映"
         );
       });
     });
@@ -615,7 +625,7 @@
         openAdminModal(deps);
         showAbyssNotice(
           "全7部位をそれぞれの設定値で生成・装備しました。",
-          "Admin反映",
+          "Admin反映"
         );
       });
 
@@ -636,15 +646,15 @@
           0,
           Math.min(
             10,
-            Number(document.getElementById("adm-all-lb")?.value) || 0,
-          ),
+            Number(document.getElementById("adm-all-lb")?.value) || 0
+          )
         );
         const cur = STATE.get();
         DATA.spirits.forEach((sp, i) => {
           cur.spiritsOwned[sp.id] = { count: lb + 1, lb, obtainedOrder: i + 1 };
         });
         STATE.saveGame();
-        showAbyssNotice(`全30体を +${lb}凸 で解放しました。`, "Admin反映");
+        showAbyssNotice(`全40体を +${lb}凸 で解放しました。`, "Admin反映");
       });
 
     document
@@ -655,8 +665,8 @@
           0,
           Math.min(
             10,
-            Number(document.getElementById("adm-one-lb")?.value) || 0,
-          ),
+            Number(document.getElementById("adm-one-lb")?.value) || 0
+          )
         );
         const cur = STATE.get();
         cur.spiritsOwned[spId] = {
@@ -664,7 +674,7 @@
           lb,
           obtainedOrder:
             (cur.spiritsOwned[spId] && cur.spiritsOwned[spId].obtainedOrder) ||
-            99,
+            99
         };
         STATE.saveGame();
         showAbyssNotice(`英霊の凸数を +${lb}凸 に設定しました。`, "Admin反映");
@@ -680,7 +690,7 @@
         cur.progress.cleared = true;
         cur.progress.clearedChapters = Array.from(
           { length: 10 },
-          (_, i) => i + 1,
+          (_, i) => i + 1
         );
         cur.progress.reminiscenceCleared.prologue = true;
         cur.progress.reminiscenceCleared.ending = true;
@@ -691,7 +701,7 @@
         renderTopScreen();
         showAbyssNotice(
           "全章・エンドレス・全回想を開放しました。",
-          "Admin反映",
+          "Admin反映"
         );
       });
 
@@ -724,7 +734,7 @@
           renderTopScreen();
           showAbyssNotice("初期値へリセットしました。", "Admin反映");
         },
-        true,
+        true
       );
     });
 

@@ -68,7 +68,7 @@
     chapter: 1,
     floor: 1,
     biome: DATA.biomes[0],
-    bgImagePath: "assets/img/bg_grass_1.png",
+    bgImagePath: "assets/img/bg_grass_1.webp",
     roomType: "normal",
     tiles: [],
     explored: [],
@@ -1904,8 +1904,8 @@
     ctx.arc(cx, cy, 28 * pulse, 0, Math.PI * 2);
     ctx.fill();
 
-    // 2. 階段専用画像（icon_stair.png）を描画（未生成時は立体石段を表示）
-    const stairImg = getDungeonImage("assets/img/icon_stair.png");
+    // 2. 階段専用画像（icon_stair.webp）を描画（未生成時は立体石段を表示）
+    const stairImg = getDungeonImage("assets/img/icon_stair.webp");
     if (!drawSpriteCentered(stairImg, cx, cy, 36, 36, false)) {
       ctx.fillStyle = "#090d1a";
       ctx.fillRect(px + 6, py + 6, TILE - 12, TILE - 12);
@@ -1968,7 +1968,7 @@
     ctx.arc(ch.x, ch.y, 19 * pulse, 0, Math.PI * 2);
     ctx.stroke();
 
-    // 4. 既存宝箱画像（icon_chest.png）を大きく描画
+    // 4. 既存宝箱画像（icon_chest.webp）を大きく描画
     if (!drawSpriteCentered(chestImg, ch.x, ch.y, 36, 36, false)) {
       ctx.fillStyle = "#f59e0b";
       ctx.fillRect(ch.x - 11, ch.y - 9, 22, 18);
@@ -2045,7 +2045,7 @@
       if (floorData.fountainPos) {
         const fcx = rx + rw / 2;
         const fcy = ry + Math.round(rh * 0.56);
-        const fImg = getDungeonImage("assets/img/icon_fountain.png");
+        const fImg = getDungeonImage("assets/img/icon_fountain.webp");
         const used = Boolean(floorData.fountainUsed);
         const drawW = Math.round(rw * 0.48);
         const aspect =
@@ -2146,7 +2146,7 @@
               );
               drawDistinctStaircase(px, py, isBossAlive, timeSec);
             } else if (t === 3 && !floorData.fountainUsed) {
-              const fImg = getDungeonImage("assets/img/icon_fountain.png");
+              const fImg = getDungeonImage("assets/img/icon_fountain.webp");
               if (
                 !drawSpriteCentered(
                   fImg,
@@ -2168,7 +2168,7 @@
       }
     }
 
-    const chestImg = getDungeonImage("assets/img/icon_chest.png");
+    const chestImg = getDungeonImage("assets/img/icon_chest.webp");
     floorData.treasureChests.forEach((ch) => {
       if (ch.opened) return;
       drawChestWithAura(chestImg, ch, timeSec);
@@ -2177,7 +2177,7 @@
     followerEnts.forEach((f) => {
       ctx.save();
       if (f.hp <= 0) ctx.globalAlpha = 0.42;
-      const spImg = getDungeonImage(`assets/img/spirit_${f.id}.png`);
+      const spImg = getDungeonImage(`assets/img/spirit_${f.id}.webp`);
       ctx.fillStyle = "rgba(0,0,0,0.45)";
       ctx.beginPath();
       ctx.ellipse(f.x, f.y + 11, 10, 4, 0, 0, Math.PI * 2);
@@ -2201,8 +2201,10 @@
     drawHeroWeaponAura(playerEnt.x, playerEnt.y, weaponEnhLv, timeSec);
 
     const gCode = st.player.gender === "female" ? "f" : "m";
+    const tSuffix =
+      st.player.jobTier >= 3 ? "_t3" : st.player.jobTier === 2 ? "_t2" : "";
     const heroImg = getDungeonImage(
-      `assets/img/hero_${gCode}_${st.player.jobId}.png`
+      `assets/img/hero_${gCode}_${st.player.jobId}${tSuffix}.webp`
     );
     const heroFlip = Math.cos(playerEnt.facingAngle) < -0.15;
 
@@ -2412,7 +2414,7 @@
         "display:flex;flex-direction:column;gap:5px;margin-top:6px;max-width:236px;pointer-events:none;";
 
       const getSpiritFxPath = (spId, star, jobId) => {
-        if (star === 3) return `assets/img/fx_spirit_${spId}.png`;
+        if (star >= 3) return `assets/img/fx_spirit_${spId}.webp`;
         const grp =
           {
             blade: 1,
@@ -2426,8 +2428,15 @@
             weaver: 4,
             summoner: 4
           }[jobId] || 1;
-        if (star === 2) return `assets/img/fx_spirit_star2_${grp}.png`;
-        return `assets/img/fx_spirit_star1_${grp <= 2 ? 1 : 2}.png`;
+        if (star === 2) return `assets/img/fx_spirit_star2_${grp}.webp`;
+        const meleeStar1 = new Set([
+          "blade",
+          "berserker",
+          "rogue",
+          "aegis",
+          "reaper"
+        ]);
+        return `assets/img/fx_spirit_star1_${meleeStar1.has(jobId) ? 1 : 2}.webp`;
       };
 
       const renderUnitCard = (
@@ -2482,16 +2491,18 @@
       };
 
       const gCode = st.player.gender === "female" ? "f" : "m";
+      const tSuffix =
+        st.player.jobTier >= 3 ? "_t3" : st.player.jobTier === 2 ? "_t2" : "";
       let html = renderUnitCard(
         st.player.name,
         st.player.level,
-        job.name,
+        comp.jobDisplayName || job.name,
         playerEnt.hp,
         playerEnt.maxHp,
         playerEnt.mp,
         playerEnt.maxMp,
-        `assets/img/fx_hero_${st.player.jobId}.png`,
-        `assets/img/hero_${gCode}_${st.player.jobId}.png`
+        `assets/img/fx_hero_${st.player.jobId}${tSuffix}.webp`,
+        `assets/img/hero_${gCode}_${st.player.jobId}${tSuffix}.webp`
       );
 
       followerEnts.forEach((f) => {
@@ -2508,7 +2519,7 @@
           curMp,
           maxMp,
           getSpiritFxPath(f.id, f.star, jobId),
-          `assets/img/spirit_${f.id}.png`
+          `assets/img/spirit_${f.id}.webp`
         );
       });
 

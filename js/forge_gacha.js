@@ -8,13 +8,30 @@
 
   function rollGachaOnce() {
     const st = STATE.get();
+    if (!st.gachaState) st.gachaState = { pityCount: 0 };
+    const pityMax = CFG.gacha.pityMax || 100;
+    const isPity = (st.gachaState.pityCount || 0) + 1 >= pityMax;
+
+    const r4 = CFG.gacha.rates[4] || 1;
+    const r3 = CFG.gacha.rates[3] || 6;
+    const r2 = CFG.gacha.rates[2] || 29;
     const roll = Math.random() * 100;
+
     let star = 1;
-    if (roll < CFG.gacha.rates[3]) star = 3;
-    else if (roll < CFG.gacha.rates[3] + CFG.gacha.rates[2]) star = 2;
+    if (isPity || roll < r4) star = 4;
+    else if (roll < r4 + r3) star = 3;
+    else if (roll < r4 + r3 + r2) star = 2;
+
+    if (star === 4) {
+      st.gachaState.pityCount = 0;
+    } else {
+      st.gachaState.pityCount = (st.gachaState.pityCount || 0) + 1;
+    }
 
     const pool = DATA.spirits.filter((s) => s.star === star);
-    const picked = pool[Math.floor(Math.random() * pool.length)];
+    const fallbackPool = pool.length ? pool : DATA.spirits;
+    const picked =
+      fallbackPool[Math.floor(Math.random() * fallbackPool.length)];
 
     if (!st.spiritsOwned[picked.id]) {
       const nextOrder = Object.keys(st.spiritsOwned).length + 1;
@@ -26,7 +43,7 @@
       if (st.partySpiritIds.length < 3) {
         st.partySpiritIds.push(picked.id);
       }
-      return { spirit: picked, isNew: true, lb: 0, overflowStones: 0 };
+      return { spirit: picked, isNew: true, lb: 0, overflowStones: 0, isPity };
     } else {
       const entry = st.spiritsOwned[picked.id];
       entry.count += 1;
@@ -37,7 +54,13 @@
         overflowStones = picked.star * 3;
         st.currencies.stones += overflowStones;
       }
-      return { spirit: picked, isNew: false, lb: entry.lb, overflowStones };
+      return {
+        spirit: picked,
+        isNew: false,
+        lb: entry.lb,
+        overflowStones,
+        isPity
+      };
     }
   }
 
@@ -86,13 +109,19 @@
       results.push(rollGachaOnce());
     }
 
+    const star4Count = results.filter((r) => r.spirit.star === 4).length;
     const star3Count = results.filter((r) => r.spirit.star === 3).length;
     const star2Count = results.filter((r) => r.spirit.star === 2).length;
     let tier = "normal";
     let bannerTitle = "召喚完了 — 深淵の魂が応えた";
     let bannerSub = "英霊の記憶がパーティーの力となる";
 
-    if (star3Count >= 2 || (actual === 10 && star3Count >= 1)) {
+    if (star4Count >= 1) {
+      tier = "mythic";
+      bannerTitle = "✦ 神話降臨・★4英霊顕現 ✦";
+      bannerSub = `★4英霊が ${star4Count}体 降臨！（天井カウンタをリセット）`;
+      if (window.ABYSS_SOUND) window.ABYSS_SOUND.playSe("rare");
+    } else if (star3Count >= 2 || (actual === 10 && star3Count >= 1)) {
       tier = "mythic";
       bannerTitle = "✦ 大当たり・深淵の煌めき演出 ✦";
       bannerSub = `★3英霊が ${star3Count}体 顕現！古の秘宝へ導く圧倒的奇跡`;

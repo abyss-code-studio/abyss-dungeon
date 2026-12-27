@@ -2364,3 +2364,33 @@ body {
   height: 12px;
   flex-shrink: 0;
 }
+/* ★4：神話級・深淵紅蓮＆黄金の極致オーラ演出 */
+.rarity-fx-star4 {
+  border-color: rgba(255, 77, 109, 0.95);
+  box-shadow:
+    0 0 22px rgba(255, 77, 109, 0.55),
+    0 0 32px rgba(244, 207, 114, 0.42);
+}
+.rarity-fx-star4 .spirit-layer-fx {
+  background:
+    radial-gradient(
+      circle at 50% 40%,
+      rgba(255, 77, 109, 0.36) 0%,
+      transparent 62%
+    ),
+    conic-gradient(
+      from 0deg,
+      transparent,
+      rgba(255, 77, 109, 0.28),
+      rgba(250, 204, 21, 0.28),
+      transparent,
+      rgba(192, 132, 252, 0.28),
+      transparent
+    );
+  animation: star3Spin 3.2s linear infinite;
+}
+.rarity-fx-star4 .spirit-rarity-tag {
+  background: linear-gradient(90deg, #ff2a55, #f59e0b, #c084fc);
+  color: #ffffff;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
+}

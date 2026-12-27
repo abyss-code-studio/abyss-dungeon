@@ -110,17 +110,20 @@
     document.getElementById("job-preview-role").textContent = job.role;
     document.getElementById("job-preview-name").textContent = job.name;
     document.getElementById("job-preview-desc").textContent = job.desc;
+    const tiers = (DATA.jobTiers && DATA.jobTiers[job.id]) || {};
+    const t2Name = tiers[2] ? tiers[2].name : "未定";
+    const t3Name = tiers[3] ? tiers[3].name : "未定";
     document.getElementById("job-preview-equip").textContent =
-      "装備適正：" + job.equipHint;
+      `装備適正：${job.equipHint} ／ 転職先：2次「${t2Name}」(Lv.30) → 3次「${t3Name}」(Lv.70)`;
 
     const fxEl = document.getElementById("job-preview-fx");
     if (fxEl) {
-      fxEl.src = `assets/img/fx_hero_${job.id}.png`;
+      fxEl.src = `assets/img/fx_hero_${job.id}.webp`;
     }
     const imgEl = document.getElementById("job-preview-img");
     const lblEl = document.getElementById("job-preview-art-label");
     const gCode = selectedGender === "female" ? "f" : "m";
-    const path = `assets/img/hero_${gCode}_${job.id}.png`;
+    const path = `assets/img/hero_${gCode}_${job.id}.webp`;
     if (imgEl) {
       imgEl.onload = () => {
         imgEl.classList.remove("hidden");
@@ -146,7 +149,9 @@
       p.gender === "female" ? "女" : "男";
     document.getElementById("top-player-name").textContent = p.name;
     document.getElementById("top-player-lv").textContent = `Lv.${p.level}`;
-    document.getElementById("top-player-job").textContent = comp.job.name;
+    document.getElementById("top-player-job").textContent =
+      comp.jobDisplayName || comp.job.name;
+
     document.getElementById("top-player-build").textContent = comp.buildName;
 
     const curHp = Math.min(p.hp || comp.maxHp, comp.maxHp);
@@ -180,12 +185,13 @@
         campImg.classList.add("hidden");
         if (campHint) campHint.classList.remove("hidden");
       };
-      campImg.src = "assets/img/bg_camp.png";
+      campImg.src = "assets/img/bg_camp.webp";
     }
 
+    const tSuffix = p.jobTier >= 3 ? "_t3" : p.jobTier === 2 ? "_t2" : "";
     const heroFx = document.getElementById("camp-hero-fx");
     if (heroFx) {
-      heroFx.src = `assets/img/fx_hero_${p.jobId}.png`;
+      heroFx.src = `assets/img/fx_hero_${p.jobId}${tSuffix}.webp`;
     }
     const heroImg = document.getElementById("camp-hero-img");
     const heroLbl = document.getElementById("camp-hero-art-label");
@@ -199,10 +205,10 @@
         heroImg.classList.add("hidden");
         if (heroLbl) {
           heroLbl.classList.remove("hidden");
-          heroLbl.textContent = `${p.name}（${comp.job.name}）`;
+          heroLbl.textContent = `${p.name}（${comp.jobDisplayName || comp.job.name}）`;
         }
       };
-      heroImg.src = `assets/img/hero_${gCode}_${p.jobId}.png`;
+      heroImg.src = `assets/img/hero_${gCode}_${p.jobId}${tSuffix}.webp`;
     }
   }
 
@@ -251,7 +257,7 @@
           lblEl.textContent = line.img || "挿絵枠";
         }
       };
-      imgEl.src = line.img || "assets/img/story_01.png";
+      imgEl.src = line.img || "assets/img/story_01.webp";
     }
   }
 
@@ -322,8 +328,8 @@
 
   function getSpiritEffectPath(spirit) {
     const star = spirit.star || 1;
-    if (star === 3) {
-      return `assets/img/fx_spirit_${spirit.id}.png`;
+    if (star >= 3) {
+      return `assets/img/fx_spirit_${spirit.id}.webp`;
     }
     const jobGroupMap = {
       blade: 1,
@@ -339,9 +345,16 @@
     };
     const g = jobGroupMap[spirit.jobId] || 1;
     if (star === 2) {
-      return `assets/img/fx_spirit_star2_${g}.png`;
+      return `assets/img/fx_spirit_star2_${g}.webp`;
     }
-    return `assets/img/fx_spirit_star1_${g <= 2 ? 1 : 2}.png`;
+    const meleeStar1 = new Set([
+      "blade",
+      "berserker",
+      "rogue",
+      "aegis",
+      "reaper"
+    ]);
+    return `assets/img/fx_spirit_star1_${meleeStar1.has(spirit.jobId) ? 1 : 2}.webp`;
   }
 
   function renderHeroLayeredHtml(
@@ -349,12 +362,17 @@
     jobId,
     labelText,
     sizeClass,
-    includeBg = true
+    includeBg = true,
+    jobTier = null
   ) {
+    const st = STATE.get();
+    const tier = jobTier || (st && st.player && st.player.jobTier) || 1;
+    const tSuffix = tier >= 3 ? "_t3" : tier === 2 ? "_t2" : "";
     const gCode = gender === "female" ? "f" : "m";
-    const bgPath = "assets/img/bg_camp.png";
-    const fxPath = `assets/img/fx_hero_${jobId}.png`;
-    const spPath = `assets/img/hero_${gCode}_${jobId}.png`;
+    const bgPath = "assets/img/bg_camp.webp";
+    const fxPath = `assets/img/fx_hero_${jobId}${tSuffix}.webp`;
+    const spPath = `assets/img/hero_${gCode}_${jobId}${tSuffix}.webp`;
+
     return `
       <div class="layered-char-box ${sizeClass || ""} ${includeBg ? "" : "no-bg-mode"} zoomable-art" data-zoom-hero="1">
         ${includeBg ? `<img class="char-layer-bg" src="${bgPath}" alt="" onload="this.style.opacity='1'" onerror="this.style.opacity='0'" />` : ""}
@@ -367,9 +385,9 @@
 
   function renderSpiritShowcaseHtml(spirit, sizeClass, includeBg = true) {
     const star = spirit.star || 1;
-    const bgPath = `assets/img/spirit_bg_${spirit.id}.png`;
+    const bgPath = `assets/img/spirit_bg_${spirit.id}.webp`;
     const fxImgPath = getSpiritEffectPath(spirit);
-    const spPath = `assets/img/spirit_${spirit.id}.png`;
+    const spPath = `assets/img/spirit_${spirit.id}.webp`;
     const fxClass = `rarity-fx-star${star}`;
     const starLabel = "★".repeat(star);
     return `
@@ -2199,6 +2217,42 @@
     const st = STATE.get();
     const p = st.player;
     const comp = STATE.getPlayerComputedStats();
+    const curTier = Math.max(1, Math.min(3, Number(p.jobTier) || 1));
+    const tiers = (DATA.jobTiers && DATA.jobTiers[p.jobId]) || {};
+    const canT2 = STATE.canUnlockJobTier
+      ? STATE.canUnlockJobTier(2)
+      : p.level >= 30;
+    const canT3 = STATE.canUnlockJobTier
+      ? STATE.canUnlockJobTier(3)
+      : p.level >= 70;
+
+    // 段階切替カード（1次選択時は2次を表示、2次選択時は3次を表示）
+    const nextTier = curTier === 1 ? 2 : 3;
+    const nextInfo = tiers[nextTier] || {
+      name: "未定",
+      reqLv: nextTier === 2 ? 30 : 70,
+      desc: ""
+    };
+    const nextUnlocked = nextTier === 2 ? canT2 : canT3;
+    const tierCardHtml = `
+      <div class="card-dark" style="border-color:rgba(165,180,252,0.45);">
+        <div class="field-label" style="color:#a5b4fc;margin-bottom:6px;">▼ 転職段階（現在：${curTier}次職 / ${escapeHtml(comp.jobDisplayName)}）</div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px;">
+          <button type="button" class="tab-btn ${curTier === 1 ? "active" : ""}" data-set-tier="1">1次職</button>
+          <button type="button" class="tab-btn ${curTier === 2 ? "active" : ""}" data-set-tier="2" ${canT2 ? "" : "disabled"}>2次職${canT2 ? "" : "🔒"}</button>
+          <button type="button" class="tab-btn ${curTier === 3 ? "active" : ""}" data-set-tier="3" ${canT3 ? "" : "disabled"}>3次職${canT3 ? "" : "🔒"}</button>
+        </div>
+        <div style="padding:8px;border-radius:8px;background:rgba(10,12,22,0.65);border:1px solid rgba(255,255,255,0.1);">
+          <div style="font-size:11px;font-weight:700;color:${nextUnlocked ? "#4ade80" : "#f4cf72"};">
+            ${nextTier}次職：${escapeHtml(nextInfo.name)}（${nextUnlocked ? "解放済み" : `未開放・条件：Lv.${nextInfo.reqLv}`}）
+          </div>
+          ${
+            nextUnlocked
+              ? `<p style="font-size:10.5px;color:#cbd5e1;margin-top:4px;line-height:1.45;">${escapeHtml(nextInfo.desc || "")}</p>`
+              : `<p style="font-size:10px;color:#94a3b8;margin-top:4px;">条件を満たすまでクラス名と転職条件のみ表示されます。</p>`
+          }
+        </div>
+      </div>`;
 
     const jobsHtml = DATA.jobs
       .map((j) => {
@@ -2230,14 +2284,16 @@
       "転職・性別・ビルド編成",
       `
       <div class="card-dark" style="display:flex;gap:12px;align-items:center;border-color:rgba(228,190,106,0.45);">
-        ${renderHeroLayeredHtml(p.gender, p.jobId, comp.job.name, "portrait-sm", true)}
+        ${renderHeroLayeredHtml(p.gender, p.jobId, comp.jobDisplayName, "portrait-sm", true, curTier)}
         <div style="flex:1;min-width:0;">
           <div class="role-badge">${escapeHtml(comp.job.role)}</div>
-          <h4 style="font-size:15px;color:#fff;">${escapeHtml(comp.job.name)}</h4>
-          <p style="font-size:11px;color:#cbd5e1;line-height:1.45;margin-top:3px;">${escapeHtml(comp.job.desc)}</p>
+          <h4 style="font-size:15px;color:#fff;">${escapeHtml(comp.jobDisplayName)}</h4>
+          <p style="font-size:11px;color:#cbd5e1;line-height:1.45;margin-top:3px;">${escapeHtml((tiers[curTier] && tiers[curTier].desc) || comp.job.desc)}</p>
           <div style="font-size:10px;color:#e4be6a;margin-top:4px;">装備適正：${escapeHtml(comp.job.equipHint)}</div>
         </div>
       </div>
+
+      ${tierCardHtml}
 
       <div class="card-dark" style="padding:10px;">
         <div class="field-label" style="color:#f4cf72;margin-bottom:6px;">▼ 性別切替（立ち絵連動）</div>
@@ -2254,6 +2310,21 @@
       <div style="display:flex;flex-direction:column;gap:6px;">${buildsHtml}</div>
     `
     );
+
+    document.querySelectorAll("[data-set-tier]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const nextT = Number(btn.dataset.setTier) || 1;
+        if (STATE.canUnlockJobTier && !STATE.canUnlockJobTier(nextT)) return;
+        if (SOUND) SOUND.playSe("skill");
+        p.jobTier = nextT;
+        const nextComp = STATE.getPlayerComputedStats();
+        p.hp = Math.min(p.hp || nextComp.maxHp, nextComp.maxHp);
+        p.mp = Math.min(p.mp || nextComp.maxMp, nextComp.maxMp);
+        STATE.saveGame();
+        renderTopScreen();
+        openJobAndBuildModal();
+      });
+    });
 
     document.querySelectorAll("[data-switch-gender]").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -2706,6 +2777,11 @@
     if (!bodyEl) return;
 
     showScreen("screen-shop");
+    const shopImg = document.getElementById("shop-stage-img");
+    if (shopImg && !shopImg.src && shopImg.dataset.src) {
+      shopImg.src = shopImg.dataset.src;
+    }
+
     if (SOUND) SOUND.playBgm("shop");
 
     const catalog = [
@@ -2870,11 +2946,20 @@
     if (!bodyEl) return;
 
     showScreen("screen-gacha");
+    const gachaImg = document.getElementById("gacha-stage-img");
+    if (gachaImg && !gachaImg.src && gachaImg.dataset.src) {
+      gachaImg.src = gachaImg.dataset.src;
+    }
+
     if (SOUND) SOUND.playBgm("ritual");
 
+    const pityMax = CFG.gacha.pityMax || 100;
+    const pityCur = (st.gachaState && st.gachaState.pityCount) || 0;
+    const pityRemain = Math.max(0, pityMax - pityCur);
     let bannerHtml = `
       <div class="gacha-banner">
-        <strong>英霊の義（★3: 6% / ★2: 30% / ★1: 64%）</strong>
+        <strong>英霊の義（★4: 1% / ★3: 6% / ★2: 29% / ★1: 64%）</strong>
+        <div style="font-size:11px;color:#fde68a;margin-top:2px;">★4確定天井まで あと ${pityRemain}回（現在 ${pityCur}/${pityMax}）</div>
         <div style="font-size:11px;color:#cbd5e1;margin-top:2px;">所持英霊魂：${st.currencies.souls}個</div>
       </div>`;
 
@@ -3021,12 +3106,20 @@
     } else if (activeBestiaryTab === "jobs") {
       bodyHtml = DATA.jobs
         .map((j) => {
+          const tiers = (DATA.jobTiers && DATA.jobTiers[j.id]) || {};
+          const t2 = tiers[2]
+            ? `${tiers[2].name}(Lv.${tiers[2].reqLv})`
+            : "未定";
+          const t3 = tiers[3]
+            ? `${tiers[3].name}(Lv.${tiers[3].reqLv})`
+            : "未定";
           const skillNames = (j.skillTree || [])
             .map((s) => `${s.name}(Lv.${s.lv})`)
             .join(" / ");
           return `
         <div class="card-dark">
           <strong>${escapeHtml(j.name)}</strong> <small style="color:#e4be6a;">[${escapeHtml(j.role)}]</small>
+          <div style="font-size:10px;color:#fde68a;margin-top:2px;">転職先：2次「${escapeHtml(t2)}」 → 3次「${escapeHtml(t3)}」</div>
           <div style="font-size:10px;color:#94a3b8;margin-top:2px;">装備適正：${escapeHtml(j.equipHint)}</div>
           <p style="font-size:11px;color:#cbd5e1;margin-top:4px;line-height:1.45;">${escapeHtml(j.desc)}</p>
           ${j.lore ? `<p style="font-size:10px;color:#94a3b8;margin-top:3px;line-height:1.4;">${escapeHtml(j.lore)}</p>` : ""}

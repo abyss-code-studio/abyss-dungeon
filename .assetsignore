@@ -1,3 +1,9 @@
 .git
 .github
 node_modules
+assets/img_raw
+worker.js
+wrangler.jsonc
+build.mjs
+*.md
+README_*.txt

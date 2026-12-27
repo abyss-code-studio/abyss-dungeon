@@ -769,6 +769,180 @@ window.ABYSS_DATA = {
     }
   ],
 
+  // 主人公 2次職(Lv.30)・3次職(Lv.70) 定義マスター
+  jobTiers: {
+    blade: {
+      1: {
+        name: "ブレイドマスター",
+        reqLv: 1,
+        desc: "連撃と会心に優れた王道の剣士。軽装と剣を操り手数で圧倒する。"
+      },
+      2: {
+        name: "ソードマスター",
+        reqLv: 30,
+        desc: "洗練された剣技で鋭い斬撃波を放つ上級剣士。会心率と手数がさらに向上。"
+      },
+      3: {
+        name: "剣聖",
+        reqLv: 70,
+        desc: "剣の極致へ至りし神話級の達人。月光のような多層斬撃波で敵陣を両断する。"
+      }
+    },
+    berserker: {
+      1: {
+        name: "バーサーカー",
+        reqLv: 1,
+        desc: "残HPが減るほど攻撃力が跳ね上がる狂戦士。豪快な範囲攻撃を得意とする。"
+      },
+      2: {
+        name: "デストロイヤー",
+        reqLv: 30,
+        desc: "荒々しい闘気で大地ごと砕く破壊の戦士。範囲薙ぎ払いと火力が大幅に強化。"
+      },
+      3: {
+        name: "破壊神",
+        reqLv: 70,
+        desc: "紅蓮の業火と黄金の雷光を纏う覇王。圧倒的な破壊力で深淵の壁を粉砕する。"
+      }
+    },
+    pyro: {
+      1: {
+        name: "パイロマンサー",
+        reqLv: 1,
+        desc: "灼熱の炎魔法で敵集団を焼き払う魔導士。高い瞬間火力を誇る。"
+      },
+      2: {
+        name: "フレイムロード",
+        reqLv: 30,
+        desc: "螺旋を描く紅蓮の炎を操る上級炎魔導師。火傷ダメージと殲滅力が飛躍。"
+      },
+      3: {
+        name: "紅蓮の覇王",
+        reqLv: 70,
+        desc: "鳳凰の翼のごとき烈火を解き放つ超越者。戦場全域を灼熱の業火で包み込む。"
+      }
+    },
+    frost: {
+      1: {
+        name: "フロストウィザード",
+        reqLv: 1,
+        desc: "氷結と減速魔法で戦場を支配する魔導士。安定した範囲制圧が可能。"
+      },
+      2: {
+        name: "フロストセイジ",
+        reqLv: 30,
+        desc: "鋭利な氷結晶と冷気の霧を操る氷の賢者。行動阻害とMP効率がさらに向上。"
+      },
+      3: {
+        name: "絶対零度",
+        reqLv: 70,
+        desc: "すべてを凍てつかせる銀世界の超越者。広域凍結と氷晶特効で戦場を支配する。"
+      }
+    },
+    aegis: {
+      1: {
+        name: "アイギスナイト",
+        reqLv: 1,
+        desc: "盾と重装を纏い、敵の攻撃を引き受ける守護者。高い耐久と反撃を持つ。"
+      },
+      2: {
+        name: "パラディン",
+        reqLv: 30,
+        desc: "黄金の障壁で仲間を守り抜く聖騎士。挑発力と物理・魔法耐性が大幅に強化。"
+      },
+      3: {
+        name: "不落の聖壁",
+        reqLv: 70,
+        desc: "神話級の守護結界を展開する絶対の盾。PT全体を守りつつ反撃で敵を粉砕する。"
+      }
+    },
+    rogue: {
+      1: {
+        name: "シャドウローグ",
+        reqLv: 1,
+        desc: "高い回避率と素早い動きで翻弄し、急所突きやカウンターを放つ。"
+      },
+      2: {
+        name: "ファントム",
+        reqLv: 30,
+        desc: "影の霧と紫銀の閃光で翻弄する幻影の暗殺者。回避と急所火力がさらに上昇。"
+      },
+      3: {
+        name: "影の暗殺神",
+        reqLv: 70,
+        desc: "闇そのものとなり不可視の連撃を叩き込む神格。超回避と即死級会心を持つ。"
+      }
+    },
+    priest: {
+      1: {
+        name: "セイントプリースト",
+        reqLv: 1,
+        desc: "味方のHP回復や状態異常解除を担う支援の要。長期戦の安定感を高める。"
+      },
+      2: {
+        name: "ハイプリースト",
+        reqLv: 30,
+        desc: "温かな癒やしの光でPTを支える高司祭。回復量と支援性能が大きく向上。"
+      },
+      3: {
+        name: "大熾天使",
+        reqLv: 70,
+        desc: "六枚の光の翼で祝福をもたらす聖なる極致。過剰回復の防壁と絶大な治癒力。"
+      }
+    },
+    reaper: {
+      1: {
+        name: "ブラッドリーパー",
+        reqLv: 1,
+        desc: "与えたダメージの一部をHPやMPへ還元する吸血の使い手。粘り強い。"
+      },
+      2: {
+        name: "クリムゾンハンター",
+        reqLv: 30,
+        desc: "真紅の血霧と大鎌で生命を刈る狩人。吸収効率と継戦能力が大幅に強化。"
+      },
+      3: {
+        name: "鮮血の死神",
+        reqLv: 70,
+        desc: "血月の下で全てを吸収し尽くす夜の支配者。絶大な吸血力と処刑火力を持つ。"
+      }
+    },
+    weaver: {
+      1: {
+        name: "カースウィーバー",
+        reqLv: 1,
+        desc: "呪詛や弱体化で敵の防御・行動力を削ぎ、PT全体の火力を引き上げる。"
+      },
+      2: {
+        name: "カースマスター",
+        reqLv: 30,
+        desc: "紫の呪印と影の茨で敵を縛る呪術師。多重弱体による支援力がさらに向上。"
+      },
+      3: {
+        name: "深淵の語り部",
+        reqLv: 70,
+        desc: "深淵の星図から厄災を呼び起こす大魔導。敵の弱体数に応じた大爆発を放つ。"
+      }
+    },
+    summoner: {
+      1: {
+        name: "サモナー",
+        reqLv: 1,
+        desc: "使役霊を呼び出して戦う異色の術師。数と手数で戦況をかき回す。"
+      },
+      2: {
+        name: "スピリットマスター",
+        reqLv: 30,
+        desc: "星屑の魔法陣で精霊たちを統率する召喚士。手数と支援性能が大幅に強化。"
+      },
+      3: {
+        name: "精霊王",
+        reqLv: 70,
+        desc: "多色属性の天球陣を展開し万象を使役する王。複数精霊の同時展開で圧倒する。"
+      }
+    }
+  },
+
   buildsByRole: {
     近接アタッカー: ["疾風連撃ビルド", "会心突破ビルド", "深淵無双ビルド"],
     魔力系: ["魔力特化ビルド", "詠唱回転ビルド", "災厄魔導ビルド"],
@@ -785,39 +959,61 @@ window.ABYSS_DATA = {
   },
 
   // 英霊30体（性別・身長・体重・好きなもの・ストーリー設定・Lv.100までスキル/魔法）
+  // 英霊40体（★4×10 / ★3×10 / ★2×10 / ★1×10）
   spirits: [
-    // ★3 (10体)
+    // ★4 (10体：新規2体＋既存★3から8体昇格)
     {
-      id: "sp_301",
-      name: "レオンハルト",
-      star: 3,
+      id: "sp_401",
+      name: "ムサシ＝零",
+      star: 4,
       jobId: "blade",
       gender: "男性",
-      height: "182cm",
-      weight: "78kg",
-      favorite: "鍛えた後の熱い紅茶",
-      trait: "連撃ごとに会心率と斬撃ダメージ上昇",
-      bio: "かつて王都を守った孤高の剣聖。深淵の門を一人で抑え込み力尽きた。",
+      height: "183cm",
+      weight: "72kg",
+      favorite: "静寂、刀の手入れ、冷たい湧き水",
+      trait: "会心発生時に蒼い斬撃波が追撃し、連撃するほど会心ダメージが上昇",
+      bio: "静寂の中で刃を研ぎ澄ます孤高の求道者。無駄のない一閃で深淵の闇を両断する。",
       storySetting:
-        "アルカディア北方の剣聖家門出身。深淵の裂け目から溢れる魔物を食い止めるため単身奈落へ降り、その剣魂が今も英霊として宿る。",
+        "古の剣術を極めるため深淵へ降り、月見回廊で千の刃と向き合い続けた末に魂となった。",
       skills: [
-        { lv: 1, name: "剣聖の閃き", type: "固有スキル" },
-        { lv: 10, name: "王都守護剣・零式", type: "奥義スキル" },
-        { lv: 40, name: "蒼穹連撃刃", type: "固有スキル" },
-        { lv: 80, name: "不滅の剣聖極意", type: "極意スキル" }
+        { lv: 1, name: "零閃・月光斬", type: "固有スキル" },
+        { lv: 10, name: "無明二刀流", type: "奥義スキル" },
+        { lv: 40, name: "蒼穹断罪波", type: "固有スキル" },
+        { lv: 80, name: "天剣・零式極意", type: "極意スキル" }
+      ]
+    },
+    {
+      id: "sp_402",
+      name: "アザゼル＝シャドウ",
+      star: 4,
+      jobId: "rogue",
+      gender: "男性",
+      height: "176cm",
+      weight: "61kg",
+      favorite: "闇夜の散歩、希少な毒草",
+      trait:
+        "ヘイトを極限まで抑え、背後・急所からの攻撃時に超高倍率クリティカル",
+      bio: "飄々と皮肉を口にしながら闇を駆ける暗殺者。毒草と夜風を愛する。",
+      storySetting:
+        "尖塔と鎖の影に身を潜め、数多の強敵を音もなく葬った伝説の影。その刃は赤い月の下で煌めく。",
+      skills: [
+        { lv: 1, name: "影刃・毒牙", type: "固有スキル" },
+        { lv: 10, name: "ナイトメア・アサルト", type: "奥義スキル" },
+        { lv: 40, name: "紅月暗殺陣", type: "固有スキル" },
+        { lv: 80, name: "終焉の影神", type: "極意スキル" }
       ]
     },
     {
       id: "sp_302",
       name: "イフリート＝ゼノ",
-      star: 3,
+      star: 4,
       jobId: "pyro",
       gender: "男性",
       height: "177cm",
       weight: "67kg",
       favorite: "香辛料の効いた焼き菓子",
-      trait: "炎魔法の連鎖爆発と高クリティカル火力",
-      bio: "禁断の業火を操り、溶岩層で魔物を焼き尽くした放浪の賢者。",
+      trait: "炎魔法の連鎖爆発と高クリティカル火力（紅蓮の覇王）",
+      bio: "禁断の業火を極め、溶岩層で魔物を焼き尽くした紅蓮の覇王。",
       storySetting:
         "炎の真理を追い求め深淵の溶岩帯へ至った魔導賢者。業火の渦の中で新たな魔導式を完成させたまま魂となった。",
       skills: [
@@ -830,14 +1026,14 @@ window.ABYSS_DATA = {
     {
       id: "sp_303",
       name: "ヴァルキリア",
-      star: 3,
+      star: 4,
       jobId: "aegis",
       gender: "女性",
       height: "171cm",
       weight: "58kg",
       favorite: "白蜜のホットミルク",
-      trait: "味方全体の被ダメ軽減と挑発・反撃",
-      bio: "仲間を逃がすため盾となり続けた聖女騎士。折れぬ意志が魂に残る。",
+      trait: "味方全体の被ダメ軽減と挑発・反撃（不落の聖壁）",
+      bio: "仲間を逃がすため盾となり続けた不落の聖壁。折れぬ意志が魂に残る。",
       storySetting:
         "聖騎士団の盾を務めた女騎士。奈落の崩落時に仲間を押し上げ、自らは聖盾を構えたまま深淵の底へ消えた。",
       skills: [
@@ -850,14 +1046,14 @@ window.ABYSS_DATA = {
     {
       id: "sp_304",
       name: "リリス＝ノワール",
-      star: 3,
+      star: 4,
       jobId: "reaper",
       gender: "女性",
       height: "166cm",
       weight: "51kg",
       favorite: "深紅のベリータルト",
-      trait: "与ダメHP吸収効率が高く瀕死でも粘り強い",
-      bio: "呪われた血を誇り、血の契約で深淵を彷徨い続けた吸血の貴婦人。",
+      trait: "与ダメHP吸収効率が高く瀕死でも粘り強い（鮮血の死神）",
+      bio: "呪われた血を誇り、血の契約で深淵を彷徨い続けた鮮血の死神。",
       storySetting:
         "古の血族の末裔。深淵の生命力を吸うことで永遠に近い時を生き、迷える冒険者の命脈を繋ぐ。",
       skills: [
@@ -870,14 +1066,14 @@ window.ABYSS_DATA = {
     {
       id: "sp_305",
       name: "オベロン",
-      star: 3,
+      star: 4,
       jobId: "summoner",
       gender: "男性",
       height: "175cm",
       weight: "64kg",
       favorite: "森の果実酒",
-      trait: "召喚霊の能力強化と同時展開数の増加",
-      bio: "精霊と契約し、深淵の闇に光の使役獣を呼び続けた森の王。",
+      trait: "召喚霊の能力強化と同時展開数の増加（精霊王）",
+      bio: "精霊と契約し、深淵の闇に光の使役獣を呼び続けた精霊王。",
       storySetting:
         "精霊界と深淵の境界を守っていた森の王。契約の笛の音色は闇の中でも精霊たちを呼び集める。",
       skills: [
@@ -890,14 +1086,14 @@ window.ABYSS_DATA = {
     {
       id: "sp_306",
       name: "グラトニー・ラグ",
-      star: 3,
+      star: 4,
       jobId: "berserker",
       gender: "男性",
       height: "191cm",
       weight: "102kg",
       favorite: "豪快な骨付き肉",
-      trait: "残HPが少ないほど攻撃力と攻撃速度上昇",
-      bio: "戦いの飢えに魅入られ、限界を超えて戦い続けた狂戦士の長。",
+      trait: "残HPが少ないほど攻撃力と攻撃速度上昇（破壊神）",
+      bio: "戦いの飢えに魅入られ、限界を超えて戦い続けた破壊神。",
       storySetting:
         "荒野の部族を束ねた豪傑。強敵との死闘を求め深淵へ挑み、限界の極みで伝説となった。",
       skills: [
@@ -910,13 +1106,13 @@ window.ABYSS_DATA = {
     {
       id: "sp_307",
       name: "クリスタリア",
-      star: 3,
+      star: 4,
       jobId: "frost",
       gender: "女性",
       height: "164cm",
       weight: "49kg",
       favorite: "ミントキャンディ",
-      trait: "氷結付与率が高く敵の行動速度を奪う",
+      trait: "氷結付与率が高く敵の行動速度を奪う（絶対零度）",
       bio: "絶対零度の魔導を極め、氷雪の底で自らを氷漬けにした魔導士。",
       storySetting:
         "氷雪層の奥深くで凍てつく魔導の極致を探求した魔導士。その結晶は今も冷気の力を放つ。",
@@ -928,36 +1124,16 @@ window.ABYSS_DATA = {
       ]
     },
     {
-      id: "sp_308",
-      name: "ファントム・キッド",
-      star: 3,
-      jobId: "rogue",
-      gender: "男性",
-      height: "174cm",
-      weight: "61kg",
-      favorite: "ビターチョコレート",
-      trait: "超高回避率と回避成功時の追撃カウンター",
-      bio: "闇に紛れて罠と暗殺を極めた義賊。最期まで笑みを崩さなかった。",
-      storySetting:
-        "深淵の財宝を狙う怪盗にして義賊。華麗な身軽さと奇襲で、危険な罠さえもすり抜ける。",
-      skills: [
-        { lv: 1, name: "トリックカード", type: "固有スキル" },
-        { lv: 10, name: "ファントム・ミラージュ", type: "奥義スキル" },
-        { lv: 40, name: "影渡り急襲", type: "固有スキル" },
-        { lv: 80, name: "幻影怪盗の極意", type: "極意スキル" }
-      ]
-    },
-    {
       id: "sp_309",
       name: "セラフィーナ",
-      star: 3,
+      star: 4,
       jobId: "priest",
       gender: "女性",
       height: "162cm",
       weight: "48kg",
       favorite: "カモミールティー",
-      trait: "大量回復＋状態異常解除＋蘇生補助",
-      bio: "絶望の中でも祈りを絶やさなかった癒やし手。光が闇を照らす。",
+      trait: "大量回復＋状態異常解除＋蘇生補助（大熾天使）",
+      bio: "絶望の中でも祈りを絶やさなかった大熾天使。光が闇を照らす。",
       storySetting:
         "聖堂の祈り手として深淵の傷病者を救い続けた少女。その祈りの光は闇に閉ざされた心を癒やす。",
       skills: [
@@ -970,14 +1146,14 @@ window.ABYSS_DATA = {
     {
       id: "sp_310",
       name: "モルガナ",
-      star: 3,
+      star: 4,
       jobId: "weaver",
       gender: "女性",
       height: "169cm",
       weight: "54kg",
       favorite: "ブラックコーヒー",
-      trait: "敵の防御・耐性を大きく下げPT総火力を底上げ",
-      bio: "深淵の呪詛を研究し尽くした魔女。知識への執着が魂を繋ぐ。",
+      trait: "敵の防御・耐性を大きく下げPT総火力を底上げ（深淵の語り部）",
+      bio: "深淵の呪詛を研究し尽くした深淵の語り部。知識への執着が魂を繋ぐ。",
       storySetting:
         "禁断の呪術書を紐解いた深淵の魔女。敵の弱点を暴き、味方の攻撃を何倍にも引き出す。",
       skills: [
@@ -988,7 +1164,209 @@ window.ABYSS_DATA = {
       ]
     },
 
-    // ★2 (10体)
+    // ★3 (10体：残留2体＋新規8体)
+    {
+      id: "sp_301",
+      name: "レオンハルト",
+      star: 3,
+      jobId: "blade",
+      gender: "男性",
+      height: "182cm",
+      weight: "78kg",
+      favorite: "鍛えた後の熱い紅茶",
+      trait: "連撃ごとに会心率と斬撃ダメージ上昇（ソードマスター）",
+      bio: "かつて王都を守った孤高のソードマスター。深淵の門を一人で抑え込み力尽きた。",
+      storySetting:
+        "アルカディア北方の剣士家門出身。深淵の裂け目から溢れる魔物を食い止めるため単身奈落へ降り、その剣魂が今も英霊として宿る。",
+      skills: [
+        { lv: 1, name: "剣聖の閃き", type: "固有スキル" },
+        { lv: 10, name: "王都守護剣・零式", type: "奥義スキル" },
+        { lv: 40, name: "蒼穹連撃刃", type: "固有スキル" },
+        { lv: 80, name: "不滅の剣聖極意", type: "極意スキル" }
+      ]
+    },
+    {
+      id: "sp_308",
+      name: "ファントム・キッド",
+      star: 3,
+      jobId: "rogue",
+      gender: "男性",
+      height: "174cm",
+      weight: "61kg",
+      favorite: "ビターチョコレート",
+      trait: "超高回避率と回避成功時の追撃カウンター（ファントム）",
+      bio: "闇に紛れて罠と暗殺を極めた義賊ファントム。最期まで笑みを崩さなかった。",
+      storySetting:
+        "深淵の財宝を狙う怪盗にして義賊。華麗な身軽さと奇襲で、危険な罠さえもすり抜ける。",
+      skills: [
+        { lv: 1, name: "トリックカード", type: "固有スキル" },
+        { lv: 10, name: "ファントム・ミラージュ", type: "奥義スキル" },
+        { lv: 40, name: "影渡り急襲", type: "固有スキル" },
+        { lv: 80, name: "幻影怪盗の極意", type: "極意スキル" }
+      ]
+    },
+    {
+      id: "sp_311",
+      name: "アストリッド",
+      star: 3,
+      jobId: "berserker",
+      gender: "女性",
+      height: "178cm",
+      weight: "69kg",
+      favorite: "強い酒、骨付き肉、強敵との殴り合い",
+      trait: "敵撃破ごとに闘気が高まり、攻撃力と範囲薙ぎ払いの威力が段階上昇",
+      bio: "豪快な笑みで戦場を駆け抜ける姉御肌のデストロイヤー。強敵との殴り合いが何よりの好物。",
+      storySetting:
+        "マグマ噴き上がる戦場で大戦斧を振るい続け、部族の仲間を守り抜いた歴戦の女傑。",
+      skills: [
+        { lv: 1, name: "豪斧スマッシュ", type: "固有スキル" },
+        { lv: 10, name: "デストロイ・ハウリング", type: "奥義スキル" },
+        { lv: 40, name: "岩砕き大旋風", type: "固有スキル" },
+        { lv: 80, name: "破滅の戦姫", type: "極意スキル" }
+      ]
+    },
+    {
+      id: "sp_312",
+      name: "イグニシア",
+      star: 3,
+      jobId: "pyro",
+      gender: "女性",
+      height: "166cm",
+      weight: "52kg",
+      favorite: "暖炉の火、スパイスの効いた紅茶",
+      trait: "紅蓮の炎で広範囲を焼き、火傷状態の敵へのダメージが大きく上昇",
+      bio: "気品と誇り高き貴族出身のフレイムロード。無礼な振る舞いは業火で焼き払う。",
+      storySetting:
+        "古代の紅蓮神殿を守護し、蒼と紅の炎を自在に操った高貴なる賢者。",
+      skills: [
+        { lv: 1, name: "貴婦人の火球", type: "固有魔法" },
+        { lv: 10, name: "紅蓮の勅命", type: "奥義魔法" },
+        { lv: 40, name: "インフェルノ・ワルツ", type: "固有魔法" },
+        { lv: 80, name: "炎帝の裁き", type: "極意魔法" }
+      ]
+    },
+    {
+      id: "sp_313",
+      name: "グレイス",
+      star: 3,
+      jobId: "frost",
+      gender: "男性",
+      height: "180cm",
+      weight: "66kg",
+      favorite: "古い魔導書、雪の降る静かな夜",
+      trait: "氷魔法で敵の移動・攻撃速度を低下させ、MP効率も優れる",
+      bio: "感情論を嫌う冷静沈着なフロストセイジ。雪の降る夜に古文書を読むのを好む。",
+      storySetting:
+        "凍りついた古代図書館で失われた魔導を解読し続け、氷晶と共に眠りについた知性派。",
+      skills: [
+        { lv: 1, name: "氷晶の分析", type: "固有魔法" },
+        { lv: 10, name: "フロスト・カリキュレーション", type: "奥義魔法" },
+        { lv: 40, name: "静寂の吹雪", type: "固有魔法" },
+        { lv: 80, name: "絶対氷域の理", type: "極意魔法" }
+      ]
+    },
+    {
+      id: "sp_314",
+      name: "ジークフリート",
+      star: 3,
+      jobId: "aegis",
+      gender: "男性",
+      height: "188cm",
+      weight: "92kg",
+      favorite: "仲間との食事、武具の研磨",
+      trait: "高い挑発力と物理・魔法耐性を備え、味方全体の被ダメージを軽減",
+      bio: "卑怯を嫌い騎士道を貫く堂々たるパラディン。仲間との食事と武具の研磨が日課。",
+      storySetting:
+        "崩れゆく古代聖堂で仲間が撤退するまで一歩も引かず、大盾を掲げ続けた忠義の盾。",
+      skills: [
+        { lv: 1, name: "聖騎士の誓い", type: "固有スキル" },
+        { lv: 10, name: "ガーディアン・クロス", type: "奥義スキル" },
+        { lv: 40, name: "不屈の城塞陣", type: "固有スキル" },
+        { lv: 80, name: "黄金の聖壁", type: "極意スキル" }
+      ]
+    },
+    {
+      id: "sp_315",
+      name: "エレナ",
+      star: 3,
+      jobId: "priest",
+      gender: "女性",
+      height: "162cm",
+      weight: "49kg",
+      favorite: "ハーブティー、花の手入れ",
+      trait: "味方HP低下時に自動回復を優先し、状態異常解除と微弱な防壁も付与",
+      bio: "争いを嫌う慈愛深く芯の強いハイプリースト。地下聖域で光る花を育てながら傷を癒やす。",
+      storySetting:
+        "閉ざされた礼拝堂で負傷した探索者たちを祈りで支え続けた、穏やかな光の守り手。",
+      skills: [
+        { lv: 1, name: "慈愛の聖光", type: "固有魔法" },
+        { lv: 10, name: "サンクチュアリ・ヒール", type: "奥義魔法" },
+        { lv: 40, name: "祝福の花弁", type: "固有魔法" },
+        { lv: 80, name: "聖母の抱擁", type: "極意魔法" }
+      ]
+    },
+    {
+      id: "sp_316",
+      name: "ダンテ",
+      star: 3,
+      jobId: "reaper",
+      gender: "男性",
+      height: "181cm",
+      weight: "68kg",
+      favorite: "濃いブラックコーヒー、雨音",
+      trait: "与ダメージに応じたHP吸収量が高く、出血中の敵に強力な追撃を与える",
+      bio: "孤独を愛するニヒルなクリムゾンハンター。雨音と濃いブラックコーヒーを好む。",
+      storySetting:
+        "霧深い墓地で赤いランタンを灯し、大鎌一本で数多の魔物を狩り尽くした孤高の狩人。",
+      skills: [
+        { lv: 1, name: "鮮血の刈り取り", type: "固有スキル" },
+        { lv: 10, name: "クリムゾン・サイズ", type: "奥義スキル" },
+        { lv: 40, name: "影霧の連撃", type: "固有スキル" },
+        { lv: 80, name: "死神の宵闇", type: "極意スキル" }
+      ]
+    },
+    {
+      id: "sp_317",
+      name: "ノワール",
+      star: 3,
+      jobId: "weaver",
+      gender: "女性",
+      height: "169cm",
+      weight: "53kg",
+      favorite: "骨董品、黒猫、夜の読書",
+      trait:
+        "複数の弱体（攻防低下・毒・呪い）を同時付与し、敵の戦力を大きく削ぐ",
+      bio: "艶やかでミステリアスなカースマスター。骨董品と黒猫を愛し、退屈を何より嫌う。",
+      storySetting:
+        "地下の呪術室で無数の蝋燭に囲まれながら禁忌の呪印を研究し続けた妖艶な魔女。",
+      skills: [
+        { lv: 1, name: "紫煙の呪印", type: "固有魔法" },
+        { lv: 10, name: "カース・ランタン", type: "奥義魔法" },
+        { lv: 40, name: "影茨の束縛", type: "固有魔法" },
+        { lv: 80, name: "深淵の蠱惑", type: "極意魔法" }
+      ]
+    },
+    {
+      id: "sp_318",
+      name: "ルナリア",
+      star: 3,
+      jobId: "summoner",
+      gender: "女性",
+      height: "152cm",
+      weight: "42kg",
+      favorite: "光る石集め、精霊とのおしゃべり",
+      trait: "星屑の精霊を複数呼び出し、手数と味方への小支援で戦場を彩る",
+      bio: "光る石集めと精霊とのおしゃべりが大好きなスピリットマスター。早起きと説教が苦手。",
+      storySetting:
+        "発光キノコとクリスタルが輝く地下森林で、精霊たちと楽しく暮らしていた若き召喚士。",
+      skills: [
+        { lv: 1, name: "星屑の呼び声", type: "固有魔法" },
+        { lv: 10, name: "ルナ・フェアリーテイル", type: "奥義魔法" },
+        { lv: 40, name: "精霊たちの行進", type: "固有魔法" },
+        { lv: 80, name: "天球の精霊舞踏", type: "極意魔法" }
+      ]
+    },
+    // ★2 (10体：1次職・特化)
     {
       id: "sp_201",
       name: "カイル",
@@ -998,8 +1376,8 @@ window.ABYSS_DATA = {
       height: "176cm",
       weight: "68kg",
       favorite: "ドライフルーツ",
-      trait: "剣技のCT短縮と安定した単体火力",
-      bio: "兄を超えることを誓った熱血剣士。",
+      trait: "剣技のCT短縮と安定した単体火力（前衛アタッカー）",
+      bio: "兄を超えることを誓った熱血のブレイドマスター。",
       storySetting:
         "剣士の家系に生まれ、ひたむきな鍛錬で実力を磨いた若き剣士。",
       skills: [
@@ -1017,8 +1395,8 @@ window.ABYSS_DATA = {
       height: "163cm",
       weight: "50kg",
       favorite: "シナモンロール",
-      trait: "火傷付与と燃焼ダメージの継続強化",
-      bio: "情熱的な火の使い手。明るく前向き。",
+      trait: "火傷付与と燃焼ダメージの継続強化（後方魔力火力）",
+      bio: "情熱的な火のパイロマンサー。明るく前向きに敵陣を焼く。",
       storySetting:
         "元気いっぱいの炎術師。小さな火花から大きな炎まで自在に扱う。",
       skills: [
@@ -1036,8 +1414,8 @@ window.ABYSS_DATA = {
       height: "185cm",
       weight: "88kg",
       favorite: "塩むすび",
-      trait: "物理防御特化とノックバック耐性",
-      bio: "寡黙な重装兵。約束を必ず守る男。",
+      trait: "物理防御特化とノックバック耐性（前衛タンク）",
+      bio: "寡黙な重装兵アイギスナイト。約束を必ず守る守護の要。",
       storySetting: "重厚な鎧を纏い、揺るがぬ足取りで仲間を守る堅実な戦士。",
       skills: [
         { lv: 1, name: "アイアンウォール", type: "固有スキル" },
@@ -1054,8 +1432,8 @@ window.ABYSS_DATA = {
       height: "168cm",
       weight: "52kg",
       favorite: "ザクロジュース",
-      trait: "撃破時のHP回復と出血シナジー",
-      bio: "鮮血の美学を追うクールな剣士。",
+      trait: "撃破時のHP回復と出血シナジー（前衛・吸収アタッカー）",
+      bio: "鮮血の美学を追うクールなブラッドリーパー。",
       storySetting: "鋭い一閃で敵を討ち、鮮やかに戦場を舞う吸血の剣士。",
       skills: [
         { lv: 1, name: "スカーレットエッジ", type: "固有スキル" },
@@ -1072,8 +1450,8 @@ window.ABYSS_DATA = {
       height: "152cm",
       weight: "43kg",
       favorite: "ハチミツクッキー",
-      trait: "小型召喚霊の素早い手数とMP効率",
-      bio: "動物と心を通わせる陽気な使い手。",
+      trait: "小型召喚霊の素早い手数とMP効率（後方召喚・支援）",
+      bio: "精霊と心を通わせる陽気なサモナー。",
       storySetting: "小さな精霊たちと仲良しの召喚術師。賑やかな連携で戦う。",
       skills: [
         { lv: 1, name: "もふもふ突撃", type: "固有魔法" },
@@ -1090,8 +1468,8 @@ window.ABYSS_DATA = {
       height: "184cm",
       weight: "86kg",
       favorite: "スモークチーズ",
-      trait: "範囲薙ぎ払い強化と怒りスタック",
-      bio: "荒くれ者だが根は仲間思いの戦士。",
+      trait: "範囲薙ぎ払い強化と怒りスタック（前衛範囲アタッカー）",
+      bio: "荒くれ者だが根は仲間思いのバーサーカー。",
       storySetting: "荒々しい振る舞いの裏に熱い義侠心を秘めた闘士。",
       skills: [
         { lv: 1, name: "ワイルドスイング", type: "固有スキル" },
@@ -1108,8 +1486,8 @@ window.ABYSS_DATA = {
       height: "165cm",
       weight: "50kg",
       favorite: "レモンシャーベット",
-      trait: "吹雪魔法の減速効果とMP消費軽減",
-      bio: "冷静沈着な氷の魔導士。",
+      trait: "吹雪魔法の減速効果とMP消費軽減（後方氷結魔導）",
+      bio: "冷静沈着なフロストウィザード。",
       storySetting: "落ち着いた判断力で戦況を見極める氷雪の魔導士。",
       skills: [
         { lv: 1, name: "フロストミスト", type: "固有魔法" },
@@ -1126,8 +1504,8 @@ window.ABYSS_DATA = {
       height: "172cm",
       weight: "60kg",
       favorite: "緑茶と団子",
-      trait: "奇襲ダメージ上昇と移動・回避補助",
-      bio: "任務に忠実な忍びの末裔。",
+      trait: "奇襲ダメージ上昇と移動・回避補助（前衛遊撃・回避）",
+      bio: "任務に忠実な忍びのシャドウローグ。",
       storySetting: "静かに闇を駆ける忍び。素早い動きで敵を翻弄する。",
       skills: [
         { lv: 1, name: "苦無連投", type: "固有スキル" },
@@ -1144,8 +1522,8 @@ window.ABYSS_DATA = {
       height: "160cm",
       weight: "47kg",
       favorite: "ハーブティー",
-      trait: "継続HPリジェネと防御バフ付与",
-      bio: "慈愛に満ちた修道女。",
+      trait: "継続HPリジェネと防御バフ付与（後方ヒーラー）",
+      bio: "慈愛に満ちた修道女セイントプリースト。",
       storySetting: "穏やかな祈りで味方の心を落ち着かせる癒やし手。",
       skills: [
         { lv: 1, name: "慈愛の祈り", type: "固有魔法" },
@@ -1162,8 +1540,8 @@ window.ABYSS_DATA = {
       height: "178cm",
       weight: "65kg",
       favorite: "スパイスティー",
-      trait: "毒・衰弱ダメージの強化と命中補助",
-      bio: "薬と呪術に通じたミステリアスな術師。",
+      trait: "毒・衰弱ダメージの強化と命中補助（後方デバフ）",
+      bio: "薬と呪術に通じたカースウィーバー。",
       storySetting: "調合と呪術を組み合わせ、相手をじわじわと弱らせる。",
       skills: [
         { lv: 1, name: "ポイズンミスト", type: "固有魔法" },
@@ -1172,7 +1550,7 @@ window.ABYSS_DATA = {
       ]
     },
 
-    // ★1 (10体)
+    // ★1 (10体：1次職・熟練)
     {
       id: "sp_101",
       name: "アルト",
@@ -1182,8 +1560,8 @@ window.ABYSS_DATA = {
       height: "173cm",
       weight: "63kg",
       favorite: "パンとスープ",
-      trait: "基本攻撃力アップ",
-      bio: "夢を抱いて深淵へ挑んだ新米剣士。",
+      trait: "基本攻撃力アップ（前衛・近接アタッカー）",
+      bio: "夢を抱いて深淵へ挑んだ新米ブレイドマスター。",
       storySetting: "憧れの冒険者を追って深淵へ踏み出した見習い剣士。",
       skills: [
         { lv: 1, name: "見習い斬り", type: "固有スキル" },
@@ -1199,8 +1577,8 @@ window.ABYSS_DATA = {
       height: "158cm",
       weight: "46kg",
       favorite: "焼きリンゴ",
-      trait: "基本魔力アップと小型火球",
-      bio: "火花の扱いを覚えたばかりの訓練生。",
+      trait: "基本魔力アップと小型火球（後方・炎魔導）",
+      bio: "火花の扱いを覚えたばかりのパイロマンサー訓練生。",
       storySetting: "炎の魔法を学び始めたばかりの魔導訓練生。",
       skills: [
         { lv: 1, name: "プチファイア", type: "固有魔法" },
@@ -1216,8 +1594,8 @@ window.ABYSS_DATA = {
       height: "180cm",
       weight: "82kg",
       favorite: "堅焼きパン",
-      trait: "基本HP・ガード率アップ",
-      bio: "頑丈な体格が自慢の門番志望。",
+      trait: "基本HP・ガード率アップ（前衛・タンク）",
+      bio: "頑丈な体格が自慢のアイギスナイト見習い。",
       storySetting: "丈夫な体を生かして前線に立とうとする新米守護者。",
       skills: [
         { lv: 1, name: "盾構え", type: "固有スキル" },
@@ -1233,8 +1611,8 @@ window.ABYSS_DATA = {
       height: "175cm",
       weight: "62kg",
       favorite: "干し肉",
-      trait: "微量のHP吸収で継戦補助",
-      bio: "生き延びる執念だけで戦った流浪人。",
+      trait: "微量のHP吸収で継戦補助（前衛・近接吸収）",
+      bio: "生き延びる執念だけで戦ったブラッドリーパー。",
       storySetting: "過酷な環境を生き抜いてきた流浪の探索者。",
       skills: [
         { lv: 1, name: "かすり吸収", type: "固有スキル" },
@@ -1250,8 +1628,8 @@ window.ABYSS_DATA = {
       height: "150cm",
       weight: "41kg",
       favorite: "甘いミルク",
-      trait: "小さな使い魔を1体呼び出す",
-      bio: "不思議な石を拾った心優しい少女。",
+      trait: "小さな使い魔を1体呼び出す（後方・召喚支援）",
+      bio: "不思議な石を拾った心優しいサモナー少女。",
       storySetting: "光る石との出会いをきっかけに精霊と心を通わせた少女。",
       skills: [
         { lv: 1, name: "ウィスプ召喚", type: "固有魔法" },
@@ -1267,8 +1645,8 @@ window.ABYSS_DATA = {
       height: "179cm",
       weight: "84kg",
       favorite: "肉団子",
-      trait: "攻撃力微増・打たれ強さ少し高め",
-      bio: "大きな棍棒を振り回す力自慢。",
+      trait: "攻撃力微増・打たれ強さ少し高め（前衛・重撃）",
+      bio: "大きな棍棒を振り回す力自慢のバーサーカー。",
       storySetting: "力任せの豪快な一撃を得意とする新米戦士。",
       skills: [
         { lv: 1, name: "フルスイング", type: "固有スキル" },
@@ -1284,8 +1662,8 @@ window.ABYSS_DATA = {
       height: "157cm",
       weight: "45kg",
       favorite: "温かいココア",
-      trait: "氷の矢で敵を少し遅くする",
-      bio: "雪国出身の静かな魔導見習い。",
+      trait: "氷の矢で敵を少し遅くする（後方・氷魔導）",
+      bio: "雪国出身の静かなフロストウィザード見習い。",
       storySetting: "北の雪原からやってきた穏やかな氷魔導の見習い。",
       skills: [
         { lv: 1, name: "スノーアロー", type: "固有魔法" },
@@ -1301,8 +1679,8 @@ window.ABYSS_DATA = {
       height: "169cm",
       weight: "57kg",
       favorite: "ナッツ",
-      trait: "回避率微増・探索補助",
-      bio: "抜け目のない探索者。",
+      trait: "回避率微増・探索補助（前衛・遊撃）",
+      bio: "抜け目のない探索者シャドウローグ。",
       storySetting: "小さな隙間や罠にも素早く気づく身軽な探索者。",
       skills: [
         { lv: 1, name: "素早い一歩", type: "固有スキル" },
@@ -1318,8 +1696,8 @@ window.ABYSS_DATA = {
       height: "156cm",
       weight: "45kg",
       favorite: "ハニーレモン",
-      trait: "少量のHP回復で序盤をサポート",
-      bio: "傷ついた仲間を放っておけない見習い僧。",
+      trait: "少量のHP回復で序盤をサポート（後方・回復）",
+      bio: "傷ついた仲間を放っておけないセイントプリースト見習い。",
       storySetting: "小さな祈りで仲間の傷を癒やす見習いプリースト。",
       skills: [
         { lv: 1, name: "小さな癒やし", type: "固有魔法" },
@@ -1335,8 +1713,8 @@ window.ABYSS_DATA = {
       height: "171cm",
       weight: "59kg",
       favorite: "ハーブキャンディ",
-      trait: "敵の攻防をわずかに下げる",
-      bio: "古びた呪符を集めていた研究員。",
+      trait: "敵の攻防をわずかに下げる（後方・弱体）",
+      bio: "古びた呪符を集めていたカースウィーバー研究員。",
       storySetting: "呪符や魔導文字の研究を続ける若き研究員。",
       skills: [
         { lv: 1, name: "お札貼り", type: "固有魔法" },
@@ -1355,9 +1733,9 @@ window.ABYSS_DATA = {
       gridColor: "#243b2f",
       accent: "#4ade80",
       imgs: [
-        "assets/img/bg_grass_1.png",
-        "assets/img/bg_grass_2.png",
-        "assets/img/bg_grass_3.png"
+        "assets/img/bg_grass_1.webp",
+        "assets/img/bg_grass_2.webp",
+        "assets/img/bg_grass_3.webp"
       ],
       desc: "深淵の入り口に広がる苔むした地下草原。湿気と魔力を含んだ草木が生い茂り、スライムやゴブリンが徘徊する。",
       lore: "奈落へ堕ちた冒険者が最初に目にする生命の残滓。地上の草木が深淵の魔力を吸って変質した領域。",
@@ -1371,9 +1749,9 @@ window.ABYSS_DATA = {
       gridColor: "#3d3121",
       accent: "#f59e0b",
       imgs: [
-        "assets/img/bg_waste_1.png",
-        "assets/img/bg_waste_2.png",
-        "assets/img/bg_waste_3.png"
+        "assets/img/bg_waste_1.webp",
+        "assets/img/bg_waste_2.webp",
+        "assets/img/bg_waste_3.webp"
       ],
       desc: "乾いた砂塵と崩れた遺跡が続く荒涼の層。視界を遮る砂嵐と岩塊ゴーレムが冒険者の行く手を阻む。",
       lore: "かつて栄えた古代の採掘跡や試練の荒地。砂塵の向こうに朽ちた石像と凶暴な獣が潜む。",
@@ -1387,9 +1765,9 @@ window.ABYSS_DATA = {
       gridColor: "#21364e",
       accent: "#38bdf8",
       imgs: [
-        "assets/img/bg_ice_1.png",
-        "assets/img/bg_ice_2.png",
-        "assets/img/bg_ice_3.png"
+        "assets/img/bg_ice_1.webp",
+        "assets/img/bg_ice_2.webp",
+        "assets/img/bg_ice_3.webp"
       ],
       desc: "すべてが凍てつく極寒の氷結層。美しい氷晶の裏には冷気を纏う魔獣たちが潜んでいる。",
       lore: "深淵の冷気が結晶化した幻想の氷原。静まり返った銀世界の中で冷気による消耗戦が繰り広げられる。",
@@ -1403,9 +1781,9 @@ window.ABYSS_DATA = {
       gridColor: "#421e1e",
       accent: "#f87171",
       imgs: [
-        "assets/img/bg_lava_1.png",
-        "assets/img/bg_lava_2.png",
-        "assets/img/bg_lava_3.png"
+        "assets/img/bg_lava_1.webp",
+        "assets/img/bg_lava_2.webp",
+        "assets/img/bg_lava_3.webp"
       ],
       desc: "灼熱のマグマが脈打つ深部の溶岩層。過酷な熱気の中で鍛えられた凶悪な魔物が牙を剥く。",
       lore: "深淵の心臓部へ近づく灼熱の溶岩回廊。マグマの照り返しと熱波が冒険者の体力を奪う。",
@@ -1419,9 +1797,9 @@ window.ABYSS_DATA = {
       gridColor: "#31234d",
       accent: "#c084fc",
       imgs: [
-        "assets/img/bg_mystic_1.png",
-        "assets/img/bg_mystic_2.png",
-        "assets/img/bg_mystic_3.png"
+        "assets/img/bg_mystic_1.webp",
+        "assets/img/bg_mystic_2.webp",
+        "assets/img/bg_mystic_3.webp"
       ],
       desc: "星屑のような魔力粒子が漂う深淵の最奥領域。古の秘宝を守る強大な守護者が眠る。",
       lore: "古の秘宝の気配が色濃く漂う神秘の深淵。幻想的な光と重厚な魔力が交錯する最難関領域。",
@@ -1430,10 +1808,10 @@ window.ABYSS_DATA = {
   ],
 
   specialRoomBgs: {
-    monsterHouse: "assets/img/bg_room_monsterhouse.png",
-    treasure: "assets/img/bg_room_treasure.png",
-    fountain: "assets/img/bg_room_fountain.png",
-    boss: "assets/img/bg_room_boss.png"
+    monsterHouse: "assets/img/bg_room_monsterhouse.webp",
+    treasure: "assets/img/bg_room_treasure.webp",
+    fountain: "assets/img/bg_room_fountain.webp",
+    boss: "assets/img/bg_room_boss.webp"
   },
 
   mobs: [
@@ -1445,7 +1823,7 @@ window.ABYSS_DATA = {
       atk: 9,
       def: 3,
       spd: 0.9,
-      img: "assets/img/mob_grass_slime.png",
+      img: "assets/img/mob_grass_slime.webp",
       desc: "深淵の養分を吸って膨らんだ粘液生物。群れで迫り鈍足をもたらす。",
       lore: "苔と魔力ゼリーが融合した深淵最下層の粘液魔物。",
       soundNote: "ぷるんとした粘着音と体当たりSE。"
@@ -1458,7 +1836,7 @@ window.ABYSS_DATA = {
       atk: 12,
       def: 5,
       spd: 1.05,
-      img: "assets/img/mob_grass_goblin.png",
+      img: "assets/img/mob_grass_goblin.webp",
       desc: "錆びた刃を振るう好戦的な小型魔物。素早い連撃に注意。",
       lore: "深淵の霧に適応した好戦的なゴブリン。集団で襲いかかる。",
       soundNote: "甲高い鳴き声と錆びた刃の斬撃音。"
@@ -1471,7 +1849,7 @@ window.ABYSS_DATA = {
       atk: 15,
       def: 6,
       spd: 1.25,
-      img: "assets/img/mob_waste_hyena.png",
+      img: "assets/img/mob_waste_hyena.webp",
       desc: "荒野の砂煙に紛れて襲いかかる俊敏な獣。急所を狙う。",
       lore: "乾いた荒野を群れで駆け抜ける俊敏な捕食獣。",
       soundNote: "砂を蹴る疾走音と鋭い噛みつきSE。"
@@ -1484,7 +1862,7 @@ window.ABYSS_DATA = {
       atk: 16,
       def: 13,
       spd: 0.75,
-      img: "assets/img/mob_waste_golem.png",
+      img: "assets/img/mob_waste_golem.webp",
       desc: "硬い岩盤で構成された重厚な巨躯。物理防御が非常に高い。",
       lore: "遺跡の石材と魔力核が結びついた重厚な守護巨像。",
       soundNote: "地響きを伴う重打と岩が擦れる音。"
@@ -1497,7 +1875,7 @@ window.ABYSS_DATA = {
       atk: 18,
       def: 8,
       spd: 1.22,
-      img: "assets/img/mob_ice_wolf.png",
+      img: "assets/img/mob_ice_wolf.webp",
       desc: "冷気を纏う氷雪の狼。素早い踏み込みで体温を奪う。",
       lore: "極寒の氷原を狩場とする冷気纏う狼。",
       soundNote: "冷気の鋭い咆哮と氷の砕ける音。"
@@ -1510,7 +1888,7 @@ window.ABYSS_DATA = {
       atk: 20,
       def: 10,
       spd: 0.95,
-      img: "assets/img/mob_ice_skeleton.png",
+      img: "assets/img/mob_ice_skeleton.webp",
       desc: "凍てついた骸骨の戦士。魔力の残滓でしぶとく立ち上がる。",
       lore: "氷結した亡骸が魔力によって再び動き出した戦士。",
       soundNote: "骨と氷が鳴る乾いた打撃音。"
@@ -1523,7 +1901,7 @@ window.ABYSS_DATA = {
       atk: 24,
       def: 9,
       spd: 1.18,
-      img: "assets/img/mob_lava_imp.png",
+      img: "assets/img/mob_lava_imp.webp",
       desc: "溶岩の熱気から生まれた小悪魔。激しい炎の攻撃を放つ。",
       lore: "溶岩の気泡から生まれる小さな炎の小悪魔。",
       soundNote: "火弾が弾ける音と甲高い笑い声。"
@@ -1536,7 +1914,7 @@ window.ABYSS_DATA = {
       atk: 28,
       def: 13,
       spd: 1.1,
-      img: "assets/img/mob_lava_hound.png",
+      img: "assets/img/mob_lava_hound.webp",
       desc: "黒曜石の装甲と灼熱の牙を持つ猛犬。高い攻撃力を誇る。",
       lore: "黒曜石の体表と灼熱の息吹を持つ溶岩層の猛犬。",
       soundNote: "低い唸り声と灼熱の突進SE。"
@@ -1549,7 +1927,7 @@ window.ABYSS_DATA = {
       atk: 27,
       def: 12,
       spd: 1.15,
-      img: "assets/img/mob_mystic_wisp.png",
+      img: "assets/img/mob_mystic_wisp.webp",
       desc: "深淵の魔力が凝縮した浮遊霊。幻惑的な動きで惑わす。",
       lore: "星屑のように煌めく魔力の塊。近づく者を惑わせる。",
       soundNote: "幻想的なベル音と魔力弾のSE。"
@@ -1562,7 +1940,7 @@ window.ABYSS_DATA = {
       atk: 32,
       def: 18,
       spd: 0.9,
-      img: "assets/img/mob_mystic_guardian.png",
+      img: "assets/img/mob_mystic_guardian.webp",
       desc: "禁断の領域を守る古の番人。高い耐久と重圧を放つ。",
       lore: "秘宝の領域へと続く道を護る古の重装番人。",
       soundNote: "重々しい警鐘音と重圧の衝撃SE。"
@@ -1578,7 +1956,7 @@ window.ABYSS_DATA = {
       hp: 420,
       atk: 22,
       def: 12,
-      img: "assets/img/boss_01.png",
+      img: "assets/img/boss_01.webp",
       keyItem: "門番の爪痕の護符",
       desc: "奈落へ落ちた冒険者を最初に阻む巨大獣。生き残れるかの試練。",
       lore: "深淵の入り口に君臨する巨獣。数多の探索者を退けてきた。",
@@ -1592,7 +1970,7 @@ window.ABYSS_DATA = {
       hp: 680,
       atk: 30,
       def: 16,
-      img: "assets/img/boss_02.png",
+      img: "assets/img/boss_02.webp",
       keyItem: "処刑人の断罪の鎖",
       desc: "かつて秘宝を求め荒野で倒れた罪人の亡霊。",
       lore: "荒野の砂嵐とともに現れる鎖の処刑人。",
@@ -1606,7 +1984,7 @@ window.ABYSS_DATA = {
       hp: 980,
       atk: 38,
       def: 20,
-      img: "assets/img/boss_03.png",
+      img: "assets/img/boss_03.webp",
       keyItem: "白銀の凍晶の栞",
       desc: "寒気とともに記憶を奪う氷の魔導人形。",
       lore: "氷雪の深部で静かに侵入者を監視する魔導人形。",
@@ -1620,7 +1998,7 @@ window.ABYSS_DATA = {
       hp: 1350,
       atk: 48,
       def: 25,
-      img: "assets/img/boss_04.png",
+      img: "assets/img/boss_04.webp",
       keyItem: "鍛冶神の紅蓮の金敷片",
       desc: "深淵の武具を打ち続けて狂気に堕ちた巨躯。",
       lore: "溶岩の熱で魔剣を打ち続けた狂気の鍛冶神。",
@@ -1634,7 +2012,7 @@ window.ABYSS_DATA = {
       hp: 1800,
       atk: 58,
       def: 28,
-      img: "assets/img/boss_05.png",
+      img: "assets/img/boss_05.webp",
       keyItem: "星詠みの幻鏡の欠片",
       desc: "恋人の幻を見せ、心を折ろうとする精神干渉の支配者。",
       lore: "記憶と幻影を操り、心の弱さを突く神秘の支配者。",
@@ -1648,7 +2026,7 @@ window.ABYSS_DATA = {
       hp: 2400,
       atk: 70,
       def: 36,
-      img: "assets/img/boss_06.png",
+      img: "assets/img/boss_06.webp",
       keyItem: "重装騎士の誓約の紋章",
       desc: "かつて深淵に挑み、英霊すら届かなかった堕ちた騎士。",
       lore: "深淵の呪いに呑まれた誇り高き古の騎士。",
@@ -1662,7 +2040,7 @@ window.ABYSS_DATA = {
       hp: 3100,
       atk: 84,
       def: 40,
-      img: "assets/img/boss_07.png",
+      img: "assets/img/boss_07.webp",
       keyItem: "妖精女王の月露の雫",
       desc: "深淵の理と異形の生態系を束ねる女王。",
       lore: "氷と神秘の狭間を統べる妖精の女王。",
@@ -1676,7 +2054,7 @@ window.ABYSS_DATA = {
       hp: 4000,
       atk: 102,
       def: 48,
-      img: "assets/img/boss_08.png",
+      img: "assets/img/boss_08.webp",
       keyItem: "劫火竜の逆鱗の火種",
       desc: "深淵の最深部手前を守る圧倒的火力の古竜。",
       lore: "溶岩の業火を纏い、すべてを灰燼に帰す古の竜。",
@@ -1690,7 +2068,7 @@ window.ABYSS_DATA = {
       hp: 5200,
       atk: 122,
       def: 56,
-      img: "assets/img/boss_09.png",
+      img: "assets/img/boss_09.webp",
       keyItem: "忘却司祭の銀の鈴",
       desc: "秘宝の封印を守る闇の司祭。主人公の覚悟を問う。",
       lore: "深淵の封印を司る沈黙の司祭。",
@@ -1704,7 +2082,7 @@ window.ABYSS_DATA = {
       hp: 7000,
       atk: 148,
       def: 68,
-      img: "assets/img/boss_10.png",
+      img: "assets/img/boss_10.webp",
       keyItem: "深淵の主の核石",
       desc: "恋人を救う「古の秘宝」の鍵を握る深淵の最奥なる主。",
       lore: "深淵の奈落そのものを体現する最奥の主。",
@@ -1897,57 +2275,57 @@ window.ABYSS_DATA = {
   prologueStory: [
     {
       speaker: "語り部",
-      img: "assets/img/story_01.png",
+      img: "assets/img/story_01.webp",
       text: "地上世界アルカディアの最果てには、あらゆる魔力と記憶が沈む巨大な竪穴――『深淵の奈落』が口を開けている。そこは一度落ちれば二度と戻れないと恐れられる、未知と死の領域だ。"
     },
     {
       speaker: "語り部",
-      img: "assets/img/story_01.png",
+      img: "assets/img/story_01.webp",
       text: "かつてその名を知らぬ者はいなかったS級冒険者。数々の魔物を退け、困難な依頼を乗り越え、栄光と喝采をその手に集めてきた戦士の姿がそこにあった。"
     },
     {
       speaker: "主人公",
-      img: "assets/img/story_02.png",
+      img: "assets/img/story_02.webp",
       text: "どんな強敵も、どんな窮地も、私の技と覚悟で切り拓いてきた。……あの頃までは、この力がどこまでも続くとすら思っていたのに。"
     },
     {
       speaker: "語り部",
-      img: "assets/img/story_02.png",
+      img: "assets/img/story_02.webp",
       text: "だが栄光の頂点にいた冒険者を、容赦ない絶望が襲う。愛する恋人が、現代のいかなる医術や魔導でも癒やせない『不治の病』に冒されてしまったのだ。"
     },
     {
       speaker: "主人公",
-      img: "assets/img/story_03.png",
+      img: "assets/img/story_03.webp",
       text: "穏やかに微笑んでいたはずなのに……どうして、こんな時に。私に力があるというのに、大切な人の病ひとつ救えないなんて……！"
     },
     {
       speaker: "語り部",
-      img: "assets/img/story_03.png",
+      img: "assets/img/story_03.webp",
       text: "絶望の淵で主人公が縋ったのは、万病を癒やすと語り継がれる伝説の『古の秘宝』。望みは薄いと知りながらも、恋人を救うため最果ての祭壇へと足を踏み出す。"
     },
     {
       speaker: "主人公",
-      img: "assets/img/story_03.png",
+      img: "assets/img/story_03.webp",
       text: "秘宝さえ手に入れば、きっと救える。……待っていて、必ず持ち帰るから！"
     },
     {
       speaker: "語り部",
-      img: "assets/img/story_03.png",
+      img: "assets/img/story_03.webp",
       text: "秘宝を目前にしたその瞬間――足元の岩盤が轟音とともに崩れ去る。光も帰路も閉ざされた『深淵の奈落』へと、主人公は真っ逆さまに堕ちていった。"
     },
     {
       speaker: "語り部",
-      img: "assets/img/story_04.png",
+      img: "assets/img/story_04.webp",
       text: "武器や物資の多くを失い、闇と静寂に包まれた奈落の底。それでも懐には、病に倒れる前、二人で笑い合った『恋人の写真』が一枚だけ残されていた。"
     },
     {
       speaker: "主人公",
-      img: "assets/img/story_04.png",
+      img: "assets/img/story_04.webp",
       text: "写真が無事だった……これがあれば、絶対に迷わない。ここで終わるわけにはいかない。秘宝を掴み、深淵の底から必ず地上へ戻ってみせる！"
     },
     {
       speaker: "語り部",
-      img: "assets/img/story_04.png",
+      img: "assets/img/story_04.webp",
       text: "愛する人を救うため、S級冒険者は再び刃を握る。――これは、絶望の奈落で希望を繋ぐ深淵の物語。"
     }
   ],
@@ -1956,288 +2334,288 @@ window.ABYSS_DATA = {
     1: [
       {
         speaker: "語り部",
-        img: "assets/img/story_05.png",
+        img: "assets/img/story_05.webp",
         text: "深淵の入り口に広がる苔むした地下草原。最初の門番グリードベアを打ち倒したことで、奈落の奥へと続く新たな道が静かに開かれた。"
       },
       {
         speaker: "主人公",
-        img: "assets/img/story_05.png",
+        img: "assets/img/story_05.webp",
         text: "堕ちた直後は、闇の深さと空気の重さに息が詰まりそうだった。……それでも最初の門番を越えて、ようやく深淵の歩幅が掴めてきた気がする。"
       },
       {
         speaker: "語り部",
-        img: "assets/img/story_05.png",
+        img: "assets/img/story_05.webp",
         text: "草原の獣たちは、奈落に落ちた命の残滓を吸って肥大化した存在。ここを生き延びたことは、単なる力試しではなく『深淵で生き残る覚悟』の証明でもあった。"
       },
       {
         speaker: "主人公",
-        img: "assets/img/story_05.png",
+        img: "assets/img/story_05.webp",
         text: "恋人の顔を思い浮かべるたび、胸が締め付けられる。でも、立ち止まって嘆いていても時間は進まない。私は私のやるべきことをやるだけだ。"
       },
       {
         speaker: "語り部",
-        img: "assets/img/story_05.png",
+        img: "assets/img/story_05.webp",
         text: "湿った草木の匂いが薄れるにつれ、乾いた砂塵と崩れた古遺跡の気配が漂い始める。ここから先は、より過酷な試練と選別が待っている。"
       },
       {
         speaker: "主人公",
-        img: "assets/img/story_05.png",
+        img: "assets/img/story_05.webp",
         text: "次は荒野の層か。どんな試練が待ち受けていようと、この歩みは止めない。"
       }
     ],
     2: [
       {
         speaker: "語り部",
-        img: "assets/img/story_06.png",
+        img: "assets/img/story_06.webp",
         text: "砂嵐吹きすさぶ荒野の層。かつて秘宝を求めて倒れた処刑人ヴァルザクの亡霊を鎮め、冒険者は乾いた大地の試練を乗り越えた。"
       },
       {
         speaker: "主人公",
-        img: "assets/img/story_06.png",
+        img: "assets/img/story_06.webp",
         text: "荒野には、途中で力尽きた者たちの痕跡があまりにも多かった。……この人たちも、誰かのため、あるいは何かを求めてここまで来たのだろう。"
       },
       {
         speaker: "語り部",
-        img: "assets/img/story_06.png",
+        img: "assets/img/story_06.webp",
         text: "罪人を断罪していた処刑人の亡霊は、秘宝を求める旅人を過去の罪人と重ねて襲いかかった。だが主人公の揺るがぬ意志が、その執念を静かに解き放つ。"
       },
       {
         speaker: "主人公",
-        img: "assets/img/story_06.png",
+        img: "assets/img/story_06.webp",
         text: "同じ末路は絶対に辿らない。懐の写真の温もりを確かめながら、私はまだ先へ行く。"
       },
       {
         speaker: "語り部",
-        img: "assets/img/story_06.png",
+        img: "assets/img/story_06.webp",
         text: "荒野の乾いた熱気が薄れるにつれ、周囲の空気は急激に冷え込み、白銀の氷雪が視界を覆い始めていく。"
       },
       {
         speaker: "主人公",
-        img: "assets/img/story_06.png",
+        img: "assets/img/story_06.webp",
         text: "空気が急に冷えてきた……次の氷雪の層が近い。気を引き締めて進もう。"
       }
     ],
     3: [
       {
         speaker: "語り部",
-        img: "assets/img/story_07.png",
+        img: "assets/img/story_07.webp",
         text: "すべてが凍てつく氷雪の層。冷気とともに記憶や誓いをも奪おうとする監視者フレイヤ＝アイスを退け、凍てついた静寂の奥へと道がつながる。"
       },
       {
         speaker: "主人公",
-        img: "assets/img/story_07.png",
+        img: "assets/img/story_07.webp",
         text: "肌に刺さるような冷気だけじゃない……心の奥にある大切な記憶まで凍らせようとするような、奇妙な重さがある層だった。"
       },
       {
         speaker: "語り部",
-        img: "assets/img/story_07.png",
+        img: "assets/img/story_07.webp",
         text: "過去の栄光や後悔に囚われた者ほど、氷の監視者に心を絡め取られる。しかし主人公の胸にあったのは、失われた栄光ではなく、今なお守りたい未来への想いだった。"
       },
       {
         speaker: "主人公",
-        img: "assets/img/story_07.png",
+        img: "assets/img/story_07.webp",
         text: "冷たい風がどれほど吹こうと、大切な記憶だけは絶対に凍らせない。私の心は、まだ冷えきってはいないから。"
       },
       {
         speaker: "語り部",
-        img: "assets/img/story_07.png",
+        img: "assets/img/story_07.webp",
         text: "氷の結晶が砕け散る先から、今度は大地の奥底で脈打つ灼熱の鼓動と赤黒い光が立ち上ってくる。"
       },
       {
         speaker: "主人公",
-        img: "assets/img/story_07.png",
+        img: "assets/img/story_07.webp",
         text: "次は溶岩の層か。激しい熱と戦いの気配がする……慎重に、けれど確実に前へ進もう。"
       }
     ],
     4: [
       {
         speaker: "語り部",
-        img: "assets/img/story_08.png",
+        img: "assets/img/story_08.webp",
         text: "灼熱のマグマが渦巻く溶岩層。狂気に呑まれた鍛冶神イグニスを打ち倒したことで、過酷な熱の試練は一つの区切りを迎えた。"
       },
       {
         speaker: "主人公",
-        img: "assets/img/story_08.png",
+        img: "assets/img/story_08.webp",
         text: "すさまじい熱気と、力に取り憑かれた執念だった。……あの鍛冶神も、最初は誰かのために強い武具を打っていたのかもしれない。"
       },
       {
         speaker: "語り部",
-        img: "assets/img/story_08.png",
+        img: "assets/img/story_08.webp",
         text: "極限の力を追い求めるあまり、自らの身体すら紅蓮の炉と化してしまった鍛冶神。その猛攻を退けたことで、主人公の刃と覚悟はさらに研ぎ澄まされていく。"
       },
       {
         speaker: "主人公",
-        img: "assets/img/story_08.png",
+        img: "assets/img/story_08.webp",
         text: "力に呑まれず、自分の意志で立ち上がる。……それが私にできる唯一の戦い方だ。"
       },
       {
         speaker: "語り部",
-        img: "assets/img/story_08.png",
+        img: "assets/img/story_08.webp",
         text: "灼熱の炉を抜けた先に広がるのは、星屑のような魔力粒子が舞う幻想的かつ危険な神秘の領域。"
       },
       {
         speaker: "主人公",
-        img: "assets/img/story_08.png",
+        img: "assets/img/story_08.webp",
         text: "ようやく深淵の中心部に近づいてきた気がする。……もう少しだけ待っていて、必ず辿り着くから。"
       }
     ],
     5: [
       {
         speaker: "語り部",
-        img: "assets/img/story_09.png",
+        img: "assets/img/story_09.webp",
         text: "星屑が舞う神秘の層で、星詠みの幻影ルミナスが甘美な夢を見せる。だが主人公は偽りの安らぎを拒み、現実の戦いを勝ち抜いた。"
       },
       {
         speaker: "主人公",
-        img: "assets/img/story_09.png",
+        img: "assets/img/story_09.webp",
         text: "幻の中で穏やかに微笑む恋人の姿は、あまりにも鮮やかで、心が揺らぎそうになった。……けれど、私が求めているのは夢の中の幻じゃない。"
       },
       {
         speaker: "語り部",
-        img: "assets/img/story_09.png",
+        img: "assets/img/story_09.webp",
         text: "『苦しみも戦いも手放し、美しい夢の中に留まれ』という誘惑は、深淵の中でも特に鋭い刃となって心を試す。それでも主人公は現実の苦難と向き合い続けた。"
       },
       {
         speaker: "主人公",
-        img: "assets/img/story_09.png",
+        img: "assets/img/story_09.webp",
         text: "偽りの幸福に逃げることはしない。現実の大切な人を救うために、私は『古の秘宝』を手に入れる。"
       },
       {
         speaker: "語り部",
-        img: "assets/img/story_09.png",
+        img: "assets/img/story_09.webp",
         text: "幻惑を打ち砕いた冒険者の前に、かつて英霊たちをも阻んだ重厚な騎士の気配が色濃く迫ってくる。"
       },
       {
         speaker: "主人公",
-        img: "assets/img/story_09.png",
+        img: "assets/img/story_09.webp",
         text: "立ちふさがる壁がどれほど高くても、私の決意は揺がない。次へ行く！"
       }
     ],
     6: [
       {
         speaker: "語り部",
-        img: "assets/img/story_10.png",
+        img: "assets/img/story_10.webp",
         text: "奈落の重装騎士クロノスを打ち倒したことで、かつて深淵に挑み散っていった誇り高き戦士の魂が静かに鎮まっていく。"
       },
       {
         speaker: "主人公",
-        img: "assets/img/story_10.png",
+        img: "assets/img/story_10.webp",
         text: "重い一撃だった……けれど、その剣筋には『仲間を救いたい』という強い想いが確かに残っていたように感じる。"
       },
       {
         speaker: "語り部",
-        img: "assets/img/story_10.png",
+        img: "assets/img/story_10.webp",
         text: "秘宝を求めて深淵へ挑み、志半ばで堕ちた騎士の無念。主人公はその重みを受け止めながらも、自らの歩みを止めることはなかった。"
       },
       {
         speaker: "主人公",
-        img: "assets/img/story_10.png",
+        img: "assets/img/story_10.webp",
         text: "この深淵には、多くの想いが沈んでいる。……その重さを背負ってでも、私は最後まで諦めない。"
       },
       {
         speaker: "語り部",
-        img: "assets/img/story_10.png",
+        img: "assets/img/story_10.webp",
         text: "重装騎士の領域を越えると、冷気と神秘の魔力が交錯する深淵のさらなる奥域が広がり始める。"
       },
       {
         speaker: "主人公",
-        img: "assets/img/story_10.png",
+        img: "assets/img/story_10.webp",
         text: "深淵の理が、より濃くなってきた。……ここを越えれば、さらに奥の試練が待っている。"
       }
     ],
     7: [
       {
         speaker: "語り部",
-        img: "assets/img/story_11.png",
+        img: "assets/img/story_11.webp",
         text: "深淵の異質な理を束ねる妖精女王ティターニア。その試練を乗り越えたことで、主人公の歩みは深淵の理そのものをも打ち破りつつあった。"
       },
       {
         speaker: "主人公",
-        img: "assets/img/story_11.png",
+        img: "assets/img/story_11.webp",
         text: "『深淵の理に溶け込めば、もう傷つくことはない』と女王は言った。……でも、私の帰る場所は地上にある。"
       },
       {
         speaker: "語り部",
-        img: "assets/img/story_11.png",
+        img: "assets/img/story_11.webp",
         text: "美しくも冷徹な深淵の生態系を統べる女王。その試練を退けたことは、主人公が深淵に飲まれず『自分自身の意志』を貫き通した証となった。"
       },
       {
         speaker: "主人公",
-        img: "assets/img/story_11.png",
+        img: "assets/img/story_11.webp",
         text: "大切な人が待っている場所へ帰るために、私は私であり続けなければならない。"
       },
       {
         speaker: "語り部",
-        img: "assets/img/story_11.png",
+        img: "assets/img/story_11.webp",
         text: "女王の領域を抜けた先には、再び燃え盛る劫火と魔力が渦巻く最深部手前の戦場が待ち受けている。"
       },
       {
         speaker: "主人公",
-        img: "assets/img/story_11.png",
+        img: "assets/img/story_11.webp",
         text: "秘宝の気配が、すぐ近くで脈打っている……！ 絶対に逃がさない。"
       }
     ],
     8: [
       {
         speaker: "語り部",
-        img: "assets/img/story_12.png",
+        img: "assets/img/story_12.webp",
         text: "すべてを焼き尽くす劫火の古竜アビスドラゴン。激しい炎の嵐を退けたことで、深淵の最奥へと通じる道が目前に迫る。"
       },
       {
         speaker: "主人公",
-        img: "assets/img/story_12.png",
+        img: "assets/img/story_12.webp",
         text: "すべてを灰に変えるほどの劫火だった。……それでも、大切な人を救いたいという想いは、どんな炎にも焼き尽くされなかった。"
       },
       {
         speaker: "語り部",
-        img: "assets/img/story_12.png",
+        img: "assets/img/story_12.webp",
         text: "悠久の時の中で深淵の魔力を糧に肥大化した古竜。多くの挑戦者がその前に散った最後の大きな壁を、主人公は自らの力で切り拓いた。"
       },
       {
         speaker: "主人公",
-        img: "assets/img/story_12.png",
+        img: "assets/img/story_12.webp",
         text: "どんな強大な存在が立ちはだかろうと、私の心は折れない。あと少し、あと少しだけなんだ。"
       },
       {
         speaker: "語り部",
-        img: "assets/img/story_12.png",
+        img: "assets/img/story_12.webp",
         text: "古竜を討ち果たした冒険者の前に、静寂と忘却を司る司祭の気配が深淵の最奥から漂ってくる。"
       },
       {
         speaker: "主人公",
-        img: "assets/img/story_12.png",
+        img: "assets/img/story_12.webp",
         text: "次は忘却の司祭か……どんな言葉で惑わされようと、私は絶対に忘れない。"
       }
     ],
     9: [
       {
         speaker: "語り部",
-        img: "assets/img/story_13.png",
+        img: "assets/img/story_13.webp",
         text: "『苦しみも記憶も忘れれば楽になれる』と囁く忘却の司祭ノクス。主人公はその誘惑を振り払い、大切な記憶を守り抜いて勝利を掴んだ。"
       },
       {
         speaker: "主人公",
-        img: "assets/img/story_13.png",
+        img: "assets/img/story_13.webp",
         text: "忘れることなんて、絶対にできない。一緒に過ごした時間も、この痛みも、すべてが私をここまで連れてきてくれたんだから！"
       },
       {
         speaker: "語り部",
-        img: "assets/img/story_13.png",
+        img: "assets/img/story_13.webp",
         text: "想いを抱くからこそ人は傷つき、苦しむ。だがその想いこそが、絶望の奈落で前へ進む力となる。主人公はその答えを戦いの中で示した。"
       },
       {
         speaker: "主人公",
-        img: "assets/img/story_13.png",
+        img: "assets/img/story_13.webp",
         text: "懐の写真が、まるで私の背中を押してくれているようだ。……行くよ、最後の戦いだ。"
       },
       {
         speaker: "語り部",
-        img: "assets/img/story_13.png",
+        img: "assets/img/story_13.webp",
         text: "忘却の闇を打ち破った先に広がるのは、ついに辿り着いた最奥の聖域――『深淵の主』の待つ場所だった。"
       },
       {
         speaker: "主人公",
-        img: "assets/img/story_13.png",
+        img: "assets/img/story_13.webp",
         text: "ついにここまで来た……！ 絶対に『古の秘宝』を手に入れてみせる。"
       }
     ]
@@ -2246,72 +2624,72 @@ window.ABYSS_DATA = {
   endingStory: [
     {
       speaker: "深淵の主・アビスコア",
-      img: "assets/img/story_13.png",
+      img: "assets/img/story_13.webp",
       text: "……ようこそ、地上の栄光を背負いし迷い人よ。数多の剣も、数多の呪文も、数多の祈りも、すべてこの奈落の底へと沈んできた。"
     },
     {
       speaker: "深淵の主・アビスコア",
-      img: "assets/img/story_13.png",
+      img: "assets/img/story_13.webp",
       text: "お前が求める『古の秘宝』とは、ただの万能の薬ではない。己が抱える痛みと執着を、この深淵の重みに耐え抜いて証明した者にのみ開かれる扉の鍵だ。"
     },
     {
       speaker: "主人公",
-      img: "assets/img/story_14.png",
+      img: "assets/img/story_14.webp",
       text: "痛みも、絶望も、この深淵で何度も味わってきた。……それでも私は、大切な人を救うという想いだけは一度も手放さなかった！"
     },
     {
       speaker: "深淵の主・アビスコア",
-      img: "assets/img/story_14.png",
+      img: "assets/img/story_14.webp",
       text: "願うことは易く、貫くことは苛烈。……恋人を救いたいと願うその火が、本物の炎か、それともただの儚い妄執か。この最奥の場で試してやろう！"
     },
     {
       speaker: "語り部",
-      img: "assets/img/story_14.png",
+      img: "assets/img/story_14.webp",
       text: "深淵の主アビスコアの言葉とともに、最奥の聖域が凄まじい魔力と重圧に包まれる。だが主人公は怯むことなく刃を構え、英霊たちの記憶とともに最後の一撃を放った。"
     },
     {
       speaker: "主人公",
-      img: "assets/img/story_14.png",
+      img: "assets/img/story_14.webp",
       text: "行くぞ……！ 絶対に負けない、絶対にここで終わらない！"
     },
     {
       speaker: "深淵の主・アビスコア",
-      img: "assets/img/story_14.png",
+      img: "assets/img/story_14.webp",
       text: "……見事だ。絶望の底でなお、人の想いがこれほどの光を放つとはな。……秘宝の封印は解かれた。お前の覚悟、確かに受け取ったぞ……！"
     },
     {
       speaker: "語り部",
-      img: "assets/img/story_14.png",
+      img: "assets/img/story_14.webp",
       text: "深淵の主が静かに光へと溶け去った瞬間、奈落の最奥に穏やかな静寂が訪れ、まばゆい輝きとともに伝説の『古の秘宝』が姿を現す。"
     },
     {
       speaker: "主人公",
-      img: "assets/img/story_14.png",
+      img: "assets/img/story_14.webp",
       text: "ついに……手に入れたんだ。『古の秘宝』だ！ 長かった……本当に長かったけれど、これで恋人を救える……！"
     },
     {
       speaker: "語り部",
-      img: "assets/img/story_15.png",
+      img: "assets/img/story_15.webp",
       text: "秘宝から放たれる温かな光は、深淵の傷と疲れを癒やし、懐に残された『恋人の写真』をも優しく照らし出す。"
     },
     {
       speaker: "主人公",
-      img: "assets/img/story_15.png",
+      img: "assets/img/story_15.webp",
       text: "写真の中の笑顔に、ようやく胸を張って会いに行ける。……待っていて、今すぐ地上へ戻って、必ず君を救ってみせるから！"
     },
     {
       speaker: "語り部",
-      img: "assets/img/story_15.png",
+      img: "assets/img/story_15.webp",
       text: "伝説の秘宝を手にし、愛する人を救う確かな希望を繋いだことで、S級冒険者の深淵の旅はひとつの大きな結末を迎えた。"
     },
     {
       speaker: "語り部",
-      img: "assets/img/story_15.png",
+      img: "assets/img/story_15.webp",
       text: "しかし『深淵の奈落』の底は果てしなく、さらなる魔力と強敵が潜む未知の領域が今も暗闇の奥で脈打ち続けている。"
     },
     {
       speaker: "主人公",
-      img: "assets/img/story_15.png",
+      img: "assets/img/story_15.webp",
       text: "まずは地上へ帰り、大切な人を救う。……そしてまた必要とあらば、私は何度でもこの深淵の限界に挑み続けよう！"
     }
   ]

@@ -23,7 +23,7 @@
             <img
               id="splash-logo-img"
               class="splash-logo-img"
-              src="assets/img/logo_studio.png"
+              src="assets/img/logo_studio.webp"
               alt="abyss_code Studio"
               onload="
                 document.getElementById('splash-logo-text').style.display =
@@ -45,13 +45,13 @@
       <section
         id="screen-title"
         class="screen"
-        data-bg="assets/img/bg_title.png"
+        data-bg="assets/img/bg_title.webp"
       >
         <div class="title-fullscreen-bg">
           <img
             id="title-bg-img"
             class="title-bg-img"
-            src="assets/img/bg_title.png"
+            src="assets/img/bg_title.webp"
             alt="タイトル背景"
             onerror="this.style.display = 'none'"
           />
@@ -79,7 +79,7 @@
               <button type="button" id="btn-title-news" class="icon-text-link">
                 <img
                   class="link-icon-img"
-                  src="assets/img/icon_notice.png"
+                  src="assets/img/icon_notice.webp"
                   alt=""
                   onerror="this.style.display = 'none'"
                 /><span>お知らせ</span>
@@ -87,7 +87,7 @@
               <button type="button" id="btn-title-terms" class="icon-text-link">
                 <img
                   class="link-icon-img"
-                  src="assets/img/icon_terms.png"
+                  src="assets/img/icon_terms.webp"
                   alt=""
                   onerror="this.style.display = 'none'"
                 /><span>規約</span>
@@ -99,7 +99,7 @@
               >
                 <img
                   class="link-icon-img"
-                  src="assets/img/icon_sync.png"
+                  src="assets/img/icon_sync.webp"
                   alt=""
                   onerror="this.style.display = 'none'"
                 /><span>連携・引継ぎ</span>
@@ -176,7 +176,7 @@
                 <img
                   id="job-preview-bg"
                   class="char-layer-bg"
-                  src="assets/img/bg_camp.png"
+                  src="assets/img/bg_camp.webp"
                   alt=""
                   onload="this.style.opacity = '1'"
                   onerror="this.style.opacity = '0'"
@@ -184,7 +184,7 @@
                 <img
                   id="job-preview-fx"
                   class="char-layer-fx"
-                  src="assets/img/fx_hero_blade.png"
+                  src="assets/img/fx_hero_blade.webp"
                   alt=""
                   onload="this.style.opacity = '1'"
                   onerror="this.style.opacity = '0'"
@@ -293,12 +293,12 @@
       </section>
 
       <!-- ==================== 4. ゲーム内トップ画面（安置エリア） ==================== -->
-      <section id="screen-top" class="screen" data-bg="assets/img/bg_camp.png">
+      <section id="screen-top" class="screen" data-bg="assets/img/bg_camp.webp">
         <div id="camp-fullscreen-bg" class="camp-fullscreen-bg">
           <img
             id="camp-bg-img"
             class="camp-bg-img hidden"
-            src="assets/img/bg_camp.png"
+            src="assets/img/bg_camp.webp"
             alt="安置エリア背景"
           />
           <span id="camp-bg-hint" class="camp-bg-hint"
@@ -387,7 +387,7 @@
               <img
                 id="camp-hero-bg"
                 class="char-layer-bg"
-                src="assets/img/bg_camp.png"
+                src="assets/img/bg_camp.webp"
                 alt=""
                 onload="this.style.opacity = '1'"
                 onerror="this.style.opacity = '0'"
@@ -395,7 +395,7 @@
               <img
                 id="camp-hero-fx"
                 class="char-layer-fx"
-                src="assets/img/fx_hero_blade.png"
+                src="assets/img/fx_hero_blade.webp"
                 alt=""
                 onload="this.style.opacity = '1'"
                 onerror="this.style.opacity = '0'"
@@ -417,7 +417,7 @@
               <img
                 id="btn-dive-art-img"
                 class="dive-btn-art-img"
-                src="assets/img/btn_dive_abyss.png"
+                src="assets/img/btn_dive_abyss.webp"
                 alt="深淵へ潜る"
                 onload="this.parentElement.classList.add('art-loaded')"
                 onerror="
@@ -458,7 +458,9 @@
           <img
             id="shop-stage-img"
             class="feature-stage-img hidden"
-            src="assets/img/banner_shop.png"
+            data-src="assets/img/banner_shop.webp"
+            loading="lazy"
+            decoding="async"
             alt="英霊商店"
             onload="this.classList.remove('hidden')"
             onerror="this.classList.add('hidden')"
@@ -492,7 +494,9 @@
           <img
             id="gacha-stage-img"
             class="feature-stage-img hidden"
-            src="assets/img/banner_gacha.png"
+            data-src="assets/img/banner_gacha.webp"
+            loading="lazy"
+            decoding="async"
             alt="英霊の義"
             onload="this.classList.remove('hidden')"
             onerror="this.classList.add('hidden')"
@@ -615,7 +619,7 @@
           <div class="chest-popup-frame">
             <div class="chest-popup-badge">TREASURE CHEST</div>
             <img
-              src="assets/img/icon_chest.png"
+              src="assets/img/icon_chest.webp"
               alt=""
               style="
                 width: 64px;
@@ -642,7 +646,7 @@
         <!-- 希少装備（レジェンダリー/ミシック）獲得演出バナー -->
         <div id="rare-drop-toast" class="rare-drop-toast hidden">
           <img
-            src="assets/img/fx_rare_burst.png"
+            src="assets/img/fx_rare_burst.webp"
             alt=""
             style="
               position: absolute;

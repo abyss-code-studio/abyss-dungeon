@@ -18,6 +18,7 @@
         name: "アビス",
         gender: "male",
         jobId: "blade",
+        jobTier: 1, // 1:1次職 / 2:2次職(Lv.30) / 3:3次職(Lv.70)
         buildIndex: 0,
         level: 1,
         exp: 0,
@@ -76,6 +77,9 @@
       keyItems: ["恋人の写真"],
       shopDailyBought: {},
       bestiarySeen: {},
+      gachaState: {
+        pityCount: 0 // ★4確定天井カウンタ（100連）
+      },
       settings: {
         autoBattle: true,
         soundEnabled: true,
@@ -162,6 +166,16 @@
       raw.bestiarySeen || {}
     );
     merged.settings = Object.assign({}, base.settings, raw.settings || {});
+    merged.gachaState = Object.assign(
+      {},
+      base.gachaState,
+      raw.gachaState || {}
+    );
+    merged.player.jobTier = Math.max(
+      1,
+      Math.min(3, Number(merged.player.jobTier) || 1)
+    );
+
     return merged;
   }
 
@@ -213,12 +227,20 @@
   function getPlayerComputedStats() {
     const p = state.player;
     const job = getJob(p.jobId);
-    const lvScale = 1 + (p.level - 1) * 0.09;
+    const tier = Math.max(1, Math.min(3, Number(p.jobTier) || 1));
+    const tierMult = tier === 3 ? 1.35 : tier === 2 ? 1.15 : 1.0;
+    const tierInfo =
+      job.tiers && job.tiers[tier]
+        ? job.tiers[tier]
+        : { name: job.name, reqLv: 1 };
+    const lvScale = (1 + (p.level - 1) * 0.09) * tierMult;
     const eqBonus = getEquippedBonus(p.equipment);
     const maxHp = Math.round(
       job.baseHp * lvScale + p.stats.vit * 14 + eqBonus.hp
     );
-    const maxMp = Math.round(job.baseMp + (p.level - 1) * 4 + p.stats.mnd * 8);
+    const maxMp = Math.round(
+      (job.baseMp + (p.level - 1) * 4) * tierMult + p.stats.mnd * 8
+    );
     const atk = Math.round(
       job.baseAtk * lvScale + p.stats.str * 4 + eqBonus.atk
     );
@@ -228,7 +250,18 @@
     const spd = Number((job.spd + p.stats.agi * 0.015).toFixed(2));
     const builds = DATA.buildsByRole[job.role] || ["基本ビルド"];
     const buildName = builds[p.buildIndex % builds.length] || builds[0];
-    return { job, maxHp, maxMp, atk, def, spd, buildName, builds };
+    return {
+      job,
+      jobTier: tier,
+      jobDisplayName: tierInfo.name || job.name,
+      maxHp,
+      maxMp,
+      atk,
+      def,
+      spd,
+      buildName,
+      builds
+    };
   }
 
   function getSpiritComputedStats(spId) {
@@ -485,6 +518,15 @@
     getEquipByUid,
     unequipFromAll,
     getPlayerComputedStats,
+    canUnlockJobTier: (tier) => {
+      const dbg = window.__ABYSS_DEBUG__ || {};
+      if (dbg.unlockAllJobTiers) return true;
+      const lv = (state && state.player && state.player.level) || 1;
+      if (tier >= 3) return lv >= 70;
+      if (tier === 2) return lv >= 30;
+      return true;
+    },
+
     getSpiritComputedStats,
     addExp,
     getReqExp,
