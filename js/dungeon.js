@@ -329,8 +329,8 @@
       roomType === "fountain";
 
     if (isSingleArenaFloor) {
-      const aw = roomType === "fountain" ? 12 : 18;
-      const ah = roomType === "fountain" ? 14 : 14;
+      const aw = 18;
+      const ah = roomType === "fountain" ? 12 : 14;
       const ax = Math.floor((MAP_W - aw) / 2);
       const ay = Math.floor((MAP_H - ah) / 2);
       const arena = {
@@ -2044,66 +2044,59 @@
 
       if (floorData.fountainPos) {
         const fcx = rx + rw / 2;
-        const fcy = ry + rh / 2 + Math.round(rh * 0.045);
+        const fcy = ry + Math.round(rh * 0.56);
         const fImg = getDungeonImage("assets/img/icon_fountain.png");
         const used = Boolean(floorData.fountainUsed);
-        const pulse = 0.92 + Math.sin(timeSec * 3.6) * 0.08;
+        const drawW = Math.round(rw * 0.48);
+        const aspect =
+          fImg && fImg.naturalWidth > 0
+            ? fImg.naturalHeight / fImg.naturalWidth
+            : 1;
+        const drawH = Math.round(drawW * aspect);
+        const pulse = 0.94 + Math.sin(timeSec * 3.4) * 0.06;
 
         ctx.save();
-        ctx.globalAlpha = used ? 0.62 : 1.0;
+        ctx.globalAlpha = used ? 0.55 : 1.0;
 
-        // 1. 背景台座を隠しつつ境界をぼかすソフト下地
-        const baseGrad = ctx.createRadialGradient(fcx, fcy, 10, fcx, fcy, 54);
-        if (used) {
-          baseGrad.addColorStop(0, "rgba(15, 23, 42, 0.92)");
-          baseGrad.addColorStop(0.7, "rgba(15, 23, 42, 0.55)");
-          baseGrad.addColorStop(1, "rgba(15, 23, 42, 0)");
-        } else {
-          baseGrad.addColorStop(0, "rgba(8, 28, 48, 0.88)");
-          baseGrad.addColorStop(0.68, "rgba(14, 116, 144, 0.35)");
-          baseGrad.addColorStop(1, "rgba(14, 116, 144, 0)");
-        }
-        ctx.fillStyle = baseGrad;
-        ctx.beginPath();
-        ctx.arc(fcx, fcy, 54, 0, Math.PI * 2);
-        ctx.fill();
-
-        // 2. 周囲の発光（加算合成・リング線なし）
-        ctx.save();
-        ctx.globalCompositeOperation = "lighter";
-        const glowR = 64 * pulse;
-        const glowGrad = ctx.createRadialGradient(fcx, fcy, 8, fcx, fcy, glowR);
-        if (used) {
-          glowGrad.addColorStop(0, "rgba(148, 163, 184, 0.16)");
-          glowGrad.addColorStop(1, "rgba(148, 163, 184, 0)");
-        } else {
-          glowGrad.addColorStop(0, "rgba(125, 211, 252, 0.45)");
-          glowGrad.addColorStop(0.55, "rgba(56, 189, 248, 0.24)");
+        if (!used) {
+          ctx.save();
+          ctx.globalCompositeOperation = "lighter";
+          const glowR = drawW * 0.5 * pulse;
+          const glowGrad = ctx.createRadialGradient(
+            fcx,
+            fcy,
+            14,
+            fcx,
+            fcy,
+            glowR
+          );
+          glowGrad.addColorStop(0, "rgba(125, 211, 252, 0.24)");
+          glowGrad.addColorStop(0.65, "rgba(56, 189, 248, 0.10)");
           glowGrad.addColorStop(1, "rgba(56, 189, 248, 0)");
+          ctx.fillStyle = glowGrad;
+          ctx.beginPath();
+          ctx.arc(fcx, fcy, glowR, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
         }
-        ctx.fillStyle = glowGrad;
-        ctx.beginPath();
-        ctx.arc(fcx, fcy, glowR, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
 
-        // 3. 泉オブジェクト本体（台座を覆うサイズ）
-        if (!drawSpriteCentered(fImg, fcx, fcy, 92, 92, false)) {
+        if (fImg && fImg.naturalWidth > 0) {
+          ctx.drawImage(fImg, fcx - drawW / 2, fcy - drawH / 2, drawW, drawH);
+        } else {
           ctx.fillStyle = used ? "#64748b" : "#38bdf8";
           ctx.beginPath();
-          ctx.arc(fcx, fcy, 22, 0, Math.PI * 2);
+          ctx.arc(fcx, fcy, 24, 0, Math.PI * 2);
           ctx.fill();
         }
 
-        // 4. ラベル
         ctx.font = "bold 10px sans-serif";
         ctx.textAlign = "center";
         ctx.strokeStyle = "#000000";
         ctx.lineWidth = 3;
         const label = used ? "USED" : "FOUNTAIN";
-        ctx.strokeText(label, fcx, fcy + 52);
+        ctx.strokeText(label, fcx, fcy + drawH * 0.45);
         ctx.fillStyle = used ? "#cbd5e1" : "#e0f2fe";
-        ctx.fillText(label, fcx, fcy + 52);
+        ctx.fillText(label, fcx, fcy + drawH * 0.45);
         ctx.restore();
       }
 
