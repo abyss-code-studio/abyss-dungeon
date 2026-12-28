@@ -1808,11 +1808,9 @@ body {
   right: 10px;
   bottom: calc(162px + env(safe-area-inset-bottom));
   z-index: 4;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 7px;
-  pointer-events: auto;
+  width: 210px;
+  height: 192px;
+  pointer-events: none;
 }
 
 /* 主人公ダウン中（生存英霊がいる間）のボタンロック */
@@ -1824,25 +1822,30 @@ body {
   pointer-events: none;
 }
 
+/* 上部横長カプセル：S1 S2 S3 ＋ かばん */
 .action-top-row {
+  position: absolute;
+  top: 0;
+  right: 0;
   display: flex;
   align-items: center;
   gap: 6px;
+  pointer-events: auto;
 }
 
 .skillset-switch-group {
   display: flex;
   gap: 4px;
-  padding: 2px 3px;
+  padding: 2px 6px;
   border-radius: 999px;
-  background: rgba(8, 10, 18, 0.38);
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(8, 10, 18, 0.42);
+  border: 1px solid rgba(255, 255, 255, 0.18);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
 }
 
 .btn-skillset-pill {
-  padding: 3px 8px;
+  padding: 3px 9px;
   border-radius: 999px;
   border: 1px solid transparent;
   background: transparent;
@@ -1860,23 +1863,56 @@ body {
   box-shadow: 0 0 8px rgba(244, 207, 114, 0.28);
 }
 
-.action-main-grid {
-  display: flex;
-  align-items: flex-end;
-  gap: 7px;
-}
-
-.action-skills-arc {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 6px;
-}
-
+.action-main-grid,
+.action-skills-arc,
 .action-right-stack {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
+  display: contents;
+}
+
+/* 右下：攻撃（大） */
+#btn-attack-main {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  width: 66px;
+  height: 66px;
+  pointer-events: auto;
+}
+
+/* 扇状（アーク）配置：1(左下) → 2 → 3 → 4(右上) */
+#btn-skill-1 {
+  position: absolute;
+  right: 92px;
+  bottom: 0;
+  pointer-events: auto;
+}
+#btn-skill-2 {
+  position: absolute;
+  right: 84px;
+  bottom: 50px;
+  pointer-events: auto;
+}
+#btn-skill-3 {
+  position: absolute;
+  right: 52px;
+  bottom: 92px;
+  pointer-events: auto;
+}
+#btn-skill-4 {
+  position: absolute;
+  right: 4px;
+  bottom: 108px;
+  pointer-events: auto;
+}
+
+/* 左上（2〜3の外側）：奥義（大） */
+#btn-skill-ult {
+  position: absolute;
+  right: 138px;
+  bottom: 84px;
+  width: 54px;
+  height: 54px;
+  pointer-events: auto;
 }
 
 /* 透過ガラス調：通常攻撃ボタン */

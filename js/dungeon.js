@@ -104,12 +104,114 @@
     skillCooldowns: [0, 0, 0, 0],
     ultGauge: 0,
     ultCooldown: 0,
+    invulnTimer: 0,
     stuckTimer: 0,
     lastCheckX: 0,
     lastCheckY: 0
   };
 
   let followerEnts = [];
+
+  // 属性相性（fire/ice/holy/dark/none）
+  function getElementMultiplier(atkElem, targetElem) {
+    if (
+      !atkElem ||
+      atkElem === "none" ||
+      !targetElem ||
+      targetElem === "none"
+    ) {
+      return 1.0;
+    }
+    if (atkElem === "fire") {
+      if (targetElem === "ice" || targetElem === "grass") return 1.25;
+      if (targetElem === "lava") return 0.8;
+    } else if (atkElem === "ice") {
+      if (targetElem === "lava" || targetElem === "waste") return 1.25;
+      if (targetElem === "ice") return 0.8;
+    } else if (atkElem === "holy" && targetElem === "dark") {
+      return 1.25;
+    } else if (atkElem === "dark" && targetElem === "holy") {
+      return 1.25;
+    }
+    return 1.0;
+  }
+
+  // 職業IDから簡易攻撃属性を取得
+  function getJobElement(jobId) {
+    if (jobId === "pyro") return "fire";
+    if (jobId === "frost") return "ice";
+    if (jobId === "priest" || jobId === "aegis") return "holy";
+    if (jobId === "reaper" || jobId === "weaver") return "dark";
+    return "none";
+  }
+
+  // 状態異常付与（bossは持続短縮・免疫あり）
+  function applyStatus(ent, statusKey, duration, stacks = 1) {
+    if (!ent || ent.hp <= 0) return;
+    if (!ent.statuses) ent.statuses = {};
+    const now = performance.now() * 0.001;
+    const isBoss = Boolean(ent.isBoss);
+    let dur = duration;
+    if (isBoss) {
+      if (statusKey === "freeze") {
+        if ((ent.freezeImmuneUntil || 0) > now) return;
+        dur = 0.8;
+        ent.freezeImmuneUntil = now + dur + 5.0;
+      } else if (statusKey === "stun") {
+        if ((ent.stunImmuneUntil || 0) > now) return;
+        dur = 0.5;
+        ent.stunImmuneUntil = now + dur + 5.0;
+      } else if (statusKey === "slow" || statusKey === "defBreak") {
+        dur = duration * 0.8;
+      }
+    }
+    const cur = ent.statuses[statusKey];
+    const maxStacks = statusKey === "burn" || statusKey === "poison" ? 3 : 1;
+    if (cur) {
+      cur.time = Math.max(cur.time, dur);
+      cur.stacks = Math.min(maxStacks, (cur.stacks || 1) + stacks);
+    } else {
+      ent.statuses[statusKey] = {
+        time: dur,
+        stacks: Math.min(maxStacks, stacks)
+      };
+    }
+  }
+
+  // 状態異常の極小カラーバッジ描画
+  function drawStatusBadges(ent, cx, topY) {
+    if (!ent.statuses) return;
+    const meta = {
+      burn: { color: "#f97316", label: "火" },
+      freeze: { color: "#38bdf8", label: "凍" },
+      poison: { color: "#a855f7", label: "毒" },
+      slow: { color: "#60a5fa", label: "遅" },
+      defBreak: { color: "#fbbf24", label: "破" },
+      stun: { color: "#fde047", label: "気" }
+    };
+    const keys = Object.keys(ent.statuses).filter(
+      (k) => ent.statuses[k].time > 0
+    );
+    if (!keys.length) return;
+    const startX = cx - ((keys.length - 1) * 11) / 2;
+    keys.forEach((k, idx) => {
+      const m = meta[k];
+      if (!m) return;
+      const bx = startX + idx * 11;
+      ctx.fillStyle = "rgba(0,0,0,0.8)";
+      ctx.beginPath();
+      ctx.arc(bx, topY, 5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = m.color;
+      ctx.beginPath();
+      ctx.arc(bx, topY, 4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#090d1a";
+      ctx.font = "bold 6.5px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(m.label, bx, topY + 2.2);
+    });
+  }
 
   const keys = {};
   let stickState = {
@@ -925,19 +1027,34 @@
 
   function performAttack(isSkill, skillIdx) {
     if (!active) return;
+    if (playerEnt.hp <= 0) {
+      pushLog("主人公はダウン中です（蘇生待ち）");
+      return;
+    }
     const st = STATE.get();
     const job = STATE.getJob(st.player.jobId);
+    const isUlt = isSkill && skillIdx === 4;
 
     if (!isSkill && playerEnt.atkCooldown > 0) return;
-    if (isSkill) {
-      if (playerEnt.skillCooldowns[skillIdx] > 0) return;
-      const mpCost = skillIdx === 0 ? 8 : 16;
+    if (isUlt) {
+      if (playerEnt.ultGauge < 100 || playerEnt.ultCooldown > 0) {
+        pushLog("奥義ゲージがまだ溜まっていません！");
+        return;
+      }
+      playerEnt.ultGauge = 0;
+      playerEnt.ultCooldown = 4.0;
+      if (window.ABYSS_SOUND) window.ABYSS_SOUND.playSe("rare");
+    } else if (isSkill) {
+      if ((playerEnt.skillCooldowns[skillIdx] || 0) > 0) return;
+      const mpCosts = [8, 16, 22, 28];
+      const cds = [3.0, 5.5, 7.5, 9.5];
+      const mpCost = mpCosts[skillIdx] ?? 16;
       if (playerEnt.mp < mpCost) {
         pushLog("MPが足りません！");
         return;
       }
       playerEnt.mp -= mpCost;
-      playerEnt.skillCooldowns[skillIdx] = skillIdx === 0 ? 3.0 : 5.5;
+      playerEnt.skillCooldowns[skillIdx] = cds[skillIdx] ?? 5.5;
       if (window.ABYSS_SOUND) window.ABYSS_SOUND.playSe("skill");
     } else {
       playerEnt.atkCooldown = Math.max(
@@ -948,16 +1065,44 @@
     }
 
     const dbg = STATE.getDebugFlags ? STATE.getDebugFlags() : {};
-    const mult = dbg.onePunch
-      ? 9999
-      : isSkill
-        ? skillIdx === 0
-          ? 1.85
-          : 2.75
-        : 1.0;
+    const tierSkills =
+      (DATA.jobTierSkills && DATA.jobTierSkills[st.player.jobId]) || null;
+    const isTier2 = (st.player.jobTier || 1) >= 2;
+    const isTier3 = (st.player.jobTier || 1) >= 3;
 
-    const range = isSkill ? 135 : 78;
-    const skillName = isSkill ? job.skills[skillIdx] || "スキル" : "通常攻撃";
+    let mult = 1.0;
+    if (dbg.onePunch) {
+      mult = 9999;
+    } else if (isUlt) {
+      mult = isTier3 ? 5.2 : 4.2;
+    } else if (isSkill) {
+      const mults = [1.85, 2.75, 3.2, 3.6];
+      mult = mults[skillIdx] ?? 2.2;
+    }
+
+    // 2次職パッシブ補正（バーサーカー背水など）
+    if (isTier2 && st.player.jobId === "berserker") {
+      const missingPct = Math.max(
+        0,
+        (1 - playerEnt.hp / Math.max(1, playerEnt.maxHp)) * 100
+      );
+      mult *= 1 + missingPct * 0.008;
+    }
+
+    const range = isUlt ? 240 : isSkill ? 145 : 78;
+    let skillName = "通常攻撃";
+    if (isUlt) {
+      skillName =
+        isTier3 && tierSkills && tierSkills.t3Active
+          ? tierSkills.t3Active.name
+          : "奥義・深淵極意";
+    } else if (isSkill) {
+      if (skillIdx === 2 && isTier2 && tierSkills && tierSkills.t2Active) {
+        skillName = tierSkills.t2Active.name;
+      } else {
+        skillName = (job.skills && job.skills[skillIdx]) || `技${skillIdx + 1}`;
+      }
+    }
 
     let hitAny = false;
     floorData.enemies.forEach((en) => {
@@ -965,6 +1110,14 @@
       const dist = Math.hypot(en.x - playerEnt.x, en.y - playerEnt.y);
       if (dist <= range + en.radius) {
         hitAny = true;
+        // レア経験値モブの回避判定（奥義・スキルは当たりやすい）
+        if (en.isRareMob && en.evasion && !isUlt) {
+          const evRate = isSkill ? en.evasion * 0.45 : en.evasion;
+          if (Math.random() < evRate) {
+            addFloatingText(en.x, en.y - 14, "MISS", "#94a3b8");
+            return;
+          }
+        }
         const rawDmg = Math.max(
           4,
           Math.round(
@@ -972,17 +1125,30 @@
           )
         );
         en.hp -= rawDmg;
+        // リーパー2次職パッシブ：与ダメ10%吸収
+        if (isTier2 && st.player.jobId === "reaper") {
+          const heal = Math.max(1, Math.round(rawDmg * 0.1));
+          playerEnt.hp = Math.min(playerEnt.maxHp, playerEnt.hp + heal);
+          st.player.hp = playerEnt.hp;
+        }
+        // 奥義ゲージ蓄積
+        if (!isUlt) {
+          playerEnt.ultGauge = Math.min(
+            100,
+            (playerEnt.ultGauge || 0) + (isSkill ? 14 : 6)
+          );
+        }
         spawnBurst(
           en.x,
           en.y,
-          isSkill ? "#c084fc" : "#ffd166",
-          isSkill ? 12 : 6
+          isUlt ? "#facc15" : isSkill ? "#c084fc" : "#ffd166",
+          isUlt ? 18 : isSkill ? 12 : 6
         );
         addFloatingText(
           en.x,
           en.y - 12,
           `-${rawDmg}`,
-          isSkill ? "#e0aaff" : "#ffe66d"
+          isUlt ? "#fde047" : isSkill ? "#e0aaff" : "#ffe66d"
         );
       }
     });
@@ -995,10 +1161,10 @@
         vx: Math.cos(ang) * 280,
         vy: Math.sin(ang) * 280,
         dmg: Math.max(5, Math.round(playerEnt.atk * mult * 0.85)),
-        color: isSkill ? "#c084fc" : "#7dd3fc",
+        color: isUlt ? "#facc15" : isSkill ? "#c084fc" : "#7dd3fc",
         life: 0.45
       });
-    } else if (isSkill) {
+    } else if (isSkill || isUlt) {
       pushLog(`${st.player.name}の「${skillName}」発動！`);
     }
 
@@ -1051,13 +1217,30 @@
         continue;
       }
       const mhMult = en.isMH ? CFG.rewards.monsterHouseMult : 1.0;
+      const rareGoldMult = en.isRareMob ? en.goldMult || 1 : 1;
+      const rareExpMult = en.isRareMob ? en.expMult || 1 : 1;
       const goldGain = Math.round(
-        (en.isBoss ? 300 : 28) * (1 + (floorData.chapter - 1) * 0.35) * mhMult
+        (en.isBoss ? 300 : 28) *
+          (1 + (floorData.chapter - 1) * 0.35) *
+          mhMult *
+          rareGoldMult
       );
       const expGain = Math.round(
-        (en.isBoss ? 180 : 26) * (1 + (floorData.chapter - 1) * 0.28) * mhMult
+        (en.isBoss ? 180 : 26) *
+          (1 + (floorData.chapter - 1) * 0.28) *
+          mhMult *
+          rareExpMult
       );
       st.currencies.gold += goldGain;
+      if (en.isRareMob && en.stoneDrop > 0) {
+        st.currencies.stones += en.stoneDrop;
+        pushLog(
+          `✦ ${en.name}撃破！ +${goldGain}G / +${expGain}EXP / 錬成石+${en.stoneDrop}`
+        );
+      } else if (en.isRareMob) {
+        pushLog(`✦ ${en.name}撃破！ +${goldGain}G / +${expGain}EXP`);
+      }
+
       if (!st.bestiaryKills) st.bestiaryKills = {};
       st.bestiaryKills[en.tplId] = (st.bestiaryKills[en.tplId] || 0) + 1;
       const lvUp = STATE.addExp(expGain);
@@ -1533,8 +1716,15 @@
     autoItemCooldown = Math.max(0, autoItemCooldown - dt);
     stairWarnCooldown = Math.max(0, stairWarnCooldown - dt);
     playerEnt.atkCooldown = Math.max(0, playerEnt.atkCooldown - dt);
-    playerEnt.skillCooldowns[0] = Math.max(0, playerEnt.skillCooldowns[0] - dt);
-    playerEnt.skillCooldowns[1] = Math.max(0, playerEnt.skillCooldowns[1] - dt);
+    playerEnt.ultCooldown = Math.max(0, (playerEnt.ultCooldown || 0) - dt);
+    playerEnt.invulnTimer = Math.max(0, (playerEnt.invulnTimer || 0) - dt);
+    for (let i = 0; i < 4; i++) {
+      playerEnt.skillCooldowns[i] = Math.max(
+        0,
+        (playerEnt.skillCooldowns[i] || 0) - dt
+      );
+    }
+
     runSmartAutoSupport();
 
     let moveX = 0,
@@ -1563,7 +1753,11 @@
     } else if (st.settings.autoBattle) {
       let target = null;
       let bestDist = Infinity;
-      floorData.enemies.forEach((en) => {
+      const rareAlive = floorData.enemies.filter(
+        (en) => en.hp > 0 && en.isRareMob
+      );
+      const targetPool = rareAlive.length > 0 ? rareAlive : floorData.enemies;
+      targetPool.forEach((en) => {
         if (en.hp <= 0) return;
         const d = Math.hypot(en.x - playerEnt.x, en.y - playerEnt.y);
         if (d < bestDist) {
@@ -1700,7 +1894,43 @@
 
     floorData.enemies.forEach((en) => {
       if (en.hp <= 0) return;
-      en.atkCooldown = Math.max(0, en.atkCooldown - dt);
+
+      // 状態異常ティック処理
+      if (en.statuses) {
+        Object.keys(en.statuses).forEach((k) => {
+          const s = en.statuses[k];
+          s.time -= dt;
+          if (k === "burn" || k === "poison") {
+            const tickMult = en.isBoss ? (k === "burn" ? 0.5 : 0.6) : 1.0;
+            const dot = en.maxHp * 0.015 * s.stacks * tickMult * dt;
+            en.hp -= dot;
+          }
+          if (s.time <= 0) delete en.statuses[k];
+        });
+        if (en.hp <= 0) {
+          cleanupDefeatedEnemies();
+          return;
+        }
+      }
+
+      // 凍結・気絶中は行動停止
+      if (en.statuses && (en.statuses.freeze || en.statuses.stun)) {
+        return;
+      }
+
+      // ボスHP50%発狂トリガー
+      if (en.isBoss && !en.enraged && en.hp / Math.max(1, en.maxHp) <= 0.5) {
+        en.enraged = true;
+        en.atk = Math.round(en.atk * 1.2);
+        en.spd = (en.spd || 0.95) * 1.15;
+        spawnBurst(en.x, en.y, "#ff4d6d", 20);
+        addFloatingText(en.x, en.y - 30, "発狂！", "#ff4d6d");
+        pushLog(`⚠ ${en.name}が発狂した！ 攻撃力と速度が上昇！`);
+      }
+
+      const slowMult =
+        en.statuses && en.statuses.slow ? (en.isBoss ? 0.85 : 0.75) : 1.0;
+      en.atkCooldown = Math.max(0, en.atkCooldown - dt * slowMult);
       const dist = Math.hypot(playerEnt.x - en.x, playerEnt.y - en.y);
       if (dist < 260) {
         const ewp = findNextWaypoint(en.x, en.y, playerEnt.x, playerEnt.y);
@@ -1710,17 +1940,34 @@
         } else if (en.atkCooldown <= 0) {
           en.atkCooldown = en.isBoss ? 1.15 : 1.35;
           const dbg = STATE.getDebugFlags ? STATE.getDebugFlags() : {};
-          const dmg = dbg.invincible
-            ? 0
-            : Math.max(1, Math.round(en.atk - playerEnt.def * 0.55));
+          const dmg =
+            dbg.invincible || (playerEnt.invulnTimer || 0) > 0
+              ? 0
+              : Math.max(1, Math.round(en.atk - playerEnt.def * 0.55));
 
-          playerEnt.hp = Math.max(0, playerEnt.hp - dmg);
-          st.player.hp = playerEnt.hp;
-          addFloatingText(playerEnt.x, playerEnt.y - 14, `-${dmg}`, "#ff6b6b");
+          if (playerEnt.hp > 0 && dmg > 0) {
+            playerEnt.hp = Math.max(0, playerEnt.hp - dmg);
+            st.player.hp = playerEnt.hp;
+            addFloatingText(
+              playerEnt.x,
+              playerEnt.y - 14,
+              `-${dmg}`,
+              "#ff6b6b"
+            );
+            if (playerEnt.hp === 0) {
+              pushLog(
+                `${st.player.name}がダウンした！ 仲間の英霊が戦い続けている……`
+              );
+            }
+          }
 
           // 周囲の同行英霊にも被弾判定
           followerEnts.forEach((f) => {
-            if (f.hp > 0 && Math.hypot(f.x - en.x, f.y - en.y) < 54) {
+            if (
+              f.hp > 0 &&
+              Math.hypot(f.x - en.x, f.y - en.y) < 54 &&
+              dmg > 0
+            ) {
               const fDmg = Math.max(1, Math.round(dmg * 0.65));
               f.hp = Math.max(0, f.hp - fDmg);
               if (f.hp === 0) {
@@ -1729,7 +1976,8 @@
             }
           });
 
-          if (playerEnt.hp <= 0) {
+          const anyFollowerAlive = followerEnts.some((f) => f.hp > 0);
+          if (playerEnt.hp <= 0 && !anyFollowerAlive) {
             handlePlayerDefeated();
           }
         }
@@ -1788,7 +2036,9 @@
     playerEnt.hp = playerEnt.maxHp;
     playerEnt.mp = playerEnt.maxMp;
     playerEnt.atkCooldown = 0;
-    playerEnt.skillCooldowns = Array(0, 0);
+    playerEnt.skillCooldowns = [0, 0, 0, 0];
+    playerEnt.ultCooldown = 0;
+    playerEnt.invulnTimer = 3.0;
     playerEnt.stuckTimer = 0;
 
     st.player.hp = playerEnt.hp;
@@ -1830,7 +2080,10 @@
           <div style="display:inline-block;font-size:10px;font-weight:800;letter-spacing:0.2em;color:#ff9eb0;background:rgba(255,77,109,0.2);border:1px solid rgba(255,77,109,0.55);padding:3px 12px;border-radius:999px;margin-bottom:8px;">DEFEATED</div>
           <h4 style="font-size:18px;font-weight:900;color:#fff;margin-bottom:6px;">深淵の猛攻に倒れてしまった……！</h4>
           <p id="defeat-respawn-desc" style="font-size:12px;color:#f1f5f9;line-height:1.6;margin-bottom:16px;"></p>
-          <button type="button" id="btn-defeat-respawn-now" class="btn-primary-abyss" style="background:linear-gradient(135deg,#e11d48 0%,#7c3aed 100%);">この階層の初期地点へリスポーン</button>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <button type="button" id="btn-defeat-respawn-now" class="btn-primary-abyss" style="background:linear-gradient(135deg,#e11d48 0%,#7c3aed 100%);">初期地点でやり直す</button>
+            <button type="button" id="btn-defeat-return-home" class="btn-ghost-abyss">ホームへ帰還</button>
+          </div>
         </div>
       `;
       document.body.appendChild(panel);
@@ -1838,6 +2091,19 @@
         .getElementById("btn-defeat-respawn-now")
         ?.addEventListener("click", () => {
           respawnAtFloorStart();
+        });
+      document
+        .getElementById("btn-defeat-return-home")
+        ?.addEventListener("click", () => {
+          if (defeatAutoTimer) {
+            clearTimeout(defeatAutoTimer);
+            defeatAutoTimer = null;
+          }
+          defeatRespawnOpen = false;
+          document
+            .getElementById("defeat-respawn-overlay")
+            ?.classList.add("hidden");
+          returnToCamp();
         });
     }
 
@@ -2514,7 +2780,10 @@
       if (en.hp <= 0) return;
       const tpl = en.isBoss
         ? DATA.bosses.find((b) => b.id === en.tplId)
-        : DATA.mobs.find((m) => m.id === en.tplId);
+        : en.isRareMob
+          ? (DATA.rareMobs || []).find((m) => m.id === en.tplId)
+          : DATA.mobs.find((m) => m.id === en.tplId);
+
       const enImg = tpl ? getDungeonImage(tpl.img) : null;
       const size = en.isBoss ? 104 : 32;
 
@@ -2605,10 +2874,11 @@
       }
       ctx.fillRect(en.x - barW / 2, barY, barW * ratio, barH);
       if (en.isBoss) {
-        ctx.strokeStyle = "rgba(255,228,230,0.75)";
-        ctx.lineWidth = 1;
+        ctx.strokeStyle = en.enraged ? "#fde047" : "rgba(255,228,230,0.75)";
+        ctx.lineWidth = en.enraged ? 1.8 : 1;
         ctx.strokeRect(en.x - barW / 2 - 1, barY - 1, barW + 2, barH + 2);
       }
+      drawStatusBadges(en, en.x, barY - 8);
     });
 
     floorData.projectiles.forEach((p) => {
@@ -2680,15 +2950,25 @@
       );
     });
 
-    miniCtx.fillStyle = "#ff4d6d";
     floorData.enemies.forEach((en) => {
       if (en.hp <= 0) return;
-      miniCtx.fillRect(
-        (en.x / TILE) * cellW - 1,
-        (en.y / TILE) * cellH - 1,
-        2.5,
-        2.5
-      );
+      if (en.isRareMob) {
+        miniCtx.fillStyle = en.rareKind === "exp" ? "#38bdf8" : "#facc15";
+        miniCtx.fillRect(
+          (en.x / TILE) * cellW - 1.5,
+          (en.y / TILE) * cellH - 1.5,
+          3.5,
+          3.5
+        );
+      } else {
+        miniCtx.fillStyle = "#ff4d6d";
+        miniCtx.fillRect(
+          (en.x / TILE) * cellW - 1,
+          (en.y / TILE) * cellH - 1,
+          2.5,
+          2.5
+        );
+      }
     });
 
     miniCtx.fillStyle = "#38bdf8";
@@ -3159,6 +3439,15 @@
     document
       .getElementById("btn-skill-2")
       ?.addEventListener("click", () => performAttack(true, 1));
+    document
+      .getElementById("btn-skill-3")
+      ?.addEventListener("click", () => performAttack(true, 2));
+    document
+      .getElementById("btn-skill-4")
+      ?.addEventListener("click", () => performAttack(true, 3));
+    document
+      .getElementById("btn-skill-ult")
+      ?.addEventListener("click", () => performAttack(true, 4));
     document
       .getElementById("btn-close-chest-popup")
       ?.addEventListener("click", closeChestPopup);
