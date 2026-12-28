@@ -22,6 +22,8 @@
   let descendingFloor = false;
   let respawnConfirmOpen = false;
   let pausedByUi = false;
+  let stairWarnCooldown = 0;
+  let stairWarnTimer = null;
 
   function openRespawnConfirmPanel() {
     if (!active) return;
@@ -147,14 +149,62 @@
   }
 
   function pushLog(msg) {
-    floorData.logs.unshift(msg);
-    if (floorData.logs.length > 4) floorData.logs.pop();
+    const now = new Date();
+    const ts = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}:${String(now.getSeconds()).padStart(2, "0")}`;
+    floorData.logs.unshift(`[${ts}] ${msg}`);
+    if (floorData.logs.length > 150) floorData.logs.pop();
     const box = document.getElementById("dng-log-box");
     if (box) {
       box.innerHTML = floorData.logs
+        .slice(0, 3)
         .map((l) => `<div>${escapeHtml(l)}</div>`)
         .join("");
     }
+  }
+
+  function getStairBlockReason() {
+    if (floorData.boss && floorData.boss.hp > 0) {
+      return "強大な魔力が階段を封じている……！ まずはこの層の主を討ち倒せ！";
+    }
+    if (floorData.roomType === "monsterHouse") {
+      const alive = (floorData.enemies || []).filter((e) => e.hp > 0).length;
+      if (alive > 0) {
+        return `強烈な殺気が階段を封じている……！ 残る魔物（あと${alive}体）をすべて討伐せよ！`;
+      }
+    }
+    if (floorData.roomType === "treasure") {
+      const unopened = (floorData.treasureChests || []).filter(
+        (c) => !c.opened
+      ).length;
+      if (unopened > 0) {
+        return `待つのだ冒険者よ……この部屋にはまだ未開封の宝箱（あと${unopened}個）が眠っている！`;
+      }
+    }
+    if (
+      floorData.roomType === "fountain" &&
+      floorData.fountainPos &&
+      !floorData.fountainUsed
+    ) {
+      return "神秘の泉が静かに波打っている……恵みを受けずに先へ進むのは惜しいぞ！";
+    }
+    return null;
+  }
+
+  function showStairWarnToast(msg) {
+    let el = document.getElementById("dng-stair-warn-toast");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "dng-stair-warn-toast";
+      el.style.cssText =
+        "position:fixed;top:24%;left:50%;transform:translateX(-50%);z-index:28;max-width:340px;width:88%;background:rgba(28,10,18,0.95);border:2px solid #ff4d6d;border-radius:12px;padding:10px 14px;text-align:center;color:#ffe4e6;font-size:12px;font-weight:700;line-height:1.5;box-shadow:0 0 24px rgba(255,77,109,0.55);pointer-events:none;";
+      document.getElementById("screen-dungeon")?.appendChild(el);
+    }
+    el.textContent = msg;
+    el.classList.remove("hidden");
+    if (stairWarnTimer) clearTimeout(stairWarnTimer);
+    stairWarnTimer = setTimeout(() => {
+      el.classList.add("hidden");
+    }, 2400);
   }
 
   function escapeHtml(str) {
@@ -1197,8 +1247,18 @@
       floorData.stairPos.x === ptx &&
       floorData.stairPos.y === pty
     ) {
-      if (floorData.boss && floorData.boss.hp > 0) return;
+      const blockReason = getStairBlockReason();
+      if (blockReason) {
+        if (stairWarnCooldown <= 0) {
+          stairWarnCooldown = 2.5;
+          showStairWarnToast(blockReason);
+          pushLog(`⚠ ${blockReason}`);
+          if (window.ABYSS_SOUND) window.ABYSS_SOUND.playSe("click");
+        }
+        return;
+      }
       descendingFloor = true;
+
       try {
         const nextChapter = Math.max(
           1,
@@ -1359,6 +1419,7 @@
       return;
     const st = STATE.get();
     autoItemCooldown = Math.max(0, autoItemCooldown - dt);
+    stairWarnCooldown = Math.max(0, stairWarnCooldown - dt);
     playerEnt.atkCooldown = Math.max(0, playerEnt.atkCooldown - dt);
     playerEnt.skillCooldowns[0] = Math.max(0, playerEnt.skillCooldowns[0] - dt);
     playerEnt.skillCooldowns[1] = Math.max(0, playerEnt.skillCooldowns[1] - dt);
@@ -1401,6 +1462,9 @@
 
       let goalX = (floorData.stairPos.x + 0.5) * TILE;
       let goalY = (floorData.stairPos.y + 0.5) * TILE;
+      const unopenedChests = (floorData.treasureChests || []).filter(
+        (c) => !c.opened
+      );
       if (
         floorData.roomType === "fountain" &&
         !floorData.fountainUsed &&
@@ -1411,6 +1475,24 @@
       } else if (target) {
         goalX = target.x;
         goalY = target.y;
+      } else if (unopenedChests.length > 0) {
+        let nearestChest = unopenedChests[0];
+        let minChestDist = Math.hypot(
+          nearestChest.x - playerEnt.x,
+          nearestChest.y - playerEnt.y
+        );
+        for (let i = 1; i < unopenedChests.length; i++) {
+          const d = Math.hypot(
+            unopenedChests[i].x - playerEnt.x,
+            unopenedChests[i].y - playerEnt.y
+          );
+          if (d < minChestDist) {
+            minChestDist = d;
+            nearestChest = unopenedChests[i];
+          }
+        }
+        goalX = nearestChest.x;
+        goalY = nearestChest.y;
       }
 
       const wp = findNextWaypoint(playerEnt.x, playerEnt.y, goalX, goalY);
@@ -2173,11 +2255,11 @@
       }
 
       if (floorData.stairPos) {
-        const isBossAlive = Boolean(floorData.boss && floorData.boss.hp > 0);
+        const isStairSealed = Boolean(getStairBlockReason());
         drawDistinctStaircase(
           floorData.stairPos.x * TILE,
           floorData.stairPos.y * TILE,
-          isBossAlive,
+          isStairSealed,
           timeSec
         );
       }
@@ -2211,12 +2293,9 @@
             }
             ctx.strokeStyle = "rgba(255,255,255,0.06)";
             ctx.strokeRect(px, py, TILE, TILE);
-
             if (t === 2) {
-              const isBossAlive = Boolean(
-                floorData.boss && floorData.boss.hp > 0
-              );
-              drawDistinctStaircase(px, py, isBossAlive, timeSec);
+              const isStairSealed = Boolean(getStairBlockReason());
+              drawDistinctStaircase(px, py, isStairSealed, timeSec);
             } else if (t === 3 && !floorData.fountainUsed) {
               const fImg = getDungeonImage("assets/img/icon_fountain.webp");
               if (
@@ -2352,13 +2431,32 @@
         ctx.fill();
       }
 
-      const barW = en.isBoss ? 76 : 32;
-      const barY = en.y - (en.isBoss ? 68 : 20);
+      const barW = en.isBoss ? 86 : 32;
+      const barH = en.isBoss ? 8 : 4;
+      const barY = en.y - (en.isBoss ? 70 : 20);
       const ratio = Math.max(0, en.hp / en.maxHp);
-      ctx.fillStyle = "rgba(0,0,0,0.75)";
-      ctx.fillRect(en.x - barW / 2, barY, barW, en.isBoss ? 6 : 4);
-      ctx.fillStyle = en.isBoss ? "#f4cf72" : "#ff4d6d";
-      ctx.fillRect(en.x - barW / 2, barY, barW * ratio, en.isBoss ? 6 : 4);
+      ctx.fillStyle = "rgba(0,0,0,0.85)";
+      ctx.fillRect(en.x - barW / 2 - 1, barY - 1, barW + 2, barH + 2);
+      if (en.isBoss) {
+        const bGrad = ctx.createLinearGradient(
+          en.x - barW / 2,
+          barY,
+          en.x + barW / 2,
+          barY
+        );
+        bGrad.addColorStop(0, "#dc2626");
+        bGrad.addColorStop(0.6, "#ff4d6d");
+        bGrad.addColorStop(1, "#f4cf72");
+        ctx.fillStyle = bGrad;
+      } else {
+        ctx.fillStyle = "#ff4d6d";
+      }
+      ctx.fillRect(en.x - barW / 2, barY, barW * ratio, barH);
+      if (en.isBoss) {
+        ctx.strokeStyle = "rgba(255,228,230,0.75)";
+        ctx.lineWidth = 1;
+        ctx.strokeRect(en.x - barW / 2 - 1, barY - 1, barW + 2, barH + 2);
+      }
     });
 
     floorData.projectiles.forEach((p) => {
@@ -2595,22 +2693,132 @@
         );
       });
 
+      if (floorData.boss && floorData.boss.hp > 0) {
+        const b = floorData.boss;
+        const bTpl = DATA.bosses.find((x) => x.id === b.tplId);
+        const bImg = bTpl ? bTpl.img : "";
+        const bHpPct = Math.max(
+          0,
+          Math.min(100, (b.hp / Math.max(1, b.maxHp)) * 100)
+        );
+        html += `
+          <div style="margin-top:6px;padding-top:6px;border-top:1px dashed rgba(255,77,109,0.5);">
+            <div style="display:flex;align-items:center;gap:6px;background:rgba(46,10,20,0.92);border:1.5px solid #ff4d6d;border-radius:8px;padding:4px 7px;box-shadow:0 0 12px rgba(255,77,109,0.35);">
+              <div style="position:relative;width:32px;height:38px;border-radius:6px;background:rgba(16,6,12,0.85);border:1px solid rgba(255,77,109,0.55);overflow:hidden;flex-shrink:0;display:flex;align-items:center;justify-content:center;">
+                <img src="${escapeHtml(bImg)}" alt="" style="width:100%;height:100%;object-fit:contain;" onerror="this.style.display='none'" />
+              </div>
+              <div style="flex:1;min-width:0;">
+                <div style="display:flex;align-items:center;gap:4px;font-size:10.5px;color:#fff;margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                  <span style="background:#e11d48;color:#fff;font-size:8px;font-weight:900;padding:1px 4px;border-radius:4px;flex-shrink:0;">BOSS</span>
+                  <strong style="color:#ffe4e6;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(b.name)}</strong>
+                </div>
+                <div style="display:flex;align-items:center;gap:4px;">
+                  <span style="font-size:8.5px;font-weight:800;color:#fb7185;width:14px;">HP</span>
+                  <div style="flex:1;height:6px;background:rgba(0,0,0,0.55);border-radius:999px;overflow:hidden;">
+                    <div style="width:${bHpPct}%;height:100%;background:linear-gradient(90deg,#dc2626,#ff4d6d,#f4cf72);"></div>
+                  </div>
+                  <span style="font-size:8.5px;color:#ffe4e6;min-width:46px;text-align:right;">${Math.ceil(b.hp)}/${b.maxHp}</span>
+                </div>
+              </div>
+            </div>
+          </div>`;
+      }
+
       ptHud.innerHTML = html;
     }
 
     const bossHud = document.getElementById("dng-boss-hud");
     if (bossHud) {
-      if (floorData.boss && floorData.boss.hp > 0) {
-        bossHud.classList.remove("hidden");
-        document.getElementById("dng-boss-name").textContent =
-          floorData.boss.name;
-        const pct = Math.max(
-          0,
-          (floorData.boss.hp / floorData.boss.maxHp) * 100
-        );
-        document.getElementById("dng-boss-hp-bar").style.width = pct + "%";
+      bossHud.classList.add("hidden");
+    }
+
+    let missionEl = document.getElementById("dng-room-mission-banner");
+    const logBoxForMission = document.getElementById("dng-log-box");
+    if (!missionEl && logBoxForMission) {
+      missionEl = document.createElement("div");
+      missionEl.id = "dng-room-mission-banner";
+      missionEl.className = "dng-room-mission-banner hidden";
+      logBoxForMission.insertAdjacentElement("beforebegin", missionEl);
+    }
+
+    if (missionEl) {
+      let mCfg = null;
+      if (floorData.roomType === "monsterHouse") {
+        const alive = (floorData.enemies || []).filter((e) => e.hp > 0).length;
+        mCfg =
+          alive > 0
+            ? {
+                cls: "theme-mh",
+                title: "⚔ 殲滅指令：血の封鎖 ⚔",
+                sub: "すべての魔物を屠るまで、深淵の扉は開かれない――",
+                count: `残り ${alive}体`
+              }
+            : {
+                cls: "theme-cleared",
+                title: "✦ 封鎖解除：殲滅完了 ✦",
+                sub: "すべての魔物を討伐した！ 階段へ進めます",
+                count: "封印解除"
+              };
+      } else if (floorData.roomType === "treasure") {
+        const unopened = (floorData.treasureChests || []).filter(
+          (c) => !c.opened
+        ).length;
+        mCfg =
+          unopened > 0
+            ? {
+                cls: "theme-treasure",
+                title: "✦ 秘宝の聖域：財宝回収 ✦",
+                sub: "眠れる財宝をすべて手中に収めよ――",
+                count: `残り ${unopened}箱`
+              }
+            : {
+                cls: "theme-cleared",
+                title: "✦ 財宝全回収完了 ✦",
+                sub: "すべての宝箱を開封した！ 階段へ進めます",
+                count: "回収完了"
+              };
+      } else if (floorData.roomType === "fountain") {
+        mCfg = !floorData.fountainUsed
+          ? {
+              cls: "theme-fountain",
+              title: "💧 癒やしの聖域：神秘の泉 💧",
+              sub: "清らかな泉に触れ、深淵に挑む力を満たせ――",
+              count: "未接触"
+            }
+          : {
+              cls: "theme-cleared",
+              title: "✦ 聖なる加護を受領 ✦",
+              sub: "HP・MPが完全に満たされた！ 階段へ進めます",
+              count: "回復済"
+            };
+      } else if (floorData.roomType === "boss") {
+        const bossAlive = Boolean(floorData.boss && floorData.boss.hp > 0);
+        mCfg = bossAlive
+          ? {
+              cls: "theme-boss",
+              title: "☠ 深淵の主：討伐指令 ☠",
+              sub: "深淵の主を討ち倒すまで、次層への道は閉ざされている――",
+              count: "BOSS生存"
+            }
+          : {
+              cls: "theme-cleared",
+              title: "✦ 深淵の主を討伐 ✦",
+              sub: "次層への封印が解かれた！ 階段へ進めます",
+              count: "討伐完了"
+            };
+      }
+
+      if (mCfg) {
+        missionEl.className = `dng-room-mission-banner ${mCfg.cls}`;
+        missionEl.innerHTML = `
+          <div class="dng-mission-texts">
+            <div class="dng-mission-title">${mCfg.title}</div>
+            <div class="dng-mission-sub">${mCfg.sub}</div>
+          </div>
+          <div class="dng-mission-count">${mCfg.count}</div>
+        `;
       } else {
-        bossHud.classList.add("hidden");
+        missionEl.className = "dng-room-mission-banner hidden";
       }
     }
 
@@ -2938,6 +3146,21 @@
     `;
   }
 
+  function buildFullLogHtml() {
+    const logs = (floorData && floorData.logs) || [];
+    if (!logs.length) {
+      return '<div class="card-dark" style="color:#94a3b8;text-align:center;">まだ戦闘ログはありません。</div>';
+    }
+    return `
+      <div style="font-size:10.5px;color:#f4cf72;margin-bottom:4px;">
+        新しい順に表示（最大150件保持）／ 閉じると戦闘が再開します
+      </div>
+      <div class="dng-log-full-list">
+        ${logs.map((l) => `<div class="dng-log-full-row">${escapeHtml(l)}</div>`).join("")}
+      </div>
+    `;
+  }
+
   window.ABYSS_DUNGEON = {
     start,
     stop,
@@ -2945,6 +3168,7 @@
     escapeDungeon,
     useConsumableInDungeon,
     buildFullMapHtml,
+    buildFullLogHtml,
     refreshParty: syncPartyEntities,
     refreshBgm: playDungeonBgm,
     setPaused: (flag) => {

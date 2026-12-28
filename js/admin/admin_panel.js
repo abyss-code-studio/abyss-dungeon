@@ -269,10 +269,6 @@
         </div>
       `;
     } else if (activeTab === "equip") {
-      const rareOptsBase = DATA.rarities
-        .map((r) => `<option value="${r.key}">${escapeHtml(r.name)}</option>`)
-        .join("");
-
       const slotRowsHtml = (DATA.equipSlots || [])
         .map((slot) => {
           const curUid = st.player.equipment && st.player.equipment[slot];
@@ -288,15 +284,62 @@
             )
             .join("");
 
+          let subSelectHtml = "";
+          if (slot === "武器") {
+            const curCat =
+              curEq && curEq.weaponCategory
+                ? curEq.weaponCategory
+                : curEq && curEq.isStaff
+                  ? "magic"
+                  : "physical";
+            const curHands = curEq && curEq.hands === 2 ? 2 : 1;
+            const curVal = `${curCat}_${curHands}`;
+            subSelectHtml = `
+              <div style="margin-top:4px;display:flex;align-items:center;gap:6px;">
+                <span style="font-size:9.5px;color:#cbd5e1;white-space:nowrap;">区分：</span>
+                <select class="input-abyss" data-adm-slot-sub="${escapeHtml(slot)}" style="padding:4px 6px;font-size:10.5px;flex:1;">
+                  <option value="physical_1" ${curVal === "physical_1" ? "selected" : ""}>物理・片手（剣/槍/短剣）</option>
+                  <option value="physical_2" ${curVal === "physical_2" ? "selected" : ""}>物理・両手（ATK×1.25 / 盾不可）</option>
+                  <option value="magic_1" ${curVal === "magic_1" ? "selected" : ""}>魔導・片手（杖/メイス/召喚具）</option>
+                  <option value="magic_2" ${curVal === "magic_2" ? "selected" : ""}>魔導・両手（魔力×1.25 / 盾不可）</option>
+                </select>
+              </div>`;
+          } else if (slot === "盾") {
+            const curShield =
+              curEq && curEq.shieldType === "heavy" ? "heavy" : "light";
+            subSelectHtml = `
+              <div style="margin-top:4px;display:flex;align-items:center;gap:6px;">
+                <span style="font-size:9.5px;color:#cbd5e1;white-space:nowrap;">種類：</span>
+                <select class="input-abyss" data-adm-slot-sub="${escapeHtml(slot)}" style="padding:4px 6px;font-size:10.5px;flex:1;">
+                  <option value="light" ${curShield === "light" ? "selected" : ""}>小盾（アイギス・プリースト可）</option>
+                  <option value="heavy" ${curShield === "heavy" ? "selected" : ""}>大盾（アイギス専用 / DEF×1.2）</option>
+                </select>
+              </div>`;
+          } else if (slot === "鎧") {
+            const curArmor = (curEq && curEq.armorType) || "light";
+            subSelectHtml = `
+              <div style="margin-top:4px;display:flex;align-items:center;gap:6px;">
+                <span style="font-size:9.5px;color:#cbd5e1;white-space:nowrap;">材質：</span>
+                <select class="input-abyss" data-adm-slot-sub="${escapeHtml(slot)}" style="padding:4px 6px;font-size:10.5px;flex:1;">
+                  <option value="heavy" ${curArmor === "heavy" ? "selected" : ""}>重装（バーサーカー・アイギス）</option>
+                  <option value="light" ${curArmor === "light" ? "selected" : ""}>軽装（ブレイド・ローグ・リーパー）</option>
+                  <option value="cloth" ${curArmor === "cloth" ? "selected" : ""}>布（魔導・支援5職）</option>
+                </select>
+              </div>`;
+          }
+
           return `
-            <div style="display:grid;grid-template-columns:44px 1fr 64px 58px;gap:5px;align-items:center;padding:6px;border-radius:8px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);">
-              <div>
-                <strong style="font-size:11px;color:#f4cf72;">${escapeHtml(slot)}</strong>
-                <div style="font-size:9px;color:#94a3b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${curEq ? `+${curEnh}` : "未装備"}</div>
+            <div style="padding:6px;border-radius:8px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);">
+              <div style="display:grid;grid-template-columns:44px 1fr 64px 58px;gap:5px;align-items:center;">
+                <div>
+                  <strong style="font-size:11px;color:#f4cf72;">${escapeHtml(slot)}</strong>
+                  <div style="font-size:9px;color:#94a3b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${curEq ? `+${curEnh}` : "未装備"}</div>
+                </div>
+                <select class="input-abyss" data-adm-slot-rare="${escapeHtml(slot)}" style="padding:5px 4px;font-size:10.5px;">${rareOpts}</select>
+                <input type="number" class="input-abyss" data-adm-slot-enh="${escapeHtml(slot)}" min="0" max="10" value="${curEnh}" style="padding:5px 4px;font-size:11px;text-align:center;" />
+                <button type="button" class="btn-primary-sm" data-adm-apply-slot="${escapeHtml(slot)}" style="padding:6px 4px;font-size:10px;">適用</button>
               </div>
-              <select class="input-abyss" data-adm-slot-rare="${escapeHtml(slot)}" style="padding:5px 4px;font-size:10.5px;">${rareOpts}</select>
-              <input type="number" class="input-abyss" data-adm-slot-enh="${escapeHtml(slot)}" min="0" max="10" value="${curEnh}" style="padding:5px 4px;font-size:11px;text-align:center;" />
-              <button type="button" class="btn-primary-sm" data-adm-apply-slot="${escapeHtml(slot)}" style="padding:6px 4px;font-size:10px;">適用</button>
+              ${subSelectHtml}
             </div>
           `;
         })
@@ -588,26 +631,67 @@
     const applySlotEquip = (slot) => {
       const rareEl = document.querySelector(`[data-adm-slot-rare="${slot}"]`);
       const enhEl = document.querySelector(`[data-adm-slot-enh="${slot}"]`);
+      const subEl = document.querySelector(`[data-adm-slot-sub="${slot}"]`);
       const rarity = rareEl ? rareEl.value : "mythic";
       const enh = Math.max(0, Math.min(10, Number(enhEl && enhEl.value) || 0));
+      const subVal = subEl ? subEl.value : "";
       const rObj =
         DATA.rarities.find((r) => r.key === rarity) || DATA.rarities[0];
       const cur = STATE.get();
       const uid = `eq_adm_${slot}_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`;
+
+      let atk = slot === "武器" ? 45 : slot === "腕" ? 18 : 6;
+      let def = slot === "武器" ? 5 : 30;
+      let weaponCategory = null;
+      let hands = null;
+      let shieldType = null;
+      let armorType = null;
+      let isStaff = false;
+      let label = `${slot}具`;
+
+      if (slot === "武器") {
+        const [cat, hStr] = (subVal || "physical_1").split("_");
+        weaponCategory = cat === "magic" ? "magic" : "physical";
+        hands = Number(hStr) === 2 ? 2 : 1;
+        isStaff = weaponCategory === "magic";
+        if (hands === 2) atk = Math.round(atk * 1.25);
+        const wLabelMap = {
+          physical_1: "片手剣",
+          physical_2: "両手剣",
+          magic_1: "片手杖",
+          magic_2: "両手杖"
+        };
+        label = wLabelMap[`${weaponCategory}_${hands}`] || "武器";
+      } else if (slot === "盾") {
+        shieldType = subVal === "heavy" ? "heavy" : "light";
+        if (shieldType === "heavy") def = Math.round(def * 1.2);
+        label = shieldType === "heavy" ? "大盾" : "小盾";
+      } else if (slot === "鎧") {
+        armorType = subVal === "heavy" || subVal === "cloth" ? subVal : "light";
+        const aLabelMap = { heavy: "重鎧", light: "軽鎧", cloth: "魔導衣" };
+        label = aLabelMap[armorType] || "鎧";
+      }
+
       const eq = {
         uid,
-        name: `[検証] ${rObj.name}の${slot}具`,
+        name: `[検証] ${rObj.name}の${label}`,
         slot,
         rarity,
         enhance: enh,
-        atk: slot === "武器" ? 45 : slot === "腕" ? 18 : 6,
-        def: slot === "武器" ? 5 : 30,
+        atk,
+        def,
         hp: 120,
-        isStaff: false,
-        armorType: slot === "鎧" ? "light" : null
+        weaponCategory,
+        hands,
+        shieldType,
+        isStaff,
+        armorType
       };
       cur.equips.push(eq);
       cur.player.equipment[slot] = uid;
+      if (slot === "武器" && hands === 2 && cur.player.equipment["盾"]) {
+        cur.player.equipment["盾"] = null;
+      }
       return eq;
     };
 

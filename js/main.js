@@ -3094,8 +3094,7 @@
     let bannerHtml = `
       <div class="gacha-banner">
         <strong>英霊の義（★4: 1% / ★3: 6% / ★2: 29% / ★1: 64%）</strong>
-        <div style="font-size:11px;color:#fde68a;margin-top:2px;">★4確定天井まで あと ${pityRemain}回（現在 ${pityCur}/${pityMax}）</div>
-        <div style="font-size:11px;color:#cbd5e1;margin-top:2px;">所持英霊魂：${st.currencies.souls}個</div>
+        <div style="font-size:11px;color:#cbd5e1;margin-top:2px;">単発・10連で歴戦の英霊を召喚できます</div>
       </div>`;
 
     let resultsHtml = "";
@@ -3119,7 +3118,7 @@
         <div class="spirit-tile">
           ${renderSpiritShowcaseHtml(r.spirit, "tile-showcase")}
           <div style="font-size:11px;font-weight:700;margin-top:4px;">${escapeHtml(r.spirit.name)}</div>
-                    <div style="font-size:9px;color:${r.isNew ? "#4ade80" : r.overflowStones > 0 ? "#67d4ff" : "#fde68a"};">${r.isNew ? "NEW!" : r.overflowStones > 0 ? `10凸済 石+${r.overflowStones}` : "かぶり +1"}</div>
+          <div style="font-size:9px;color:${r.isNew ? "#4ade80" : r.overflowStones > 0 ? "#67d4ff" : "#fde68a"};">${r.isNew ? "NEW!" : r.overflowStones > 0 ? `10凸済 石+${r.overflowStones}` : "かぶり +1"}</div>
         </div>
       `
           )
@@ -3129,11 +3128,13 @@
 
     bodyEl.innerHTML = `
       <div class="sticky-top-bar">
-        <div class="card-dark" style="text-align:center;padding:8px 10px;border-color:rgba(216,168,255,0.45);">
-          <span>現在の所持英霊魂：<strong style="color:#d8a8ff;font-size:15px;">${st.currencies.souls}個</strong></span>
+        <div class="card-dark" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;border-color:rgba(216,168,255,0.45);">
+          <span>所持英霊魂：<strong style="color:#d8a8ff;font-size:14px;">${st.currencies.souls}個</strong></span>
+          <span style="font-size:11px;color:#fde68a;font-weight:700;">★4天井：あと <strong style="font-size:13px;">${pityRemain}</strong>回（${pityCur}/${pityMax}）</span>
         </div>
       </div>
       ${bannerHtml}
+
 
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px;">
         <button type="button" id="btn-gacha-1" class="btn-primary-abyss" ${st.currencies.souls >= 1 ? "" : "disabled"}>単発（魂1）</button>
@@ -3637,6 +3638,18 @@
         if (SOUND) SOUND.playSe("click");
         openModal("全体マップ", DUNGEON.buildFullMapHtml());
       });
+
+    document.getElementById("dng-log-box")?.addEventListener("click", () => {
+      if (SOUND) SOUND.playSe("click");
+      if (DUNGEON && typeof DUNGEON.setPaused === "function") {
+        DUNGEON.setPaused(true);
+      }
+      const html =
+        DUNGEON && typeof DUNGEON.buildFullLogHtml === "function"
+          ? DUNGEON.buildFullLogHtml()
+          : "<p>ログがありません。</p>";
+      openModal("戦闘ログ履歴（一時停止中）", html, { fixedHeight: true });
+    });
 
     document.getElementById("btn-modal-home")?.addEventListener("click", () => {
       if (SOUND) SOUND.playSe("click");
