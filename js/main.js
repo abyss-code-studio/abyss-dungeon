@@ -34,6 +34,106 @@
       .replace(/>/g, "&gt;");
   }
 
+  // 属性・状態異常・バフ/デバフの共通アイコン（バッジ）生成ヘルパー
+  function renderTagBadge(label, bg, color = "#fff") {
+    return `<span style="display:inline-block;font-size:9px;font-weight:800;padding:1px 5px;border-radius:4px;background:${bg};color:${color};margin-right:3px;vertical-align:middle;">${escapeHtml(label)}</span>`;
+  }
+
+  function getSkillMetaBadges(sk, jobId) {
+    const badges = [];
+    const t = String(sk.type || "");
+    const n = String(sk.name || "");
+    const d = String(sk.desc || "");
+    const all = `${t} ${n} ${d}`;
+
+    // 属性バッジ
+    if (
+      all.includes("火") ||
+      all.includes("炎") ||
+      all.includes("灼熱") ||
+      all.includes("業火") ||
+      jobId === "pyro"
+    ) {
+      badges.push(renderTagBadge("🔥火", "rgba(234,88,12,0.85)"));
+    } else if (
+      all.includes("氷") ||
+      all.includes("凍") ||
+      all.includes("零度") ||
+      all.includes("吹雪") ||
+      jobId === "frost"
+    ) {
+      badges.push(renderTagBadge("❄氷", "rgba(2,132,199,0.85)"));
+    } else if (
+      all.includes("聖") ||
+      all.includes("光") ||
+      all.includes("癒") ||
+      jobId === "priest" ||
+      jobId === "aegis"
+    ) {
+      badges.push(renderTagBadge("✦聖", "rgba(202,138,4,0.9)", "#141008"));
+    } else if (
+      all.includes("闇") ||
+      all.includes("血") ||
+      all.includes("呪") ||
+      jobId === "reaper" ||
+      jobId === "weaver"
+    ) {
+      badges.push(renderTagBadge("☾闇", "rgba(126,34,206,0.85)"));
+    } else {
+      badges.push(renderTagBadge("●無", "rgba(71,85,105,0.85)"));
+    }
+
+    // 状態異常・バフ/デバフバッジ
+    if (all.includes("火傷") || all.includes("燃焼"))
+      badges.push(renderTagBadge("火傷", "#c2410c"));
+    if (all.includes("凍結")) badges.push(renderTagBadge("凍結", "#0369a1"));
+    if (all.includes("毒") || all.includes("呪"))
+      badges.push(renderTagBadge("毒/呪", "#7e22ce"));
+    if (all.includes("減速") || all.includes("遅") || all.includes("鈍"))
+      badges.push(renderTagBadge("減速", "#1d4ed8"));
+    if (
+      all.includes("破砕") ||
+      all.includes("防御低下") ||
+      all.includes("防破") ||
+      all.includes("防御力を低下")
+    )
+      badges.push(renderTagBadge("防破", "#b45309"));
+    if (all.includes("気絶") || all.includes("怯"))
+      badges.push(renderTagBadge("気絶", "#a16207"));
+    if (all.includes("吸収") || all.includes("吸血"))
+      badges.push(renderTagBadge("HP吸収", "#be123c"));
+    if (
+      all.includes("回復") ||
+      all.includes("治癒") ||
+      all.includes("リジェネ")
+    )
+      badges.push(renderTagBadge("回復", "#15803d"));
+    if (
+      all.includes("防御") ||
+      all.includes("軽減") ||
+      all.includes("障壁") ||
+      all.includes("結界")
+    )
+      badges.push(renderTagBadge("防御↑", "#0e7490"));
+    if (
+      all.includes("攻撃力") &&
+      (all.includes("高め") || all.includes("上昇") || all.includes("強化"))
+    )
+      badges.push(renderTagBadge("攻撃↑", "#dc2626"));
+    if (all.includes("会心")) badges.push(renderTagBadge("会心↑", "#d97706"));
+
+    return badges.join("");
+  }
+
+  // data.js の実定義値（区分・CT・MP）をそのまま表示（仮倍率を廃止）
+  function getSkillPowerText(sk) {
+    const parts = [];
+    if (sk.type) parts.push(`[${escapeHtml(sk.type)}]`);
+    if (sk.ct != null) parts.push(`CT:<b>${sk.ct}s</b>`);
+    if (sk.mp != null) parts.push(`MP:<b>${sk.mp}</b>`);
+    return parts.join(" ／ ");
+  }
+
   function formatConsumableEffect(c) {
     if (!c) return "";
     if (c.type === "hp") {
@@ -783,7 +883,7 @@
                         <label style="font-size:11px;">オートHP回復しきい値：<b id="val-heal-th">${healPct}%</b>
           <input type="range" id="set-rng-heal" min="20" max="80" step="5" value="${healPct}" style="width:100%;" />
         </label>
-        <label style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                <label style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
           <span>ドロップ自動分解</span>
           <select id="set-sel-autodecomp" class="input-abyss" style="width:auto;padding:4px 8px;font-size:11px;">
             <option value="none" ${(set.autoDecomposeRarity || "none") === "none" ? "selected" : ""}>しない</option>
@@ -794,6 +894,16 @@
             <option value="legendary" ${set.autoDecomposeRarity === "legendary" ? "selected" : ""}>レジェンダリー以下</option>
           </select>
         </label>
+        <label style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <span>ボス部屋 自動マイセット切替</span>
+          <select id="set-sel-autoboss-set" class="input-abyss" style="width:auto;padding:4px 8px;font-size:11px;">
+            <option value="-1" ${set.autoBossSkillSetIndex === -1 ? "selected" : ""}>無効（切替しない）</option>
+            <option value="0" ${set.autoBossSkillSetIndex === 0 ? "selected" : ""}>S1（セット1）</option>
+            <option value="1" ${(set.autoBossSkillSetIndex ?? 1) === 1 ? "selected" : ""}>S2（セット2）</option>
+            <option value="2" ${set.autoBossSkillSetIndex === 2 ? "selected" : ""}>S3（セット3）</option>
+          </select>
+        </label>
+
       </div>
 
 
@@ -916,6 +1026,12 @@
       .getElementById("set-sel-autodecomp")
       ?.addEventListener("change", (e) => {
         st.settings.autoDecomposeRarity = e.target.value;
+        STATE.saveGame();
+      });
+    document
+      .getElementById("set-sel-autoboss-set")
+      ?.addEventListener("change", (e) => {
+        st.settings.autoBossSkillSetIndex = Number(e.target.value);
         STATE.saveGame();
       });
 
@@ -1398,12 +1514,45 @@
     const st = STATE.get();
     const comp = STATE.getPlayerComputedStats();
     const p = st.player;
+    const tierSk = (DATA.jobTierSkills && DATA.jobTierSkills[p.jobId]) || null;
+    const isT2 = (p.jobTier || 1) >= 2;
+    const isT3 = (p.jobTier || 1) >= 3;
+
+    const tierHtml = tierSk
+      ? `
+      <div class="card-dark" style="display:flex;flex-direction:column;gap:5px;border-color:rgba(244,207,114,0.45);">
+        <div class="field-label" style="color:#f4cf72;margin:0;">▼ 2次・3次職 固有パッシブ＆特別アクティブ</div>
+        <div style="font-size:10.5px;opacity:${isT2 ? "1" : "0.55"};">
+          ${renderTagBadge(isT2 ? "2次解放" : "2次(Lv30)", isT2 ? "#0284c7" : "#475569")}
+          <strong>パッシブ：</strong>${escapeHtml(tierSk.p2 || "")}
+        </div>
+        <div style="font-size:10.5px;opacity:${isT2 ? "1" : "0.55"};">
+          ${renderTagBadge(isT2 ? "2次技3" : "2次(Lv30)", isT2 ? "#7c3aed" : "#475569")}
+          <strong>特別アクティブ：</strong>${escapeHtml(tierSk.a2 || "")}（威力 約<b>320%</b> / CT:7.5s / MP:22）
+        </div>
+        <div style="font-size:10.5px;opacity:${isT3 ? "1" : "0.55"};">
+          ${renderTagBadge(isT3 ? "3次解放" : "3次(Lv70)", isT3 ? "#d97706" : "#475569")}
+          <strong>パッシブ：</strong>${escapeHtml(tierSk.p3 || "")}
+        </div>
+        <div style="font-size:10.5px;opacity:${isT3 ? "1" : "0.55"};">
+          ${renderTagBadge(isT3 ? "3次奥義" : "3次(Lv70)", isT3 ? "#e11d48" : "#475569")}
+          <strong>極意アクティブ：</strong>${escapeHtml(tierSk.a3 || "")}（威力 約<b>520%</b> / SP100%・CT:4.0s）
+        </div>
+      </div>`
+      : "";
+
     const skillsHtml = (comp.job.skillTree || [])
-      .map((sk) => {
+      .map((sk, idx, arr) => {
         const learned = p.level >= sk.lv;
-        return `<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid rgba(255,255,255,0.06);opacity:${learned ? "1" : "0.5"};">
-          <span><strong>${escapeHtml(sk.name)}</strong> <small>(${escapeHtml(sk.type)} / MP:${sk.mp})</small></span>
-          <span style="color:${learned ? "#4ade80" : "#94a3b8"};">${learned ? "習得済" : `Lv.${sk.lv}`}</span>
+        return `
+        <div style="padding:6px 4px;border-bottom:1px solid rgba(255,255,255,0.08);opacity:${learned ? "1" : "0.52"};">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+            <strong style="font-size:11.5px;color:${learned ? "#fff" : "#94a3b8"};">${escapeHtml(sk.name)}</strong>
+            <span style="font-size:10px;color:${learned ? "#4ade80" : "#94a3b8"};font-weight:700;">${learned ? "習得済" : `Lv.${sk.lv}`}</span>
+          </div>
+          <div style="margin:3px 0;">${getSkillMetaBadges(sk, p.jobId)}</div>
+          <div style="font-size:10px;color:#fde68a;">${getSkillPowerText(sk, idx, arr.length)}</div>
+          ${sk.desc ? `<div style="font-size:10.5px;color:#cbd5e1;margin-top:2px;line-height:1.4;">${escapeHtml(sk.desc)}</div>` : ""}
         </div>`;
       })
       .join("");
@@ -1412,16 +1561,20 @@
       "主人公詳細",
       `
       <div class="card-dark" style="display:flex;gap:12px;align-items:center;">
-        ${renderHeroLayeredHtml(p.gender, p.jobId, comp.job.name, "portrait-sm", true)}
-        <div>
+        ${renderHeroLayeredHtml(p.gender, p.jobId, comp.jobDisplayName || comp.job.name, "portrait-sm", true)}
+        <div style="flex:1;min-width:0;">
           <h4 style="font-size:15px;">${escapeHtml(p.name)} <span class="lv-tag">Lv.${p.level}</span></h4>
-          <div style="font-size:11px;color:#cbd5e1;margin-top:4px;">性別：${p.gender === "female" ? "女性" : "男性"}（一人称：私）</div>
-          <div style="font-size:11px;color:#e4be6a;">職業：${escapeHtml(comp.job.name)} / ${escapeHtml(comp.buildName)}</div>
-          <div style="font-size:11px;color:#cbd5e1;margin-top:4px;">HP:${comp.maxHp} / MP:${comp.maxMp} / 攻:${comp.atk} / 防:${comp.def}</div>
+          <div style="font-size:11px;color:#cbd5e1;margin-top:3px;">性別：${p.gender === "female" ? "女性" : "男性"}（一人称：私）</div>
+          <div style="font-size:11px;color:#e4be6a;">職業：${escapeHtml(comp.jobDisplayName || comp.job.name)} / ${escapeHtml(comp.buildName)}</div>
+          <div style="font-size:10.5px;color:#cbd5e1;margin-top:4px;line-height:1.5;">
+            HP:<b>${comp.maxHp}</b> / MP:<b>${comp.maxMp}</b><br>
+            攻:<b>${comp.atk}</b> / 防:<b>${comp.def}</b> / 速:<b>${comp.spd.toFixed(2)}</b>
+          </div>
         </div>
       </div>
+      ${tierHtml}
       <div class="card-dark">
-        <div class="field-label">スキル・魔法ツリー（Lv.1〜Lv.100）</div>
+        <div class="field-label">スキル・魔法ツリー（Lv.1〜Lv.100・詳細数値）</div>
         ${skillsHtml}
       </div>
     `
@@ -1699,10 +1852,19 @@
     const isMaxLb = curLb >= maxLb;
     const spareCopies = Math.max(0, (sv.own.count || 1) - 1 - curLb);
     const skillsHtml = (sp.skills || [])
-      .map(
-        (sk) =>
-          `<div style="font-size:11px;padding:3px 0;">Lv.${sk.lv}：<strong>${escapeHtml(sk.name)}</strong> <small>(${escapeHtml(sk.type)})</small></div>`
-      )
+      .map((sk, idx, arr) => {
+        const learned = sv.level >= (sk.lv || 1);
+        return `
+        <div style="padding:6px 4px;border-bottom:1px solid rgba(255,255,255,0.08);opacity:${learned ? "1" : "0.52"};">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+            <strong style="font-size:11.5px;color:${learned ? "#fff" : "#94a3b8"};">${escapeHtml(sk.name)}</strong>
+            <span style="font-size:10px;color:${learned ? "#4ade80" : "#94a3b8"};font-weight:700;">${learned ? "習得済" : `Lv.${sk.lv}`}</span>
+          </div>
+          <div style="margin:3px 0;">${getSkillMetaBadges(sk, sp.jobId)}</div>
+          <div style="font-size:10px;color:#fde68a;">${getSkillPowerText(sk, idx, arr.length)}</div>
+          ${sk.desc ? `<div style="font-size:10.5px;color:#cbd5e1;margin-top:2px;line-height:1.4;">${escapeHtml(sk.desc)}</div>` : ""}
+        </div>`;
+      })
       .join("");
 
     const lbButtonHtml = isMaxLb
@@ -1730,10 +1892,15 @@
         <p style="font-size:11px;line-height:1.55;color:#cbd5e1;">${escapeHtml(sp.bio)}</p>
         <p style="font-size:11px;line-height:1.55;color:#94a3b8;margin-top:6px;">${escapeHtml(sp.storySetting || "")}</p>
       </div>
+            <div class="card-dark" style="border-color:rgba(165,180,252,0.4);">
+        <div class="field-label" style="color:#a5b4fc;margin-bottom:4px;">▼ パッシブ特性（常時発動）</div>
+        <div style="font-size:11px;color:#f8fafc;line-height:1.45;">${escapeHtml(sp.trait || "なし")}</div>
+      </div>
       <div class="card-dark">
-        <div class="field-label">習得スキル・魔法</div>
+        <div class="field-label">習得スキル・魔法（属性・状態異常・数値目安）</div>
         ${skillsHtml}
       </div>
+
     `
     );
 
@@ -2224,10 +2391,17 @@
         "ステータス強化",
         `
         <div class="tab-bar">${targetTabs}</div>
-        <div class="card-dark">
+                <div class="card-dark">
           <div>Lv.${p.level}（EXP ${p.exp} / ${STATE.getReqExp(p.level)}） / 残りSP：<strong>${p.sp}</strong></div>
-          <div style="margin-top:4px;color:#e4be6a;">HP:${comp.maxHp} / MP:${comp.maxMp} / 攻撃:${comp.atk} / 防御:${comp.def} / 速度:${comp.spd}</div>
+          <div style="margin-top:4px;color:#e4be6a;">HP:${comp.maxHp} / MP:${comp.maxMp} / 攻撃:${comp.atk} / 防御:${comp.def} / 速度:${comp.spd.toFixed(2)}</div>
+          <div style="margin-top:4px;font-size:10px;color:#cbd5e1;">
+            会心率上限:<b>75%</b> ／ 会心ダメ:<b>150〜350%</b> ／ 回避上限:<b>65%</b> ／ 防御貫通上限:<b>70%</b>
+          </div>
+          <div style="margin-top:4px;font-size:10px;color:#a5b4fc;">
+            職業：${escapeHtml(comp.jobDisplayName || comp.job.name)}（${escapeHtml(comp.job.role)}）
+          </div>
         </div>
+
         <div class="card-dark">
           ${allocRow("vit", "VIT（体力・防御）")}
           ${allocRow("mnd", "MND（精神・MP）")}
@@ -2412,7 +2586,11 @@
     openModal(
       "転職・性別・ビルド編成",
       `
+      <div style="display:flex;justify-content:flex-end;margin-bottom:4px;">
+        <button type="button" id="btn-open-skillset-from-job" class="btn-secondary-abyss" style="width:auto;min-height:32px;padding:4px 12px;font-size:11px;">⚙ スキルマイセット登録（S1〜S3）</button>
+      </div>
       <div class="card-dark" style="display:flex;gap:12px;align-items:center;border-color:rgba(228,190,106,0.45);">
+
         ${renderHeroLayeredHtml(p.gender, p.jobId, comp.jobDisplayName, "portrait-sm", true, curTier)}
         <div style="flex:1;min-width:0;">
           <div class="role-badge">${escapeHtml(comp.job.role)}</div>
@@ -2439,6 +2617,13 @@
       <div style="display:flex;flex-direction:column;gap:6px;">${buildsHtml}</div>
     `
     );
+
+    document
+      .getElementById("btn-open-skillset-from-job")
+      ?.addEventListener("click", () => {
+        if (SOUND) SOUND.playSe("click");
+        openSkillSetModal();
+      });
 
     document.querySelectorAll("[data-set-tier]").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -2468,8 +2653,23 @@
     document.querySelectorAll("[data-change-job]").forEach((btn) => {
       btn.addEventListener("click", () => {
         if (SOUND) SOUND.playSe("skill");
+        if (!p.skillSetsByJob) p.skillSetsByJob = {};
+        if (Array.isArray(p.skillSets) && p.skillSets.length >= 3) {
+          p.skillSetsByJob[p.jobId] = p.skillSets;
+        }
         p.jobId = btn.dataset.changeJob;
         p.buildIndex = 0;
+        if (
+          !Array.isArray(p.skillSetsByJob[p.jobId]) ||
+          p.skillSetsByJob[p.jobId].length < 3
+        ) {
+          p.skillSetsByJob[p.jobId] = [
+            { name: "セット1（汎用）", activeIds: [], ultimateId: "" },
+            { name: "セット2（ボス）", activeIds: [], ultimateId: "" },
+            { name: "セット3（耐久）", activeIds: [], ultimateId: "" }
+          ];
+        }
+        p.skillSets = p.skillSetsByJob[p.jobId];
         const nextComp = STATE.getPlayerComputedStats();
         p.hp = Math.min(p.hp || nextComp.maxHp, nextComp.maxHp);
         p.mp = Math.min(p.mp || nextComp.maxMp, nextComp.maxMp);
@@ -2486,6 +2686,160 @@
         STATE.saveGame();
         renderTopScreen();
         openJobAndBuildModal();
+      });
+    });
+  }
+
+  function openSkillSetModal() {
+    const st = STATE.get();
+    const p = st.player;
+    const comp = STATE.getPlayerComputedStats();
+    const job = comp.job;
+    const tierSk = (DATA.jobTierSkills && DATA.jobTierSkills[p.jobId]) || null;
+
+    // 選べるスキル候補一覧（職業スキルツリー＋2次・3次職アクティブ）
+    const candidates = [];
+    (job.skillTree || []).forEach((sk) => {
+      if (p.level >= sk.lv) {
+        candidates.push({
+          id: sk.name,
+          label: `${sk.name} (Lv.${sk.lv} / MP:${sk.mp})`
+        });
+      }
+    });
+    if (tierSk) {
+      if (p.jobTier >= 2 && tierSk.t2Active) {
+        candidates.push({
+          id: tierSk.t2Active.name,
+          label: `[2次特別] ${tierSk.t2Active.name}`
+        });
+      }
+      if (p.jobTier >= 3 && tierSk.t3Active) {
+        candidates.push({
+          id: tierSk.t3Active.name,
+          label: `[3次極意] ${tierSk.t3Active.name}`
+        });
+      }
+    }
+    if (!candidates.length) {
+      (job.skills || ["技1", "技2"]).forEach((n) => {
+        candidates.push({ id: n, label: n });
+      });
+    }
+
+    if (!p.skillSetsByJob) p.skillSetsByJob = {};
+    if (
+      !Array.isArray(p.skillSetsByJob[p.jobId]) ||
+      p.skillSetsByJob[p.jobId].length < 3
+    ) {
+      p.skillSetsByJob[p.jobId] = [
+        { name: "セット1（汎用）", activeIds: [], ultimateId: "" },
+        { name: "セット2（ボス）", activeIds: [], ultimateId: "" },
+        { name: "セット3（耐久）", activeIds: [], ultimateId: "" }
+      ];
+    }
+    p.skillSets = p.skillSetsByJob[p.jobId];
+
+    const activeIdx = Math.max(
+      0,
+      Math.min(2, Number(p.activeSkillSetIndex) || 0)
+    );
+
+    const cardsHtml = p.skillSets
+      .map((s, idx) => {
+        const acts = Array.isArray(s.activeIds) ? s.activeIds : [];
+        const makeOpts = (selectedVal, allowEmpty) => {
+          const emptyOpt = allowEmpty
+            ? `<option value="" ${!selectedVal ? "selected" : ""}>自動（職業初期）</option>`
+            : "";
+          return (
+            emptyOpt +
+            candidates
+              .map(
+                (c) =>
+                  `<option value="${escapeHtml(c.id)}" ${selectedVal === c.id ? "selected" : ""}>${escapeHtml(c.label)}</option>`
+              )
+              .join("")
+          );
+        };
+
+        return `
+          <div class="card-dark" style="display:flex;flex-direction:column;gap:6px;border-color:${idx === activeIdx ? "#e4be6a" : "rgba(255,255,255,0.12)"};">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+              <strong style="color:${idx === activeIdx ? "#f4cf72" : "#cbd5e1"};font-size:12px;">S${idx + 1} マイセット</strong>
+              ${idx === activeIdx ? '<span style="font-size:9px;background:#e4be6a;color:#141008;padding:1px 6px;border-radius:4px;font-weight:800;">使用中</span>' : `<button type="button" class="btn-ghost-sm" data-ss-use="${idx}" style="font-size:10px;padding:2px 8px;">使用</button>`}
+            </div>
+            <label style="font-size:10.5px;">セット名
+              <input type="text" class="input-abyss" data-ss-name="${idx}" value="${escapeHtml(s.name || `セット${idx + 1}`)}" maxlength="12" style="padding:5px 8px;font-size:11.5px;" />
+            </label>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;">
+              ${[0, 1, 2, 3]
+                .map(
+                  (slot) => `
+                  <label style="font-size:10px;">技${slot + 1}
+                    <select class="input-abyss" data-ss-slot="${idx}_${slot}" style="padding:4px 5px;font-size:10.5px;">
+                      ${makeOpts(acts[slot] || "", true)}
+                    </select>
+                  </label>`
+                )
+                .join("")}
+            </div>
+            <label style="font-size:10px;">奥義枠
+              <select class="input-abyss" data-ss-ult="${idx}" style="padding:4px 5px;font-size:10.5px;">
+                ${makeOpts(s.ultimateId || "", true)}
+              </select>
+            </label>
+            <button type="button" class="btn-primary-sm" data-ss-save="${idx}">S${idx + 1} を保存</button>
+          </div>`;
+      })
+      .join("");
+
+    openModal(
+      "スキルマイセット登録（S1〜S3）",
+      `
+      <div style="font-size:11px;color:#cbd5e1;line-height:1.5;">
+        習得済みのスキル・2次/3次職特別技から好きな技を選んで、S1〜S3に保存できます。
+      </div>
+      ${cardsHtml}
+    `,
+      { fixedHeight: true }
+    );
+
+    document.querySelectorAll("[data-ss-use]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const idx = Number(btn.dataset.ssUse) || 0;
+        if (typeof STATE.setActiveSkillSet === "function") {
+          STATE.setActiveSkillSet(idx);
+        } else {
+          p.activeSkillSetIndex = idx;
+        }
+        STATE.saveGame();
+        if (SOUND) SOUND.playSe("click");
+        openSkillSetModal();
+      });
+    });
+
+    document.querySelectorAll("[data-ss-save]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const idx = Number(btn.dataset.ssSave) || 0;
+        const nameEl = document.querySelector(`[data-ss-name="${idx}"]`);
+        const ultEl = document.querySelector(`[data-ss-ult="${idx}"]`);
+        const activeIds = [0, 1, 2, 3].map((slot) => {
+          const sel = document.querySelector(`[data-ss-slot="${idx}_${slot}"]`);
+          return sel ? sel.value : "";
+        });
+        p.skillSets[idx] = {
+          name: (nameEl ? nameEl.value : "").trim() || `セット${idx + 1}`,
+          activeIds,
+          ultimateId: ultEl ? ultEl.value : ""
+        };
+        STATE.saveGame();
+        if (SOUND) SOUND.playSe("skill");
+        showAbyssNotice(
+          `S${idx + 1}「${p.skillSets[idx].name}」を保存しました！`,
+          "マイセット保存"
+        );
+        openSkillSetModal();
       });
     });
   }

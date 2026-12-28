@@ -303,11 +303,26 @@
             </select>
             <button type="button" id="adm-spawn-rare-mob" class="btn-primary-sm" style="white-space:nowrap;">レアモブ召喚</button>
           </div>
-          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px;">
+                   <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px;">
             <button type="button" id="adm-boss-half-hp" class="btn-ghost-sm" style="font-size:10px;">BOSS HP48%</button>
             <button type="button" id="adm-kill-hero-only" class="btn-ghost-sm" style="font-size:10px;">主人公のみ倒す</button>
             <button type="button" id="adm-wipe-party" class="btn-danger-abyss" style="min-height:30px;padding:4px;font-size:10px;">全員全滅テスト</button>
           </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;">
+            <button type="button" id="adm-fill-ult" class="btn-primary-sm" style="font-size:10px;">奥義ゲージ100%</button>
+            <div style="display:flex;gap:4px;">
+              <select id="adm-status-key" class="input-abyss" style="padding:4px;font-size:10px;flex:1;">
+                <option value="burn">火傷</option>
+                <option value="freeze">凍結</option>
+                <option value="poison">毒</option>
+                <option value="slow">減速</option>
+                <option value="defBreak">防破</option>
+                <option value="stun">気絶</option>
+              </select>
+              <button type="button" id="adm-apply-status" class="btn-ghost-sm" style="font-size:10px;white-space:nowrap;">付与</button>
+            </div>
+          </div>
+
         </div>
       `;
     } else if (activeTab === "equip") {
@@ -742,6 +757,37 @@
         !ok
       );
     });
+
+    document.getElementById("adm-fill-ult")?.addEventListener("click", () => {
+      const ok =
+        DUNGEON &&
+        typeof DUNGEON.debugFillUltGauge === "function" &&
+        DUNGEON.debugFillUltGauge();
+      showAbyssNotice(
+        ok
+          ? "奥義ゲージを100%にしました。"
+          : "ダンジョン探索中に実行してください。",
+        ok ? "Admin反映" : "実行不可",
+        !ok
+      );
+    });
+
+    document
+      .getElementById("adm-apply-status")
+      ?.addEventListener("click", () => {
+        const key = document.getElementById("adm-status-key")?.value || "burn";
+        const ok =
+          DUNGEON &&
+          typeof DUNGEON.debugApplyStatusAll === "function" &&
+          DUNGEON.debugApplyStatusAll(key);
+        showAbyssNotice(
+          ok
+            ? `フロア内の敵に「${key}」を付与しました。`
+            : "ダンジョン探索中に生存中の敵がいません。",
+          ok ? "Admin反映" : "実行不可",
+          !ok
+        );
+      });
 
     // 装備・鍛冶系（全部位個別適用＆一括適用）
     const applySlotEquip = (slot) => {

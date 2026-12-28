@@ -1599,6 +1599,35 @@
     const isHighDanger =
       floorData.roomType === "boss" || floorData.roomType === "monsterHouse";
 
+    // 0. 主人公がダウン中＆生存英霊がいる場合、復活薬で主人公を自動蘇生
+    if (playerEnt.hp <= 0 && followerEnts.some((f) => f.hp > 0)) {
+      const revList = DATA.consumables
+        .filter((c) => c.type === "revive" && (st.consumables[c.id] || 0) > 0)
+        .sort((a, b) => a.power - b.power);
+      if (revList.length > 0) {
+        const chosenRev = isHighDanger
+          ? revList[revList.length - 1]
+          : revList[0];
+        st.consumables[chosenRev.id] -= 1;
+        playerEnt.hp = Math.max(
+          1,
+          Math.round(playerEnt.maxHp * chosenRev.power)
+        );
+        playerEnt.invulnTimer = 2.0;
+        st.player.hp = playerEnt.hp;
+        autoItemCooldown = 2.8;
+        spawnBurst(playerEnt.x, playerEnt.y, "#fde047", 14);
+        addFloatingText(
+          playerEnt.x,
+          playerEnt.y - 14,
+          "主人公蘇生！",
+          "#fde047"
+        );
+        pushLog(`[AUTO] 仲間が${chosenRev.name}で主人公を蘇生した！`);
+        return;
+      }
+    }
+
     // 1. 戦闘不能の同行英霊がいる場合、状況に応じた復活薬を自動使用
     const fallenSpirit = followerEnts.find((f) => f.hp <= 0);
     if (fallenSpirit) {
@@ -1844,21 +1873,42 @@
     followerEnts.forEach((f, idx) => {
       if (f.hp <= 0) return;
       f.atkCooldown = Math.max(0, f.atkCooldown - dt);
-      const angOffset = (idx - 1) * 0.9 + Math.PI;
-      const tx = playerEnt.x + Math.cos(playerEnt.facingAngle + angOffset) * 32;
-      const ty = playerEnt.y + Math.sin(playerEnt.facingAngle + angOffset) * 32;
-      const dToPlayer = Math.hypot(playerEnt.x - f.x, playerEnt.y - f.y);
 
-      if (dToPlayer > 170) {
+      // 主人公がダウン中は最寄りの敵へ自律移動して戦闘を継続
+      let goalX, goalY;
+      const aliveEnemies = floorData.enemies.filter((e) => e.hp > 0);
+      if (playerEnt.hp <= 0 && aliveEnemies.length > 0) {
+        let nearest = aliveEnemies[0];
+        let bestD = Math.hypot(nearest.x - f.x, nearest.y - f.y);
+        for (let i = 1; i < aliveEnemies.length; i++) {
+          const d = Math.hypot(
+            aliveEnemies[i].x - f.x,
+            aliveEnemies[i].y - f.y
+          );
+          if (d < bestD) {
+            bestD = d;
+            nearest = aliveEnemies[i];
+          }
+        }
+        goalX = nearest.x;
+        goalY = nearest.y;
+      } else {
+        const angOffset = (idx - 1) * 0.9 + Math.PI;
+        goalX = playerEnt.x + Math.cos(playerEnt.facingAngle + angOffset) * 32;
+        goalY = playerEnt.y + Math.sin(playerEnt.facingAngle + angOffset) * 32;
+      }
+
+      const dToPlayer = Math.hypot(playerEnt.x - f.x, playerEnt.y - f.y);
+      if (playerEnt.hp > 0 && dToPlayer > 170) {
         const cx = (Math.floor(playerEnt.x / TILE) + 0.5) * TILE;
         const cy = (Math.floor(playerEnt.y / TILE) + 0.5) * TILE;
         f.x = cx;
         f.y = cy;
         f.stuckTime = 0;
       } else {
-        const dToSlot = Math.hypot(tx - f.x, ty - f.y);
-        if (dToSlot > 8) {
-          const fwp = findNextWaypoint(f.x, f.y, tx, ty);
+        const dToGoal = Math.hypot(goalX - f.x, goalY - f.y);
+        if (dToGoal > (playerEnt.hp <= 0 ? 48 : 8)) {
+          const fwp = findNextWaypoint(f.x, f.y, goalX, goalY);
           const fAng = Math.atan2(fwp.y - f.y, fwp.x - f.x);
           tryMoveWithDetour(f, fAng, 136 * Math.max(1.0, f.spd) * dt);
         }
@@ -3044,13 +3094,21 @@
         const backdrop = document.getElementById("modal-backdrop");
         const titleEl = document.getElementById("modal-title");
         const bodyEl = document.getElementById("modal-body");
-        if (backdrop && titleEl && bodyEl) {
+        const renderPtModal = (tabKey) => {
+          if (!backdrop || !titleEl || !bodyEl) return;
           titleEl.textContent = "パーティー＆ボス詳細（一時停止中）";
-          bodyEl.innerHTML = buildPartyDetailHtml();
+          bodyEl.innerHTML = buildPartyDetailHtml(tabKey);
           const winEl = backdrop.querySelector(".modal-window");
           if (winEl) winEl.classList.add("fixed-height");
+          bodyEl.querySelectorAll("[data-ptdetail-tab]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              if (window.ABYSS_SOUND) window.ABYSS_SOUND.playSe("click");
+              renderPtModal(btn.dataset.ptdetailTab);
+            });
+          });
           backdrop.classList.remove("hidden");
-        }
+        };
+        renderPtModal("stats");
       };
 
       const renderSlimUnitBar = (name, lv, hp, maxHp, mp, maxMp) => {
@@ -3221,27 +3279,56 @@
       }
     }
 
-    const s1Btn = document.getElementById("btn-skill-1");
-    const s2Btn = document.getElementById("btn-skill-2");
-    if (s1Btn) {
-      s1Btn.querySelector("span").textContent = (job.skills[0] || "技1").slice(
-        0,
-        3
-      );
-      document.getElementById("cd-skill-1").textContent =
-        playerEnt.skillCooldowns[0] > 0
-          ? playerEnt.skillCooldowns[0].toFixed(1)
-          : "";
+    const activeSet =
+      STATE.getActiveSkillSet && typeof STATE.getActiveSkillSet === "function"
+        ? STATE.getActiveSkillSet()
+        : null;
+    const tierSk =
+      (DATA.jobTierSkills && DATA.jobTierSkills[st.player.jobId]) || null;
+    const skillLabels = [
+      (activeSet && activeSet.activeIds && activeSet.activeIds[0]) ||
+        (job.skills && job.skills[0]) ||
+        "技1",
+      (activeSet && activeSet.activeIds && activeSet.activeIds[1]) ||
+        (job.skills && job.skills[1]) ||
+        "技2",
+      (activeSet && activeSet.activeIds && activeSet.activeIds[2]) ||
+        (st.player.jobTier >= 2 && tierSk && tierSk.t2Active
+          ? tierSk.t2Active.name
+          : (job.skills && job.skills[2]) || "技3"),
+      (activeSet && activeSet.activeIds && activeSet.activeIds[3]) ||
+        (st.player.jobTier >= 3 && tierSk && tierSk.t3Active
+          ? tierSk.t3Active.name
+          : (job.skills && job.skills[3]) || "技4")
+    ];
+    for (let i = 0; i < 4; i++) {
+      const sBtn = document.getElementById(`btn-skill-${i + 1}`);
+      const cdEl = document.getElementById(`cd-skill-${i + 1}`);
+      if (sBtn) {
+        const sp = sBtn.querySelector("span");
+        if (sp) sp.textContent = String(skillLabels[i]).slice(0, 3);
+        sBtn.classList.toggle("down-locked", playerEnt.hp <= 0);
+      }
+      if (cdEl) {
+        cdEl.textContent =
+          (playerEnt.skillCooldowns[i] || 0) > 0
+            ? playerEnt.skillCooldowns[i].toFixed(1)
+            : "";
+      }
     }
-    if (s2Btn) {
-      s2Btn.querySelector("span").textContent = (job.skills[1] || "技2").slice(
-        0,
-        3
-      );
-      document.getElementById("cd-skill-2").textContent =
-        playerEnt.skillCooldowns[1] > 0
-          ? playerEnt.skillCooldowns[1].toFixed(1)
-          : "";
+    const ultBtn = document.getElementById("btn-skill-ult");
+    const ultCd = document.getElementById("cd-skill-ult");
+    if (ultBtn) {
+      const ready =
+        (playerEnt.ultGauge || 0) >= 100 && (playerEnt.ultCooldown || 0) <= 0;
+      ultBtn.classList.toggle("ready", ready);
+      ultBtn.classList.toggle("down-locked", playerEnt.hp <= 0);
+    }
+    if (ultCd) {
+      ultCd.textContent =
+        (playerEnt.ultCooldown || 0) > 0
+          ? playerEnt.ultCooldown.toFixed(1)
+          : `${Math.floor(playerEnt.ultGauge || 0)}%`;
     }
 
     const autoBtn = document.getElementById("btn-toggle-auto");
@@ -3569,13 +3656,121 @@
     `;
   }
 
-  function buildPartyDetailHtml() {
+  function buildPartyDetailHtml(activeTab = "stats") {
     const st = STATE.get();
     const comp = STATE.getPlayerComputedStats();
     const p = st.player;
     const gCode = p.gender === "female" ? "f" : "m";
     const tSuffix = p.jobTier >= 3 ? "_t3" : p.jobTier === 2 ? "_t2" : "";
     const heroImg = `assets/img/hero_${gCode}_${p.jobId}${tSuffix}.webp`;
+
+    const tabBarHtml = `
+      <div class="tab-bar" style="margin-bottom:6px;">
+        <button type="button" class="tab-btn ${activeTab === "stats" ? "active" : ""}" data-ptdetail-tab="stats">ステータス・装備</button>
+        <button type="button" class="tab-btn ${activeTab === "skills" ? "active" : ""}" data-ptdetail-tab="skills">スキル・ボス情報</button>
+      </div>
+      <div style="font-size:10.5px;color:#f4cf72;margin-bottom:4px;">
+        戦闘を一時停止しています ／ 閉じると再開します
+      </div>`;
+
+    if (activeTab === "skills") {
+      const tierSk =
+        (DATA.jobTierSkills && DATA.jobTierSkills[p.jobId]) || null;
+      const isT2 = (p.jobTier || 1) >= 2;
+      const isT3 = (p.jobTier || 1) >= 3;
+
+      const tierSkillsHtml = tierSk
+        ? `
+          <div style="display:flex;flex-direction:column;gap:4px;margin-bottom:6px;">
+            <div style="font-size:10px;color:#fde68a;font-weight:700;">▼ 2次・3次職 固有パッシブ＆特別技</div>
+            ${tierSk.t2Passive ? `<div style="padding:4px 6px;border-radius:6px;background:rgba(255,255,255,${isT2 ? "0.06" : "0.02"});border-left:2.5px solid ${isT2 ? "#38bdf8" : "#475569"};opacity:${isT2 ? "1" : "0.55"};font-size:10px;"><strong style="color:#7dd3fc;">[2次パッシブ] ${escapeHtml(tierSk.t2Passive.name)}</strong>：${escapeHtml(tierSk.t2Passive.desc || "")}</div>` : ""}
+            ${tierSk.t2Active ? `<div style="padding:4px 6px;border-radius:6px;background:rgba(255,255,255,${isT2 ? "0.06" : "0.02"});border-left:2.5px solid ${isT2 ? "#a78bfa" : "#475569"};opacity:${isT2 ? "1" : "0.55"};font-size:10px;"><strong style="color:#c4b5fd;">[2次技3] ${escapeHtml(tierSk.t2Active.name)}</strong>：${escapeHtml(tierSk.t2Active.desc || "")}</div>` : ""}
+            ${tierSk.t3Passive ? `<div style="padding:4px 6px;border-radius:6px;background:rgba(255,255,255,${isT3 ? "0.06" : "0.02"});border-left:2.5px solid ${isT3 ? "#f59e0b" : "#475569"};opacity:${isT3 ? "1" : "0.55"};font-size:10px;"><strong style="color:#fde047;">[3次パッシブ] ${escapeHtml(tierSk.t3Passive.name)}</strong>：${escapeHtml(tierSk.t3Passive.desc || "")}</div>` : ""}
+            ${tierSk.t3Active ? `<div style="padding:4px 6px;border-radius:6px;background:rgba(255,255,255,${isT3 ? "0.06" : "0.02"});border-left:2.5px solid ${isT3 ? "#f43f5e" : "#475569"};opacity:${isT3 ? "1" : "0.55"};font-size:10px;"><strong style="color:#fda4af;">[3次奥義] ${escapeHtml(tierSk.t3Active.name)}</strong>：${escapeHtml(tierSk.t3Active.desc || "")}</div>` : ""}
+          </div>`
+        : "";
+
+      const pSkillsHtml = (comp.job.skillTree || [])
+        .map((sk) => {
+          const learned = p.level >= sk.lv;
+          return `
+            <div style="padding:4px 6px;border-radius:6px;background:rgba(255,255,255,${learned ? "0.05" : "0.02"});border-left:2.5px solid ${learned ? "#a78bfa" : "#475569"};opacity:${learned ? "1" : "0.58"};">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:10.5px;">
+                <span><strong style="color:${learned ? "#f8fafc" : "#94a3b8"};">${escapeHtml(sk.name)}</strong> <small style="color:#c4b5fd;">[${escapeHtml(sk.type || "技")} / MP:${sk.mp ?? 0}]</small></span>
+                <span style="font-size:9.5px;color:${learned ? "#4ade80" : "#94a3b8"};">${learned ? "習得済" : `Lv.${sk.lv}`}</span>
+              </div>
+              ${sk.desc ? `<div style="font-size:9.5px;color:#cbd5e1;margin-top:2px;line-height:1.35;">${escapeHtml(sk.desc)}</div>` : ""}
+            </div>`;
+        })
+        .join("");
+
+      let sHtml = `
+        ${tabBarHtml}
+        <div class="card-dark" style="display:flex;flex-direction:column;gap:6px;border-color:rgba(56,189,248,0.5);">
+          <strong style="font-size:12.5px;color:#fff;">${escapeHtml(p.name)}（${escapeHtml(comp.jobDisplayName || comp.job.name)}）</strong>
+          ${tierSkillsHtml}
+          <div style="font-size:10px;color:#c4b5fd;font-weight:700;">▼ 習得スキル・魔法</div>
+          ${pSkillsHtml || '<div style="font-size:10px;color:#94a3b8;">なし</div>'}
+        </div>`;
+
+      followerEnts.forEach((f) => {
+        const sv = STATE.getSpiritComputedStats(f.id);
+        const sp = sv.spirit;
+        const spSkillsHtml = (sp.skills || [])
+          .map((sk) => {
+            const learned = f.lv >= (sk.lv || 1);
+            return `
+              <div style="padding:4px 6px;border-radius:6px;background:rgba(255,255,255,${learned ? "0.05" : "0.02"});border-left:2.5px solid ${learned ? "#e4be6a" : "#475569"};opacity:${learned ? "1" : "0.58"};">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:10.5px;">
+                  <span><strong style="color:${learned ? "#f8fafc" : "#94a3b8"};">${escapeHtml(sk.name)}</strong> <small style="color:#fde68a;">[${escapeHtml(sk.type || "技")}${sk.mp != null ? ` / MP:${sk.mp}` : ""}]</small></span>
+                  <span style="font-size:9.5px;color:${learned ? "#4ade80" : "#94a3b8"};">${learned ? "習得済" : `Lv.${sk.lv}`}</span>
+                </div>
+                ${sk.desc ? `<div style="font-size:9.5px;color:#cbd5e1;margin-top:2px;line-height:1.35;">${escapeHtml(sk.desc)}</div>` : ""}
+              </div>`;
+          })
+          .join("");
+        sHtml += `
+          <div class="card-dark" style="display:flex;flex-direction:column;gap:6px;">
+            <strong style="font-size:12px;color:#fff;">${escapeHtml(f.name)}（★${f.star} / ${escapeHtml(f.jobName)}）</strong>
+            <div style="font-size:10px;color:#a5b4fc;background:rgba(8,10,18,0.5);padding:5px 7px;border-radius:6px;">
+              <strong style="color:#fde68a;">▼ パッシブ特性：</strong>${escapeHtml(sp.trait || "なし")}
+            </div>
+            ${spSkillsHtml || '<div style="font-size:10px;color:#94a3b8;">なし</div>'}
+          </div>`;
+      });
+
+      if (floorData.boss && floorData.boss.hp > 0) {
+        const b = floorData.boss;
+        const bTpl = DATA.bosses.find((x) => x.id === b.tplId);
+        sHtml += `
+          <div class="card-dark" style="display:flex;flex-direction:column;gap:8px;border-color:#ff4d6d;background:rgba(46,10,20,0.92);">
+            <div style="display:flex;gap:10px;align-items:center;">
+              <div style="width:60px;aspect-ratio:1/1;border-radius:8px;overflow:hidden;border:1px solid rgba(255,77,109,0.6);background:rgba(16,6,12,0.85);flex-shrink:0;">
+                <img src="${escapeHtml(bTpl ? bTpl.img : "")}" alt="" style="width:100%;height:100%;object-fit:contain;" onerror="this.style.display='none'" />
+              </div>
+              <div style="flex:1;min-width:0;font-size:11px;line-height:1.45;">
+                <div>
+                  <span style="background:#e11d48;color:#fff;font-size:9px;font-weight:900;padding:1px 5px;border-radius:4px;margin-right:4px;">BOSS</span>
+                  <strong style="color:#ffe4e6;">${escapeHtml(b.name)}</strong>
+                  ${b.enraged ? '<span style="background:#facc15;color:#141008;font-size:8.5px;font-weight:900;padding:1px 4px;border-radius:4px;margin-left:4px;">発狂中</span>' : ""}
+                </div>
+                <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:2px 8px;font-size:10px;background:rgba(12,4,8,0.6);padding:4px 6px;border-radius:6px;margin-top:4px;color:#ffe4e6;">
+                  <span>HP <b>${Math.ceil(b.hp)}/${b.maxHp}</b></span>
+                  <span>速 <b>${(b.spd || 0.95).toFixed(2)}</b></span>
+                  <span>攻 <b>${b.atk}</b></span>
+                  <span>防 <b>${b.def}</b></span>
+                </div>
+              </div>
+            </div>
+            <div style="font-size:10px;color:#fde047;background:rgba(12,4,8,0.55);padding:5px 7px;border-radius:6px;">
+              <strong>▼ ギミック・発狂：</strong>HP50%以下で発狂（ATK×1.2・SPD×1.15）。凍結0.8s・気絶0.5sの短縮耐性あり。
+            </div>
+            ${bTpl && bTpl.desc ? `<div style="font-size:10.5px;color:#fecdd3;line-height:1.45;"><strong>▼ 特徴・解説：</strong>${escapeHtml(bTpl.desc)}</div>` : ""}
+            ${bTpl && bTpl.lore ? `<div style="font-size:10px;color:#cbd5e1;line-height:1.4;">${escapeHtml(bTpl.lore)}</div>` : ""}
+          </div>`;
+      }
+      return sHtml;
+    }
 
     const pEquipLines = (DATA.equipSlots || [])
       .map((slot) => {
@@ -3585,24 +3780,8 @@
       })
       .join(" / ");
 
-    const pSkillsHtml = (comp.job.skillTree || [])
-      .map((sk) => {
-        const learned = p.level >= sk.lv;
-        return `
-          <div style="padding:4px 6px;border-radius:6px;background:rgba(255,255,255,${learned ? "0.05" : "0.02"});border-left:2.5px solid ${learned ? "#a78bfa" : "#475569"};opacity:${learned ? "1" : "0.58"};">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:10.5px;">
-              <span><strong style="color:${learned ? "#f8fafc" : "#94a3b8"};">${escapeHtml(sk.name)}</strong> <small style="color:#c4b5fd;">[${escapeHtml(sk.type || "技")} / MP:${sk.mp ?? 0}]</small></span>
-              <span style="font-size:9.5px;color:${learned ? "#4ade80" : "#94a3b8"};">${learned ? "習得済" : `Lv.${sk.lv}`}</span>
-            </div>
-            ${sk.desc ? `<div style="font-size:9.5px;color:#cbd5e1;margin-top:2px;line-height:1.35;">${escapeHtml(sk.desc)}</div>` : ""}
-          </div>`;
-      })
-      .join("");
-
     let html = `
-      <div style="font-size:10.5px;color:#f4cf72;margin-bottom:4px;">
-        戦闘を一時停止しています ／ 閉じると再開します
-      </div>
+      ${tabBarHtml}
       <div class="card-dark" style="display:flex;flex-direction:column;gap:8px;border-color:rgba(56,189,248,0.5);">
         <div style="display:flex;gap:10px;align-items:center;">
           <div style="width:66px;aspect-ratio:3/4;border-radius:8px;overflow:hidden;border:1px solid rgba(255,255,255,0.2);background:rgba(10,12,22,0.8);flex-shrink:0;">
@@ -3632,87 +3811,35 @@
           <div>${escapeHtml(comp.job.desc || "")}</div>
           <div style="margin-top:3px;">${pEquipLines}</div>
         </div>
-        <div style="display:flex;flex-direction:column;gap:4px;">
-          <div style="font-size:10px;color:#c4b5fd;font-weight:700;">▼ パッシブ／アクティブ・魔法スキル</div>
-          ${pSkillsHtml || '<div style="font-size:10px;color:#94a3b8;">なし</div>'}
-        </div>
       </div>`;
 
     followerEnts.forEach((f) => {
       const sv = STATE.getSpiritComputedStats(f.id);
-      const sp = sv.spirit;
       const eqMap = (st.spiritEquips && st.spiritEquips[f.id]) || {};
       const eqCount = Object.values(eqMap).filter(Boolean).length;
-      const spSkillsHtml = (sp.skills || [])
-        .map((sk) => {
-          const learned = f.lv >= (sk.lv || 1);
-          return `
-            <div style="padding:4px 6px;border-radius:6px;background:rgba(255,255,255,${learned ? "0.05" : "0.02"});border-left:2.5px solid ${learned ? "#e4be6a" : "#475569"};opacity:${learned ? "1" : "0.58"};">
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:10.5px;">
-                <span><strong style="color:${learned ? "#f8fafc" : "#94a3b8"};">${escapeHtml(sk.name)}</strong> <small style="color:#fde68a;">[${escapeHtml(sk.type || "技")}${sk.mp != null ? ` / MP:${sk.mp}` : ""}]</small></span>
-                <span style="font-size:9.5px;color:${learned ? "#4ade80" : "#94a3b8"};">${learned ? "習得済" : `Lv.${sk.lv}`}</span>
-              </div>
-              ${sk.desc ? `<div style="font-size:9.5px;color:#cbd5e1;margin-top:2px;line-height:1.35;">${escapeHtml(sk.desc)}</div>` : ""}
-            </div>`;
-        })
-        .join("");
-
       html += `
-        <div class="card-dark" style="display:flex;flex-direction:column;gap:8px;">
-          <div style="display:flex;gap:10px;align-items:center;">
-            <div style="width:66px;aspect-ratio:3/4;border-radius:8px;overflow:hidden;border:1px solid rgba(255,255,255,0.2);background:rgba(10,12,22,0.8);flex-shrink:0;">
-              <img src="assets/img/spirit_${f.id}.webp" alt="" style="width:100%;height:100%;object-fit:contain;" onerror="this.style.display='none'" />
-            </div>
-            <div style="flex:1;min-width:0;font-size:11px;line-height:1.45;">
-              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-                <strong style="font-size:13px;color:#fff;">${escapeHtml(f.name)}</strong>
-                <span class="lv-tag">Lv.${f.lv}</span>
-                <span style="font-size:10px;color:#f4cf72;">+${sv.own.lb || 0}凸</span>
-              </div>
-              <div style="color:#e4be6a;">${escapeHtml(f.jobName)}（★${f.star}） / 装備 ${eqCount}/7</div>
-              <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:2px 6px;font-size:10px;background:rgba(8,10,18,0.6);padding:4px 6px;border-radius:6px;margin-top:4px;color:#cbd5e1;">
-                <span>HP <b>${Math.ceil(f.hp)}/${f.maxHp}</b></span>
-                <span>MP <b>${Math.ceil(f.mp ?? f.maxMp)}/${f.maxMp}</b></span>
-                <span>攻 <b>${sv.atk}</b></span>
-                <span>防 <b>${sv.def}</b></span>
-                <span>速 <b>${sv.spd.toFixed(2)}</b></span>
-                <span>状態 <b>${f.hp > 0 ? "生存" : "不能"}</b></span>
-              </div>
-            </div>
+        <div class="card-dark" style="display:flex;gap:10px;align-items:center;">
+          <div style="width:66px;aspect-ratio:3/4;border-radius:8px;overflow:hidden;border:1px solid rgba(255,255,255,0.2);background:rgba(10,12,22,0.8);flex-shrink:0;">
+            <img src="assets/img/spirit_${f.id}.webp" alt="" style="width:100%;height:100%;object-fit:contain;" onerror="this.style.display='none'" />
           </div>
-          <div style="font-size:10px;color:#a5b4fc;line-height:1.4;background:rgba(8,10,18,0.5);padding:5px 7px;border-radius:6px;">
-            <strong style="color:#fde68a;">▼ パッシブ特性：</strong>${escapeHtml(sp.trait || "なし")}
-          </div>
-          <div style="display:flex;flex-direction:column;gap:4px;">
-            <div style="font-size:10px;color:#fde68a;font-weight:700;">▼ 習得スキル・魔法</div>
-            ${spSkillsHtml || '<div style="font-size:10px;color:#94a3b8;">なし</div>'}
+          <div style="flex:1;min-width:0;font-size:11px;line-height:1.45;">
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <strong style="font-size:13px;color:#fff;">${escapeHtml(f.name)}</strong>
+              <span class="lv-tag">Lv.${f.lv}</span>
+              <span style="font-size:10px;color:#f4cf72;">+${sv.own.lb || 0}凸</span>
+            </div>
+            <div style="color:#e4be6a;">${escapeHtml(f.jobName)}（★${f.star}） / 装備 ${eqCount}/7</div>
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:2px 6px;font-size:10px;background:rgba(8,10,18,0.6);padding:4px 6px;border-radius:6px;margin-top:4px;color:#cbd5e1;">
+              <span>HP <b>${Math.ceil(f.hp)}/${f.maxHp}</b></span>
+              <span>MP <b>${Math.ceil(f.mp ?? f.maxMp)}/${f.maxMp}</b></span>
+              <span>攻 <b>${sv.atk}</b></span>
+              <span>防 <b>${sv.def}</b></span>
+              <span>速 <b>${sv.spd.toFixed(2)}</b></span>
+              <span>状態 <b>${f.hp > 0 ? "生存" : "不能"}</b></span>
+            </div>
           </div>
         </div>`;
     });
-
-    if (floorData.boss && floorData.boss.hp > 0) {
-      const b = floorData.boss;
-      const bTpl = DATA.bosses.find((x) => x.id === b.tplId);
-      html += `
-        <div class="card-dark" style="display:flex;flex-direction:column;gap:8px;border-color:#ff4d6d;background:rgba(46,10,20,0.92);">
-          <div style="display:flex;gap:10px;align-items:center;">
-            <div style="width:66px;aspect-ratio:1/1;border-radius:8px;overflow:hidden;border:1px solid rgba(255,77,109,0.6);background:rgba(16,6,12,0.85);flex-shrink:0;">
-              <img src="${escapeHtml(bTpl ? bTpl.img : "")}" alt="" style="width:100%;height:100%;object-fit:contain;" onerror="this.style.display='none'" />
-            </div>
-            <div style="flex:1;min-width:0;font-size:11px;line-height:1.45;">
-              <div><span style="background:#e11d48;color:#fff;font-size:9px;font-weight:900;padding:1px 5px;border-radius:4px;margin-right:4px;">BOSS</span><strong style="color:#ffe4e6;">${escapeHtml(b.name)}</strong></div>
-              <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:2px 8px;font-size:10px;background:rgba(12,4,8,0.6);padding:4px 6px;border-radius:6px;margin-top:4px;color:#ffe4e6;">
-                <span>HP <b>${Math.ceil(b.hp)}/${b.maxHp}</b></span>
-                <span>速 <b>${(b.spd || 0.95).toFixed(2)}</b></span>
-                <span>攻 <b>${b.atk}</b></span>
-                <span>防 <b>${b.def}</b></span>
-              </div>
-            </div>
-          </div>
-          ${bTpl && bTpl.desc ? `<div style="font-size:10.5px;color:#fecdd3;line-height:1.45;"><strong>▼ 特徴・解説：</strong>${escapeHtml(bTpl.desc)}</div>` : ""}
-          ${bTpl && bTpl.lore ? `<div style="font-size:10px;color:#cbd5e1;line-height:1.4;">${escapeHtml(bTpl.lore)}</div>` : ""}
-        </div>`;
-    }
 
     return html;
   }
@@ -3771,6 +3898,27 @@
       });
       handlePlayerDefeated();
       return true;
+    },
+    debugFillUltGauge: () => {
+      if (!active) return false;
+      playerEnt.ultGauge = 100;
+      playerEnt.ultCooldown = 0;
+      pushLog("[ADMIN] 奥義ゲージを100%（発動可能）に設定しました");
+      return true;
+    },
+    debugApplyStatusAll: (statusKey) => {
+      if (!active) return false;
+      let count = 0;
+      floorData.enemies.forEach((en) => {
+        if (en.hp > 0) {
+          applyStatus(en, statusKey || "burn", 6.0, 1);
+          count += 1;
+        }
+      });
+      pushLog(
+        `[ADMIN] 生存中の敵${count}体へ状態異常(${statusKey})を付与しました`
+      );
+      return count > 0;
     }
   };
 })();
