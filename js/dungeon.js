@@ -101,7 +101,9 @@
     spd: 1.0,
     facingAngle: 0,
     atkCooldown: 0,
-    skillCooldowns: [0, 0],
+    skillCooldowns: [0, 0, 0, 0],
+    ultGauge: 0,
+    ultCooldown: 0,
     stuckTimer: 0,
     lastCheckX: 0,
     lastCheckY: 0
@@ -229,6 +231,102 @@
     if (roomType === "boss") return DATA.specialRoomBgs.boss;
     const arr = biome.imgs || [biome.img];
     return arr[Math.floor(Math.random() * arr.length)];
+  }
+
+  function pickRareMobSize(floorNum) {
+    const r = Math.random() * 100;
+    if (floorNum <= 30) return r < 80 ? "s" : r < 98 ? "m" : "l";
+    if (floorNum <= 70) return r < 40 ? "s" : r < 85 ? "m" : "l";
+    if (floorNum <= 100) return r < 15 ? "s" : r < 60 ? "m" : "l";
+    return r < 5 ? "s" : r < 35 ? "m" : "l";
+  }
+
+  function spawnRareMobEntity(tpl, x, y, scaleMult, isMH) {
+    if (!tpl) return null;
+    const st = STATE.get();
+    const maxHp = Math.max(20, Math.round(tpl.hp * scaleMult));
+    const ent = {
+      uid:
+        "rare_" +
+        tpl.id +
+        "_" +
+        Date.now() +
+        "_" +
+        Math.random().toString(36).slice(2, 5),
+      tplId: tpl.id,
+      name: tpl.name,
+      isBoss: false,
+      isRareMob: true,
+      rareKind: tpl.kind, // "exp" | "gold"
+      auraColor: tpl.auraColor || (tpl.kind === "exp" ? "#38bdf8" : "#facc15"),
+      evasion: tpl.evasion || 0.1,
+      expMult: tpl.expMult || 1,
+      goldMult: tpl.goldMult || 1,
+      stoneDrop: tpl.stoneDrop || 0,
+      isMH: Boolean(isMH),
+      x,
+      y,
+      radius: tpl.size === "l" ? 15 : tpl.size === "m" ? 13 : 11,
+      hp: maxHp,
+      maxHp,
+      atk: Math.max(2, Math.round(tpl.atk * scaleMult)),
+      def: Math.max(2, Math.round(tpl.def * scaleMult)),
+      spd: tpl.spd || 1.3,
+      atkCooldown: 1.0
+    };
+    floorData.enemies.push(ent);
+    if (!st.bestiarySeen) st.bestiarySeen = {};
+    st.bestiarySeen[tpl.id] = true;
+    pushLog(`✨ 希少な魔物「${ent.name}」が現れた！`);
+    if (window.ABYSS_SOUND) window.ABYSS_SOUND.playSe("rare");
+    return ent;
+  }
+
+  function trySpawnRareMobsForFloor(roomType, rooms, scaleMult, floorNum) {
+    const list = DATA.rareMobs || [];
+    if (!list.length || roomType === "fountain" || roomType === "boss") return;
+    let expChance = 0.03;
+    let goldChance = 0.03;
+    if (roomType === "monsterHouse") {
+      expChance = 0.18;
+      goldChance = 0.05;
+    } else if (roomType === "treasure") {
+      expChance = 0.05;
+      goldChance = 0.24;
+    }
+    const pickRoom = () =>
+      rooms[
+        Math.min(rooms.length - 1, Math.floor(Math.random() * rooms.length))
+      ];
+
+    if (Math.random() < expChance) {
+      const sz = pickRareMobSize(floorNum);
+      const tpl = list.find((m) => m.kind === "exp" && m.size === sz);
+      const rm = pickRoom();
+      if (tpl && rm) {
+        spawnRareMobEntity(
+          tpl,
+          (rm.cx + (Math.random() - 0.5) * 2) * TILE,
+          (rm.cy + (Math.random() - 0.5) * 2) * TILE,
+          scaleMult,
+          roomType === "monsterHouse"
+        );
+      }
+    }
+    if (Math.random() < goldChance) {
+      const sz = pickRareMobSize(floorNum);
+      const tpl = list.find((m) => m.kind === "gold" && m.size === sz);
+      const rm = pickRoom();
+      if (tpl && rm) {
+        spawnRareMobEntity(
+          tpl,
+          (rm.cx + (Math.random() - 0.5) * 2) * TILE,
+          (rm.cy + (Math.random() - 0.5) * 2) * TILE,
+          scaleMult,
+          roomType === "monsterHouse"
+        );
+      }
+    }
   }
 
   function showTransitionOverlay(subText, titleText, descText, themeClass) {
@@ -476,8 +574,20 @@
     playerEnt.x = (startRoom.cx + 0.5) * TILE;
     playerEnt.y = (startRoom.cy + 0.5) * TILE;
     playerEnt.atkCooldown = 0;
-    playerEnt.skillCooldowns = [0, 0];
+    playerEnt.skillCooldowns = [0, 0, 0, 0];
+    playerEnt.ultCooldown = 0;
     playerEnt.stuckTimer = 0;
+
+    st.progress.maxFloor = Math.max(
+      Number(st.progress.maxFloor) || 1,
+      Number(floor) || 1
+    );
+    if (isBossFloor && typeof st.settings.autoBossSkillSetIndex === "number") {
+      if (st.settings.autoBossSkillSetIndex >= 0 && STATE.setActiveSkillSet) {
+        STATE.setActiveSkillSet(st.settings.autoBossSkillSetIndex);
+      }
+    }
+
     playerEnt.lastCheckX = playerEnt.x;
     playerEnt.lastCheckY = playerEnt.y;
 
@@ -607,6 +717,7 @@
     };
 
     syncPartyEntities();
+    trySpawnRareMobsForFloor(roomType, rooms, scaleMult, floor);
     if (!st.biomesVisited) st.biomesVisited = {};
     if (biome && biome.id) st.biomesVisited[biome.id] = true;
     revealAround(playerEnt.x, playerEnt.y, 5);
@@ -2409,6 +2520,46 @@
 
       if (en.isBoss) {
         drawBossDarkAura(en.x, en.y, timeSec);
+      } else if (en.isRareMob) {
+        // レアモブ微量の青/黄オーラ（経験値＝シアン、金策＝ゴールド）
+        const isExp = en.rareKind === "exp";
+        const pulse = 0.9 + Math.sin(timeSec * 5.2 + en.x) * 0.12;
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        const rGrad = ctx.createRadialGradient(
+          en.x,
+          en.y + 4,
+          2,
+          en.x,
+          en.y + 4,
+          24 * pulse
+        );
+        rGrad.addColorStop(
+          0,
+          isExp ? "rgba(56, 189, 248, 0.55)" : "rgba(250, 204, 21, 0.55)"
+        );
+        rGrad.addColorStop(
+          0.6,
+          isExp ? "rgba(14, 165, 233, 0.22)" : "rgba(234, 179, 8, 0.22)"
+        );
+        rGrad.addColorStop(1, "rgba(0, 0, 0, 0)");
+        ctx.fillStyle = rGrad;
+        ctx.beginPath();
+        ctx.arc(en.x, en.y + 4, 24 * pulse, 0, Math.PI * 2);
+        ctx.fill();
+        // 小さな光の粒 2個
+        for (let i = 0; i < 2; i++) {
+          const life = (timeSec * 0.9 + i * 0.5) % 1;
+          const px = en.x + Math.sin(timeSec * 3.5 + i * 2.5) * 12;
+          const py = en.y + 10 - life * 24;
+          ctx.fillStyle = isExp
+            ? `rgba(186, 230, 253, ${Math.sin(life * Math.PI) * 0.85})`
+            : `rgba(254, 240, 138, ${Math.sin(life * Math.PI) * 0.85})`;
+          ctx.beginPath();
+          ctx.arc(px, py, 2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
       } else {
         ctx.fillStyle = "rgba(0,0,0,0.45)";
         ctx.beginPath();
@@ -3291,6 +3442,46 @@
     setPaused: (flag) => {
       pausedByUi = Boolean(flag);
     },
-    isPaused: () => pausedByUi
+    isPaused: () => pausedByUi,
+    // Step 2-B Admin デバッグ用API
+    debugSpawnRareMob: (rareId) => {
+      if (!active) return false;
+      const list = DATA.rareMobs || [];
+      const tpl = rareId
+        ? list.find((m) => m.id === rareId)
+        : list[Math.floor(Math.random() * list.length)];
+      if (!tpl) return false;
+      const scaleMult =
+        1 + (floorData.chapter - 1) * 0.35 + (floorData.floor - 1) * 0.08;
+      spawnRareMobEntity(
+        tpl,
+        playerEnt.x + 56,
+        playerEnt.y,
+        scaleMult,
+        floorData.roomType === "monsterHouse"
+      );
+      return true;
+    },
+    debugForceBossHalfHp: () => {
+      if (!floorData.boss || floorData.boss.hp <= 0) return false;
+      floorData.boss.hp = Math.max(1, Math.floor(floorData.boss.maxHp * 0.48));
+      pushLog("[ADMIN] ボスHPを48%（発狂域）に設定しました");
+      return true;
+    },
+    debugKillPlayerOnly: () => {
+      playerEnt.hp = 0;
+      STATE.get().player.hp = 0;
+      pushLog("[ADMIN] 主人公のみHP=0に設定（生存英霊で継続確認）");
+      return true;
+    },
+    debugWipeParty: () => {
+      playerEnt.hp = 0;
+      STATE.get().player.hp = 0;
+      followerEnts.forEach((f) => {
+        f.hp = 0;
+      });
+      handlePlayerDefeated();
+      return true;
+    }
   };
 })();

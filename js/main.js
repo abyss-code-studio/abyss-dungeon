@@ -3164,9 +3164,8 @@
 
     const kills = st.bestiaryKills || {};
     const visited = st.biomesVisited || { grass: true };
-
     if (activeBestiaryTab === "mobs") {
-      bodyHtml = DATA.mobs
+      const normalMobsHtml = DATA.mobs
         .map((m) => {
           const bio = DATA.biomes.find((b) => b.id === m.biome);
           const kCnt = Number(kills[m.id]) || 0;
@@ -3197,6 +3196,41 @@
         </div>`;
         })
         .join("");
+
+      const rareMobsHtml = (DATA.rareMobs || [])
+        .map((m) => {
+          const kCnt = Number(kills[m.id]) || 0;
+          const defeated = kCnt > 0;
+          const isExp = m.kind === "exp";
+          const auraLabel = isExp ? "青オーラ・経験値" : "黄オーラ・金策";
+          const auraColor = isExp ? "#38bdf8" : "#facc15";
+          return `
+        <div class="card-dark" style="display:flex;gap:10px;align-items:flex-start;border-color:${defeated ? auraColor : "rgba(255,255,255,0.12)"};">
+          <div class="art-placeholder ${defeated ? "zoomable-art" : ""}" style="width:72px;height:72px;background:rgba(12,15,28,0.85);" ${defeated ? `data-zoom-src="${escapeHtml(m.img)}" data-zoom-title="${escapeHtml(m.name)}"` : ""}>
+            ${
+              defeated
+                ? `<img class="art-img" style="object-fit:contain;" src="${escapeHtml(m.img)}" alt="${escapeHtml(m.name)}" onload="this.classList.remove('hidden');if(this.nextElementSibling)this.nextElementSibling.style.display='none'" onerror="this.classList.add('hidden')" /><span>${escapeHtml(m.name)}</span>`
+                : `<span style="font-size:20px;color:${auraColor};">?</span>`
+            }
+          </div>
+          <div style="flex:1;min-width:0;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+              <strong>${defeated ? escapeHtml(m.name) : "？？？（希少・未討伐）"}</strong>
+              ${badge(defeated ? "討伐済" : "未討伐", defeated)}
+            </div>
+            <div style="font-size:10px;color:${auraColor};margin-top:2px;">[希少 / ${auraLabel}] ／ 総撃破：${kCnt}体</div>
+            ${
+              defeated
+                ? `<div style="font-size:10px;color:#94a3b8;margin-top:2px;">EXP×${m.expMult} / G×${m.goldMult}${m.stoneDrop ? ` / 錬成石+${m.stoneDrop}` : ""}</div>
+                   <p style="font-size:11px;color:#cbd5e1;margin-top:4px;line-height:1.45;">${escapeHtml(m.desc)}</p>`
+                : `<p style="font-size:10.5px;color:#64748b;margin-top:4px;">討伐すると画像と詳細が解放されます。</p>`
+            }
+          </div>
+        </div>`;
+        })
+        .join("");
+
+      bodyHtml = `${normalMobsHtml}<div class="field-label" style="margin-top:6px;color:#7dd3fc;">▼ 希少魔物（経験値：青 ／ 金策：黄）</div>${rareMobsHtml}`;
     } else if (activeBestiaryTab === "bosses") {
       bodyHtml = DATA.bosses
         .map((b) => {
@@ -3577,6 +3611,34 @@
         handleModalAction("settings");
       });
 
+    // Adminクイックボタン（ホーム）
+    document
+      .getElementById("btn-top-admin-quick")
+      ?.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (SOUND) SOUND.playSe("click");
+        openAdminModal();
+      });
+
+    // Adminクイックボタン（ダンジョン内：自動で一時停止して開く）
+    document
+      .getElementById("btn-dng-admin-quick")
+      ?.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (SOUND) SOUND.playSe("click");
+        if (DUNGEON && typeof DUNGEON.setPaused === "function") {
+          DUNGEON.setPaused(true);
+        }
+        openAdminModal();
+      });
+
+    if (
+      window.ABYSS_ADMIN &&
+      typeof window.ABYSS_ADMIN.syncAdminQuickButtons === "function"
+    ) {
+      window.ABYSS_ADMIN.syncAdminQuickButtons();
+    }
+
     document
       .getElementById("btn-title-news")
       ?.addEventListener("click", () => handleModalAction("news"));
@@ -3630,6 +3692,20 @@
     document.getElementById("btn-dng-bag")?.addEventListener("click", () => {
       if (SOUND) SOUND.playSe("click");
       openBagModal(true);
+    });
+
+    document.querySelectorAll(".btn-skillset-pill").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (SOUND) SOUND.playSe("click");
+        const idx = Number(btn.dataset.set) || 0;
+        if (typeof STATE.setActiveSkillSet === "function") {
+          STATE.setActiveSkillSet(idx);
+        }
+        document.querySelectorAll(".btn-skillset-pill").forEach((b) => {
+          b.classList.toggle("active", b === btn);
+        });
+        STATE.saveGame();
+      });
     });
 
     document

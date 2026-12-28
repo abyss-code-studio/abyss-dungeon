@@ -1844,6 +1844,176 @@ window.ABYSS_DATA = {
     boss: "assets/img/bg_room_boss.webp"
   },
 
+  // Step 2-B: 経験値・金策レアモブ全6種（無属性・青/黄オーラ・MH/お宝部屋高率）
+  rareMobs: [
+    {
+      id: "mob_exp_s",
+      kind: "exp",
+      size: "s",
+      name: "蒼輝のスライム（小）",
+      hp: 60,
+      atk: 4,
+      def: 8,
+      spd: 1.55,
+      evasion: 0.35,
+      expMult: 4,
+      goldMult: 1,
+      stoneDrop: 0,
+      auraColor: "#38bdf8",
+      img: "assets/img/mob_exp_s.webp",
+      desc: "淡い蒼のオーラを纏った希少な経験値魔物（小）。素早く回避が高いが、倒すと大量の経験値を得る。"
+    },
+    {
+      id: "mob_exp_m",
+      kind: "exp",
+      size: "m",
+      name: "蒼輝のウィスプ（中）",
+      hp: 110,
+      atk: 6,
+      def: 12,
+      spd: 1.75,
+      evasion: 0.42,
+      expMult: 10,
+      goldMult: 1.5,
+      stoneDrop: 1,
+      auraColor: "#0ea5e9",
+      img: "assets/img/mob_exp_m.webp",
+      desc: "青い光の粒子を撒き散らす中型の経験値魔物。逃げ足が非常に速い。"
+    },
+    {
+      id: "mob_exp_l",
+      kind: "exp",
+      size: "l",
+      name: "蒼輝の結晶獣（大）",
+      hp: 180,
+      atk: 10,
+      def: 18,
+      spd: 1.9,
+      evasion: 0.48,
+      expMult: 25,
+      goldMult: 2,
+      stoneDrop: 2,
+      auraColor: "#7dd3fc",
+      img: "assets/img/mob_exp_l.webp",
+      desc: "深淵の経験が結晶化した大希少魔物。撃破できれば飛躍的な成長をもたらす。"
+    },
+    {
+      id: "mob_gold_s",
+      kind: "gold",
+      size: "s",
+      name: "黄金のコインスライム（小）",
+      hp: 45,
+      atk: 4,
+      def: 26,
+      spd: 1.15,
+      evasion: 0.08,
+      expMult: 1.2,
+      goldMult: 5,
+      stoneDrop: 0,
+      auraColor: "#facc15",
+      img: "assets/img/mob_gold_s.webp",
+      desc: "金色のオーラを放つ硬い希少魔物（小）。防御が高いがHPは低く、多額のゴールドを落とす。"
+    },
+    {
+      id: "mob_gold_m",
+      kind: "gold",
+      size: "m",
+      name: "黄金のトレジャーゴブリン（中）",
+      hp: 75,
+      atk: 8,
+      def: 38,
+      spd: 1.28,
+      evasion: 0.12,
+      expMult: 1.5,
+      goldMult: 12,
+      stoneDrop: 2,
+      auraColor: "#eab308",
+      img: "assets/img/mob_gold_m.webp",
+      desc: "財宝を抱えて走る黄金の中型魔物。ゴールドに加えて錬成石も落とす。"
+    },
+    {
+      id: "mob_gold_l",
+      kind: "gold",
+      size: "l",
+      name: "黄金のミミックロード（大）",
+      hp: 125,
+      atk: 12,
+      def: 52,
+      spd: 1.35,
+      evasion: 0.15,
+      expMult: 2.0,
+      goldMult: 30,
+      stoneDrop: 5,
+      auraColor: "#fde047",
+      img: "assets/img/mob_gold_l.webp",
+      desc: "眩い黄金のオーラを纏った極大の金策魔物。大量のゴールドと錬成石の宝庫。"
+    }
+  ],
+
+  // Step 2-B: 2次・3次職 固有パッシブ＆特別アクティブ / 極意アクティブ
+  jobTierSkills: {
+    blade: {
+      p2: "連撃の極意：連続ヒットで会心率UP(最大+25%)",
+      p3: "斬閃共鳴：会心時、中距離に斬撃波追加",
+      a2: "真空・二連斬",
+      a3: "天翔・無限剣域"
+    },
+    berserker: {
+      p2: "背水の闘気：HP1%減毎にATK+0.8%",
+      p3: "不屈の暴走：撃破で5秒ATK+20%・速度+15%",
+      a2: "アビス・スマッシュ",
+      a3: "終末の覇王撃"
+    },
+    pyro: {
+      p2: "延焼の理：火傷中の敵への炎ダメ+30%",
+      p3: "起爆連鎖：火傷敵撃破で周囲に大爆発",
+      a2: "フレイム・ヴォルテクス",
+      a3: "インフェルノ・ノヴァ"
+    },
+    frost: {
+      p2: "凍気浸透：攻撃毎に敵の移動・攻速-15%",
+      p3: "零度処刑：凍結敵への会心ダメ+50%",
+      a2: "アイシクル・プリズン",
+      a3: "アブソリュート・ゼロ"
+    },
+    aegis: {
+      p2: "鉄壁の誓い：常時ヘイト+100%・被ダメ-15%",
+      p3: "守護反射陣：被弾時DEF比例反撃＆PTバリア",
+      a2: "アイアン・タウント",
+      a3: "神盾アルカディア"
+    },
+    rogue: {
+      p2: "見切りの歩法：回避+20%・回避時確定反撃",
+      p3: "死角の牙：ヘイト極小・背後/奇襲ダメ+40%",
+      a2: "シャドウ・リープ",
+      a3: "ナイトメア・ダンス"
+    },
+    priest: {
+      p2: "慈愛の祈祷：回復時、対象DEF+15%(5秒)",
+      p3: "過剰聖壁：最大HP超過回復分をバリア化",
+      a2: "ホーリー・リヴァイブ",
+      a3: "セラフィムの奇跡"
+    },
+    reaper: {
+      p2: "渇血の契約：与ダメの10%をHP吸収",
+      p3: "処刑の鎌：HP30%以下の敵へ与ダメ+45%",
+      a2: "ブラッド・リース",
+      a3: "クリムゾン・ハーベスト"
+    },
+    weaver: {
+      p2: "呪詛浸食：敵デバフ1個毎に被ダメ+10%",
+      p3: "厄災拡散：デバフ敵撃破で周囲へ全転移",
+      a2: "カース・フィールド",
+      a3: "アビス・カタストロフィ"
+    },
+    summoner: {
+      p2: "精霊共鳴：召喚霊の攻撃力・耐久+35%",
+      p3: "双霊顕現：同時展開数+1体・全体バフ",
+      a2: "エレメンタル・レイジ",
+      a3: "ロード・オブ・スピリット"
+    }
+  },
+
   mobs: [
     {
       id: "mob_grass_01",

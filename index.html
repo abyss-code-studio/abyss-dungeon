@@ -362,15 +362,32 @@
                 >英霊魂: <b id="top-souls">10</b></span
               >
             </div>
-            <button
-              type="button"
-              id="btn-top-settings-circle"
-              class="btn-settings-circle"
-              title="設定・管理"
-              aria-label="設定"
-            >
-              ⚙
-            </button>
+            <div style="display: flex; align-items: center; gap: 6px">
+              <button
+                type="button"
+                id="btn-top-admin-quick"
+                class="btn-hud-xs home-btn hidden"
+                title="管理モードを開く"
+                style="
+                  border-color: #f4cf72;
+                  color: #f4cf72;
+                  background: rgba(36, 24, 10, 0.85);
+                  padding: 4px 8px;
+                  border-radius: 999px;
+                "
+              >
+                🛠 管理
+              </button>
+              <button
+                type="button"
+                id="btn-top-settings-circle"
+                class="btn-settings-circle"
+                title="設定・管理"
+                aria-label="設定"
+              >
+                ⚙
+              </button>
+            </div>
           </div>
         </header>
 
@@ -548,11 +565,35 @@
               <canvas id="minimap-canvas" width="84" height="84"></canvas>
               <span class="minimap-label">MAP</span>
             </button>
-            <div class="zoom-pill-row">
-              <button id="btn-dungeon-home" class="btn-hud-xs home-btn">
-                ホーム
+            <div
+              style="
+                display: flex;
+                flex-direction: column;
+                gap: 4px;
+                align-items: stretch;
+              "
+            >
+              <div class="zoom-pill-row">
+                <button id="btn-dungeon-home" class="btn-hud-xs home-btn">
+                  ホーム
+                </button>
+                <button id="btn-zoom-reset" class="btn-hud-xs">1.0x</button>
+              </div>
+              <button
+                type="button"
+                id="btn-dng-admin-quick"
+                class="btn-hud-xs hidden"
+                style="
+                  width: 100%;
+                  border-color: #f4cf72;
+                  color: #fde68a;
+                  background: rgba(36, 24, 10, 0.88);
+                  padding: 4px 6px;
+                  text-align: center;
+                "
+              >
+                🛠 管理モード
               </button>
-              <button id="btn-zoom-reset" class="btn-hud-xs">1.0x</button>
             </div>
           </div>
         </div>
@@ -579,24 +620,102 @@
           </div>
         </div>
 
-        <!-- 右下：押しやすい攻撃・スキル・かばんボタン -->
-        <div class="action-buttons-zone">
-          <button
-            id="btn-dng-bag"
-            class="btn-skill-circle bag-btn"
-            title="かばん"
-          >
-            <span>かばん</span>
-          </button>
-          <button id="btn-skill-2" class="btn-skill-circle sub" data-skill="1">
-            <span>技2</span>
-            <small id="cd-skill-2"></small>
-          </button>
-          <button id="btn-skill-1" class="btn-skill-circle sub" data-skill="0">
-            <span>技1</span>
-            <small id="cd-skill-1"></small>
-          </button>
-          <button id="btn-attack-main" class="btn-attack-circle">攻撃</button>
+        <!-- 右下：透過ガラス調 攻撃・技4枠・奥義・かばん・マイセット切替 -->
+        <div id="action-buttons-zone" class="action-buttons-zone">
+          <div class="action-top-row">
+            <div class="skillset-switch-group" aria-label="スキルマイセット">
+              <button
+                type="button"
+                id="btn-skillset-0"
+                class="btn-skillset-pill active"
+                data-set="0"
+              >
+                S1
+              </button>
+              <button
+                type="button"
+                id="btn-skillset-1"
+                class="btn-skillset-pill"
+                data-set="1"
+              >
+                S2
+              </button>
+              <button
+                type="button"
+                id="btn-skillset-2"
+                class="btn-skillset-pill"
+                data-set="2"
+              >
+                S3
+              </button>
+            </div>
+            <button
+              type="button"
+              id="btn-dng-bag"
+              class="btn-skill-circle bag-btn"
+              title="かばん"
+            >
+              <span>かばん</span>
+            </button>
+          </div>
+          <div class="action-main-grid">
+            <div class="action-skills-arc">
+              <button
+                type="button"
+                id="btn-skill-4"
+                class="btn-skill-circle sub"
+                data-skill="3"
+              >
+                <span>技4</span>
+                <small id="cd-skill-4"></small>
+              </button>
+              <button
+                type="button"
+                id="btn-skill-3"
+                class="btn-skill-circle sub"
+                data-skill="2"
+              >
+                <span>技3</span>
+                <small id="cd-skill-3"></small>
+              </button>
+              <button
+                type="button"
+                id="btn-skill-2"
+                class="btn-skill-circle sub"
+                data-skill="1"
+              >
+                <span>技2</span>
+                <small id="cd-skill-2"></small>
+              </button>
+              <button
+                type="button"
+                id="btn-skill-1"
+                class="btn-skill-circle sub"
+                data-skill="0"
+              >
+                <span>技1</span>
+                <small id="cd-skill-1"></small>
+              </button>
+            </div>
+            <div class="action-right-stack">
+              <button
+                type="button"
+                id="btn-skill-ult"
+                class="btn-skill-circle ult"
+                data-skill="ult"
+              >
+                <span>奥義</span>
+                <small id="cd-skill-ult"></small>
+              </button>
+              <button
+                type="button"
+                id="btn-attack-main"
+                class="btn-attack-circle"
+              >
+                <span>攻撃</span>
+              </button>
+            </div>
+          </div>
         </div>
 
         <!-- 最下部整理：制御バー（オート・倍速・セーブ・エスケープ）＆コンパクトログ -->

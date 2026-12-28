@@ -39,11 +39,13 @@
       currencies: {
         gold: 500,
         stones: 10,
-        souls: 10
+        souls: 10,
+        abyssShards: 0
       },
       progress: {
         chapter: 1,
         floor: 1,
+        maxFloor: 1,
         cleared: false,
         clearedChapters: [],
         reminiscenceCleared: {
@@ -94,6 +96,7 @@
         screenShake: true,
         autoHealThreshold: 50,
         autoDecomposeRarity: "none",
+        autoBossSkillSetIndex: 1,
         speedIndex: 0,
         zoom: 1.0
       }
@@ -197,6 +200,48 @@
       0,
       Math.min(maxSpeedIdx, Number(merged.settings.speedIndex) || 0)
     );
+
+    // Step 2-B: 最高到達階層・深淵の欠片の自動補完
+    if (typeof merged.currencies.abyssShards !== "number") {
+      merged.currencies.abyssShards = 0;
+    }
+    merged.progress.maxFloor = Math.max(
+      Number(merged.progress.maxFloor) || 1,
+      Number(merged.progress.floor) || 1
+    );
+
+    // Step 2-B: スキル4枠＋奥義1枠＆3マイセットの自動補完
+    const defaultSkillSets = () => {
+      const job = getJob(merged.player.jobId);
+      const tree = (job && job.skillTree) || [];
+      const pickName = (idx, fallback) =>
+        tree[idx] ? tree[idx].name : fallback;
+      const base4 = [
+        pickName(0, (job && job.skills && job.skills[0]) || "通常技1"),
+        pickName(1, (job && job.skills && job.skills[1]) || "通常技2"),
+        pickName(2, pickName(0, "通常技3")),
+        pickName(3, pickName(1, "通常技4"))
+      ];
+      const ult = pickName(7, pickName(3, "奥義"));
+      return [
+        { name: "雑魚掃討", activeIds: base4.slice(), ultimateId: ult },
+        { name: "ボス特化", activeIds: base4.slice(), ultimateId: ult },
+        { name: "耐久・回復", activeIds: base4.slice(), ultimateId: ult }
+      ];
+    };
+    if (
+      !Array.isArray(merged.player.skillSets) ||
+      merged.player.skillSets.length < 3
+    ) {
+      merged.player.skillSets = defaultSkillSets();
+    }
+    merged.player.activeSkillSetIndex = Math.max(
+      0,
+      Math.min(2, Number(merged.player.activeSkillSetIndex) || 0)
+    );
+    if (typeof merged.settings.autoBossSkillSetIndex !== "number") {
+      merged.settings.autoBossSkillSetIndex = 1;
+    }
 
     return merged;
   }
@@ -553,6 +598,22 @@
     },
 
     getSpiritComputedStats,
+    getActiveSkillSet: () => {
+      if (!state || !state.player || !Array.isArray(state.player.skillSets)) {
+        return null;
+      }
+      const idx = Math.max(
+        0,
+        Math.min(2, Number(state.player.activeSkillSetIndex) || 0)
+      );
+      return state.player.skillSets[idx] || state.player.skillSets[0] || null;
+    },
+    setActiveSkillSet: (index) => {
+      if (!state || !state.player) return 0;
+      const idx = Math.max(0, Math.min(2, Number(index) || 0));
+      state.player.activeSkillSetIndex = idx;
+      return idx;
+    },
     addExp,
     getReqExp,
     saveGame,

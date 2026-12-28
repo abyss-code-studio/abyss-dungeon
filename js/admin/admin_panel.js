@@ -36,10 +36,26 @@
     }
   }
 
+  function syncAdminQuickButtons() {
+    const show = isAuthenticated();
+    ["btn-top-admin-quick", "btn-dng-admin-quick"].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.classList.toggle("hidden", !show);
+    });
+  }
+
   function markAuthenticated() {
     try {
       sessionStorage.setItem(SESSION_AUTH_KEY, "1");
     } catch (e) {}
+    syncAdminQuickButtons();
+  }
+
+  function logoutAdmin() {
+    try {
+      sessionStorage.removeItem(SESSION_AUTH_KEY);
+    } catch (e) {}
+    syncAdminQuickButtons();
   }
 
   function escapeHtml(s) {
@@ -162,9 +178,15 @@
           <div style="font-size:10.5px;color:#cbd5e1;">
             領域：<strong style="color:${isAdminNow ? "#4ade80" : "#f4cf72"};">${isAdminNow ? "Admin隔離領域" : "通常領域"}</strong>
           </div>
-          <button type="button" id="adm-toggle-domain" class="btn-ghost-sm">
-            ${isAdminNow ? "通常へ戻す" : "隔離へ切替"}
-          </button>
+                    <div style="display:flex;gap:5px;align-items:center;">
+            <button type="button" id="adm-toggle-domain" class="btn-ghost-sm">
+              ${isAdminNow ? "通常へ戻す" : "隔離へ切替"}
+            </button>
+            <button type="button" id="adm-logout-btn" class="btn-danger-abyss" style="width:auto;min-height:28px;padding:4px 8px;font-size:10px;">
+              ログアウト
+            </button>
+          </div>
+
         </div>
       </div>
     `;
@@ -261,11 +283,31 @@
             <span>ワンパンモード（超火力）</span>
             <input type="checkbox" id="adm-chk-onepunch" ${dbg.onePunch ? "checked" : ""} />
           </label>
-          <label style="display:flex;justify-content:space-between;align-items:center;">
+                    <label style="display:flex;justify-content:space-between;align-items:center;">
             <span>主人公 2次・3次職 全開放</span>
             <input type="checkbox" id="adm-chk-unlock-tiers" ${dbg.unlockAllJobTiers ? "checked" : ""} />
           </label>
+        </div>
 
+        <div class="card-dark" style="display:flex;flex-direction:column;gap:8px;">
+          <div class="field-label" style="color:#f4cf72;margin:0;">▼ Step 2-B 検証（ダンジョン探索中専用）</div>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <select id="adm-rare-mob-select" class="input-abyss" style="flex:1;padding:6px;font-size:11px;">
+              <option value="">ランダム（6種から抽選）</option>
+              ${(DATA.rareMobs || [])
+                .map(
+                  (m) =>
+                    `<option value="${m.id}">${escapeHtml(m.name)}</option>`
+                )
+                .join("")}
+            </select>
+            <button type="button" id="adm-spawn-rare-mob" class="btn-primary-sm" style="white-space:nowrap;">レアモブ召喚</button>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px;">
+            <button type="button" id="adm-boss-half-hp" class="btn-ghost-sm" style="font-size:10px;">BOSS HP48%</button>
+            <button type="button" id="adm-kill-hero-only" class="btn-ghost-sm" style="font-size:10px;">主人公のみ倒す</button>
+            <button type="button" id="adm-wipe-party" class="btn-danger-abyss" style="min-height:30px;padding:4px;font-size:10px;">全員全滅テスト</button>
+          </div>
         </div>
       `;
     } else if (activeTab === "equip") {
@@ -491,6 +533,15 @@
         renderTopScreen();
         openAdminModal(deps);
       });
+    // ログアウト
+    document.getElementById("adm-logout-btn")?.addEventListener("click", () => {
+      logoutAdmin();
+      closeModal();
+      showAbyssNotice(
+        "管理モードからログアウトしました。\nクイックボタンを非表示に戻しました。",
+        "ログアウト完了"
+      );
+    });
 
     // ステータス系
     document.getElementById("adm-apply-lv")?.addEventListener("click", () => {
@@ -626,6 +677,71 @@
       ?.addEventListener("change", (e) => {
         dbg.unlockAllJobTiers = e.target.checked;
       });
+
+    // Step 2-B 検証ボタン群
+    document
+      .getElementById("adm-spawn-rare-mob")
+      ?.addEventListener("click", () => {
+        const rareId =
+          document.getElementById("adm-rare-mob-select")?.value || "";
+        const ok =
+          DUNGEON &&
+          typeof DUNGEON.debugSpawnRareMob === "function" &&
+          DUNGEON.debugSpawnRareMob(rareId);
+        showAbyssNotice(
+          ok
+            ? "レアモブを現在フロアへ召喚しました。"
+            : "ダンジョン探索中に実行してください。",
+          ok ? "Admin反映" : "実行不可",
+          !ok
+        );
+      });
+
+    document
+      .getElementById("adm-boss-half-hp")
+      ?.addEventListener("click", () => {
+        const ok =
+          DUNGEON &&
+          typeof DUNGEON.debugForceBossHalfHp === "function" &&
+          DUNGEON.debugForceBossHalfHp();
+        showAbyssNotice(
+          ok
+            ? "ボスのHPを48%（発狂域）に設定しました。"
+            : "現在フロアに生存中のボスがいません。",
+          ok ? "Admin反映" : "実行不可",
+          !ok
+        );
+      });
+
+    document
+      .getElementById("adm-kill-hero-only")
+      ?.addEventListener("click", () => {
+        const ok =
+          DUNGEON &&
+          typeof DUNGEON.debugKillPlayerOnly === "function" &&
+          DUNGEON.debugKillPlayerOnly();
+        showAbyssNotice(
+          ok
+            ? "主人公のみHP=0にしました（生存英霊で継続確認）。"
+            : "ダンジョン探索中に実行してください。",
+          ok ? "Admin反映" : "実行不可",
+          !ok
+        );
+      });
+
+    document.getElementById("adm-wipe-party")?.addEventListener("click", () => {
+      const ok =
+        DUNGEON &&
+        typeof DUNGEON.debugWipeParty === "function" &&
+        DUNGEON.debugWipeParty();
+      showAbyssNotice(
+        ok
+          ? "パーティー全員をHP=0にし、全滅処理を実行しました。"
+          : "ダンジョン探索中に実行してください。",
+        ok ? "Admin反映" : "実行不可",
+        !ok
+      );
+    });
 
     // 装備・鍛冶系（全部位個別適用＆一括適用）
     const applySlotEquip = (slot) => {
@@ -847,5 +963,10 @@
     });
   }
 
-  window.ABYSS_ADMIN = { openAdminModal };
+  window.ABYSS_ADMIN = {
+    openAdminModal,
+    syncAdminQuickButtons,
+    isAuthenticated,
+    logoutAdmin
+  };
 })();

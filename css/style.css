@@ -1805,47 +1805,197 @@ body {
 
 .action-buttons-zone {
   position: absolute;
-  right: 12px;
-  bottom: calc(164px + env(safe-area-inset-bottom));
+  right: 10px;
+  bottom: calc(162px + env(safe-area-inset-bottom));
   z-index: 4;
   display: flex;
+  flex-direction: column;
   align-items: flex-end;
-  gap: 8px;
+  gap: 7px;
+  pointer-events: auto;
 }
 
-.btn-attack-circle {
-  width: 64px;
-  height: 64px;
-  border-radius: 50%;
-  border: 2px solid rgba(255, 255, 255, 0.35);
-  background: radial-gradient(circle at 35% 30%, #f43f5e, #9f1239);
-  color: #fff;
-  font-size: 14px;
+/* 主人公ダウン中（生存英霊がいる間）のボタンロック */
+.action-buttons-zone.down-locked .btn-attack-circle,
+.action-buttons-zone.down-locked .btn-skill-circle.sub,
+.action-buttons-zone.down-locked .btn-skill-circle.ult {
+  opacity: 0.35;
+  filter: grayscale(1);
+  pointer-events: none;
+}
+
+.action-top-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.skillset-switch-group {
+  display: flex;
+  gap: 4px;
+  padding: 2px 3px;
+  border-radius: 999px;
+  background: rgba(8, 10, 18, 0.38);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.btn-skillset-pill {
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: rgba(226, 232, 240, 0.72);
+  font-size: 9.5px;
   font-weight: 800;
   cursor: pointer;
-  box-shadow: 0 6px 18px rgba(244, 63, 94, 0.45);
+  transition: all 0.15s ease;
 }
 
-.btn-skill-circle {
-  width: 46px;
-  height: 46px;
+.btn-skillset-pill.active {
+  background: rgba(244, 207, 114, 0.24);
+  border-color: rgba(244, 207, 114, 0.75);
+  color: #fef08a;
+  box-shadow: 0 0 8px rgba(244, 207, 114, 0.28);
+}
+
+.action-main-grid {
+  display: flex;
+  align-items: flex-end;
+  gap: 7px;
+}
+
+.action-skills-arc {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+}
+
+.action-right-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+/* 透過ガラス調：通常攻撃ボタン */
+.btn-attack-circle {
+  width: 60px;
+  height: 60px;
   border-radius: 50%;
-  border: 1.5px solid rgba(192, 132, 252, 0.65);
-  background: rgba(88, 28, 135, 0.82);
-  color: #fff;
+  border: 1.5px solid rgba(255, 130, 155, 0.65);
+  background: radial-gradient(
+    circle at 32% 28%,
+    rgba(244, 63, 94, 0.42),
+    rgba(136, 19, 55, 0.28)
+  );
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  color: rgba(255, 255, 255, 0.95);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+  cursor: pointer;
+  box-shadow:
+    inset 0 1px 6px rgba(255, 255, 255, 0.22),
+    0 4px 14px rgba(0, 0, 0, 0.35);
+  transition:
+    transform 0.1s ease,
+    border-color 0.15s ease,
+    background 0.15s ease;
+}
+
+.btn-attack-circle:active {
+  transform: scale(0.92);
+  border-color: rgba(255, 180, 196, 0.95);
+  background: radial-gradient(
+    circle at 32% 28%,
+    rgba(244, 63, 94, 0.62),
+    rgba(159, 18, 57, 0.45)
+  );
+}
+
+/* 透過ガラス調：技1〜4 / かばん / 奥義ボタン */
+.btn-skill-circle {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid rgba(196, 181, 253, 0.55);
+  background: rgba(30, 20, 56, 0.34);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  color: rgba(248, 250, 252, 0.92);
   font-size: 10px;
   font-weight: 700;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  line-height: 1.1;
   cursor: pointer;
+  box-shadow:
+    inset 0 1px 4px rgba(255, 255, 255, 0.18),
+    0 3px 10px rgba(0, 0, 0, 0.32);
+  transition:
+    transform 0.1s ease,
+    border-color 0.15s ease,
+    background 0.15s ease;
+}
+
+.btn-skill-circle small {
+  font-size: 8.5px;
+  color: #fde68a;
+  margin-top: 1px;
+}
+
+.btn-skill-circle:active {
+  transform: scale(0.92);
+  border-color: rgba(224, 212, 255, 0.92);
+  background: rgba(124, 58, 237, 0.45);
 }
 
 .btn-skill-circle.bag-btn {
-  border-color: rgba(228, 190, 106, 0.65);
-  background: rgba(30, 41, 59, 0.88);
-  color: #f4cf72;
+  width: 42px;
+  height: 30px;
+  border-radius: 999px;
+  border-color: rgba(244, 207, 114, 0.55);
+  background: rgba(18, 22, 36, 0.36);
+  color: #fde68a;
+  font-size: 9.5px;
+}
+
+.btn-skill-circle.ult {
+  width: 48px;
+  height: 48px;
+  border-color: rgba(244, 207, 114, 0.55);
+  background: rgba(48, 28, 14, 0.36);
+  color: #fef08a;
+}
+
+.btn-skill-circle.ult.ready {
+  border-color: rgba(253, 224, 71, 0.95);
+  background: radial-gradient(
+    circle at 35% 30%,
+    rgba(250, 204, 21, 0.52),
+    rgba(225, 29, 72, 0.38)
+  );
+  animation: ultReadyGlow 1.3s ease-in-out infinite alternate;
+}
+
+@keyframes ultReadyGlow {
+  from {
+    box-shadow:
+      inset 0 1px 6px rgba(255, 255, 255, 0.32),
+      0 0 8px rgba(250, 204, 21, 0.45);
+  }
+  to {
+    box-shadow:
+      inset 0 1px 8px rgba(255, 255, 255, 0.5),
+      0 0 18px rgba(244, 63, 94, 0.72);
+  }
 }
 
 /* 宝箱獲得ポップアップ */
