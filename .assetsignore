@@ -7,3 +7,6 @@ wrangler.jsonc
 build.mjs
 *.md
 README_*.txt
+assets/img_inbox
+convert_inbox.mjs
+convert_inbox.bat
