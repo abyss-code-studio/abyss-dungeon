@@ -34,6 +34,21 @@
       .replace(/>/g, "&gt;");
   }
 
+  function formatConsumableEffect(c) {
+    if (!c) return "";
+    if (c.type === "hp") {
+      return c.power >= 999999 ? "HP全回復" : `HP +${c.power}回復`;
+    }
+    if (c.type === "mp") {
+      return c.power >= 999999 ? "MP全回復" : `MP +${c.power}回復`;
+    }
+    if (c.type === "revive") {
+      const pct = Math.round((Number(c.power) || 0.5) * 100);
+      return `HP${pct}%で蘇生（戦闘不能時に自動発動）`;
+    }
+    return String(c.power || "");
+  }
+
   function getStoryBgmKey() {
     if (isEndrollMode) return "endroll";
     const labelText =
@@ -1442,31 +1457,56 @@
         const spId = st.partySpiritIds[idx];
         if (!spId) {
           return `
-          <div class="pt-slot-card" data-pt-slot="${idx}">
-            <div style="font-size:10px;font-weight:800;color:#94a3b8;text-align:center;">SLOT ${idx + 1}</div>
+          <div class="pt-slot-card pt-slot-empty" data-pt-slot="${idx}">
             <div class="spirit-showcase-box pt-showcase">
-              <span class="spirit-layer-fallback">枠${idx + 1}<br>未編成<br><br>タップで編成</span>
+              <span class="spirit-layer-fallback">SLOT ${idx + 1}<br>未編成</span>
             </div>
-            <div class="pt-slot-stats" style="text-align:center;color:#94a3b8;">
-              タップして英霊を選択
+            <div class="pt-slot-info">
+              <div class="pt-slot-head">
+                <strong style="color:#94a3b8;">SLOT ${idx + 1}（空き枠）</strong>
+              </div>
+              <div style="font-size:11px;color:#94a3b8;line-height:1.5;margin-top:6px;">
+                タップして同行する英霊を編成できます。
+              </div>
             </div>
           </div>`;
         }
         const sv = STATE.getSpiritComputedStats(spId);
+        const sp = sv.spirit;
+        const eqMap = (st.spiritEquips && st.spiritEquips[spId]) || {};
+        const eqCount = Object.values(eqMap).filter(Boolean).length;
+        const skillNames = (sp.skills || [])
+          .slice(0, 3)
+          .map((sk) => sk.name)
+          .join(" / ");
+        const spareCopies = Math.max(
+          0,
+          (sv.own.count || 1) - 1 - (sv.own.lb || 0)
+        );
         return `
         <div class="pt-slot-card" data-pt-slot="${idx}">
-          <div style="display:flex;justify-content:space-between;align-items:center;font-size:10px;">
-            <strong style="color:#f4cf72;">SLOT ${idx + 1}</strong>
-            <span class="lv-tag">+${sv.own.lb || 0}凸</span>
-          </div>
-          ${renderSpiritShowcaseNoZoom(sv.spirit, "pt-showcase")}
-          <div class="pt-slot-stats">
-            <div style="font-size:11px;font-weight:800;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(sv.spirit.name)}</div>
-            <div style="color:#e4be6a;font-size:9.5px;">Lv.${sv.level} / ${escapeHtml(sv.job.name)}</div>
-            <div style="margin-top:3px;border-top:1px solid rgba(255,255,255,0.08);padding-top:3px;">
-              HP:${sv.maxHp} / MP:${sv.maxMp}<br>
-              攻:${sv.atk} / 防:${sv.def} / 速:${sv.spd}
+          ${renderSpiritShowcaseNoZoom(sp, "pt-showcase")}
+          <div class="pt-slot-info">
+            <div class="pt-slot-head">
+              <span class="pt-slot-num">SLOT ${idx + 1}</span>
+              <strong class="pt-slot-name">${escapeHtml(sp.name)}</strong>
+              <span class="lv-tag">+${sv.own.lb || 0}凸</span>
             </div>
+            <div class="pt-slot-sub">
+              <span>Lv.${sv.level}</span>
+              <span>${escapeHtml(sv.job.name)}（${escapeHtml(sv.job.role)}）</span>
+              <span>装備 ${eqCount}/7</span>
+            </div>
+            <div class="pt-slot-stats-grid">
+              <span>HP <b>${sv.maxHp}</b></span>
+              <span>MP <b>${sv.maxMp}</b></span>
+              <span>攻 <b>${sv.atk}</b></span>
+              <span>防 <b>${sv.def}</b></span>
+              <span>速 <b>${sv.spd}</b></span>
+              <span>凸素材 <b>${spareCopies}</b></span>
+            </div>
+            <div class="pt-slot-trait">特性：${escapeHtml(sp.trait || "なし")}</div>
+            <div class="pt-slot-skills">技：${escapeHtml(skillNames || "なし")}</div>
           </div>
         </div>`;
       })
@@ -1654,6 +1694,10 @@
   function openSpiritDetailModal(spId) {
     const sv = STATE.getSpiritComputedStats(spId);
     const sp = sv.spirit;
+    const maxLb = CFG.gacha.maxLimitBreak || 10;
+    const curLb = sv.own.lb || 0;
+    const isMaxLb = curLb >= maxLb;
+    const spareCopies = Math.max(0, (sv.own.count || 1) - 1 - curLb);
     const skillsHtml = (sp.skills || [])
       .map(
         (sk) =>
@@ -1661,18 +1705,25 @@
       )
       .join("");
 
+    const lbButtonHtml = isMaxLb
+      ? `<button type="button" id="btn-do-lb" class="btn-ghost-sm" style="margin-top:8px;opacity:0.65;cursor:not-allowed;" disabled>最大限界突破済（MAX）</button>`
+      : spareCopies > 0
+        ? `<button type="button" id="btn-do-lb" class="btn-primary-sm" style="margin-top:8px;">限界突破する（かぶり素材：${spareCopies}体）</button>`
+        : `<button type="button" id="btn-do-lb" class="btn-ghost-sm" style="margin-top:8px;opacity:0.65;cursor:not-allowed;" disabled>限界突破不可（かぶり所持なし）</button>`;
+
     openModal(
       `${sp.name} 詳細`,
       `
       <div class="card-dark" style="text-align:center;">
         ${renderSpiritShowcaseHtml(sp, "detail-showcase")}
-        <h4 style="margin-top:8px;font-size:15px;">${escapeHtml(sp.name)} <span class="lv-tag">+${sv.own.lb || 0}/10凸</span></h4>
+        <h4 style="margin-top:8px;font-size:15px;">${escapeHtml(sp.name)} <span class="lv-tag">+${curLb}/${maxLb}凸</span></h4>
         <div style="font-size:11px;color:#cbd5e1;margin-top:4px;">
           性別：${escapeHtml(sp.gender)} / 身長：${escapeHtml(sp.height)} / 体重：${escapeHtml(sp.weight)}<br>
           好きなもの：${escapeHtml(sp.favorite)}
         </div>
         <div style="font-size:11px;color:#e4be6a;margin-top:4px;">HP:${sv.maxHp} / MP:${sv.maxMp} / 攻:${sv.atk} / 防:${sv.def}</div>
-        <button type="button" id="btn-do-lb" class="btn-primary-sm" style="margin-top:8px;">限界突破する</button>
+        <div style="font-size:10px;color:#94a3b8;margin-top:4px;">※限界突破は同一英霊のかぶり所持でのみ行えます</div>
+        ${lbButtonHtml}
       </div>
       <div class="card-dark">
         <div class="field-label">プロフィール・物語</div>
@@ -1686,31 +1737,27 @@
     `
     );
 
-    document.getElementById("btn-do-lb")?.addEventListener("click", () => {
-      const spareCopies = Math.max(
-        0,
-        (sv.own.count || 1) - 1 - (sv.own.lb || 0)
-      );
-      const costText =
-        spareCopies > 0 ? "重複魂を1個消費" : `英霊魂を ${sp.star * 2}個 消費`;
-      showAbyssConfirm(
-        `${sp.name}を限界突破（+${(sv.own.lb || 0) + 1}凸）しますか？\n（${costText}します）`,
-        "限界突破の確認",
-        () => {
-          const res = FORGE_GACHA.limitBreakSpirit(spId);
-          showAbyssNotice(
-            res.msg,
-            res.ok ? "限界突破成功！" : "限界突破不可",
-            !res.ok
-          );
-          if (res.ok) {
-            STATE.saveGame();
-            openSpiritDetailModal(spId);
-          }
-        },
-        false
-      );
-    });
+    if (!isMaxLb && spareCopies > 0) {
+      document.getElementById("btn-do-lb")?.addEventListener("click", () => {
+        showAbyssConfirm(
+          `${sp.name}を限界突破（+${curLb + 1}凸）しますか？\n（同一英霊のかぶり素材を1体消費します）`,
+          "限界突破の確認",
+          () => {
+            const res = FORGE_GACHA.limitBreakSpirit(spId);
+            showAbyssNotice(
+              res.msg,
+              res.ok ? "限界突破成功！" : "限界突破不可",
+              !res.ok
+            );
+            if (res.ok) {
+              STATE.saveGame();
+              openSpiritDetailModal(spId);
+            }
+          },
+          false
+        );
+      });
+    }
   }
 
   function getActiveMemberTargets() {
@@ -1953,8 +2000,89 @@
         const uid = btn.dataset.equipUid;
         const eq = STATE.getEquipByUid(uid);
         if (!eq) return;
+
+        const targetJob =
+          curTarget.key === "player"
+            ? STATE.getJob(st.player.jobId)
+            : (() => {
+                const sp = DATA.spirits.find((s) => s.id === curTarget.key);
+                return STATE.getJob(sp ? sp.jobId : "blade");
+              })();
+
+        if (eq.slot === "武器") {
+          const wCat = eq.weaponCategory || (eq.isStaff ? "magic" : null);
+          if (
+            wCat &&
+            targetJob.weaponCategory &&
+            wCat !== targetJob.weaponCategory
+          ) {
+            const reqLabel =
+              targetJob.weaponCategory === "magic" ? "魔導武器" : "物理武器";
+            showAbyssNotice(
+              `${targetJob.name}は${reqLabel}のみ装備できます。`,
+              "装備制限",
+              true
+            );
+            return;
+          }
+        } else if (eq.slot === "盾") {
+          const curWeapon = STATE.getEquipByUid(curTarget.eqMap["武器"]);
+          if (curWeapon && curWeapon.hands === 2) {
+            showAbyssNotice(
+              "両手武器を装備中は盾を装備できません。\n先に片手武器へ変更するか、武器を外してください。",
+              "装備制限",
+              true
+            );
+            return;
+          }
+          if (eq.shieldType === "heavy") {
+            if (!targetJob.allowHeavyShield) {
+              showAbyssNotice(
+                "大盾はアイギスナイト系統のみ装備できます。",
+                "装備制限",
+                true
+              );
+              return;
+            }
+          } else {
+            if (!targetJob.allowLightShield && !targetJob.allowShield) {
+              showAbyssNotice(
+                `${targetJob.name}は盾を装備できません。（アイギス・プリーストのみ可）`,
+                "装備制限",
+                true
+              );
+              return;
+            }
+          }
+        } else if (eq.slot === "鎧") {
+          if (
+            eq.armorType &&
+            targetJob.armorType &&
+            eq.armorType !== targetJob.armorType
+          ) {
+            const armorLabelMap = {
+              heavy: "重装",
+              light: "軽装",
+              cloth: "布"
+            };
+            showAbyssNotice(
+              `${targetJob.name}は「${armorLabelMap[targetJob.armorType] || targetJob.armorType}」の鎧のみ装備できます。`,
+              "装備制限",
+              true
+            );
+            return;
+          }
+        }
+
         STATE.unequipFromAll(uid);
         curTarget.eqMap[eq.slot] = uid;
+        if (eq.slot === "武器" && eq.hands === 2 && curTarget.eqMap["盾"]) {
+          curTarget.eqMap["盾"] = null;
+          showAbyssNotice(
+            "両手武器を装備したため、装備中の盾を自動で外しました。",
+            "盾の自動解除"
+          );
+        }
         STATE.saveGame();
         renderTopScreen();
         openEquipModal();
@@ -1982,9 +2110,10 @@
           <div class="card-dark" style="display:flex;justify-content:space-between;align-items:center;">
             <div>
               <strong>${escapeHtml(c.name)}</strong> ×${cnt}
-              <div style="font-size:10px;color:#94a3b8;">回復量/効果：${c.power}</div>
+                            <div style="font-size:10px;color:#94a3b8;">効果：${escapeHtml(formatConsumableEffect(c))}</div>
             </div>
-            ${inDungeonMode && cnt > 0 ? `<button type="button" class="btn-primary-sm" data-use-pot="${c.id}">使用</button>` : ""}
+            ${inDungeonMode && cnt > 0 && c.type !== "revive" ? `<button type="button" class="btn-primary-sm" data-use-pot="${c.id}">使用</button>` : ""}
+
           </div>`;
         })
         .join("");
@@ -2821,7 +2950,7 @@
         minChapter: c.minChapter || 1,
         dailyLimit: c.dailyLimit || 0,
         owned: st.consumables[c.id] || 0,
-        desc: `単価：${c.price}G / 効果値：${c.power}`,
+        desc: `単価：${c.price}G / ${formatConsumableEffect(c)}`,
         btnLabel: "購入",
         onBuy: (q) => {
           st.consumables[c.id] = (st.consumables[c.id] || 0) + q;
@@ -2990,7 +3119,7 @@
         <div class="spirit-tile">
           ${renderSpiritShowcaseHtml(r.spirit, "tile-showcase")}
           <div style="font-size:11px;font-weight:700;margin-top:4px;">${escapeHtml(r.spirit.name)}</div>
-          <div style="font-size:9px;color:#4ade80;">${r.isNew ? "NEW!" : `+${r.lb}凸`}</div>
+                    <div style="font-size:9px;color:${r.isNew ? "#4ade80" : r.overflowStones > 0 ? "#67d4ff" : "#fde68a"};">${r.isNew ? "NEW!" : r.overflowStones > 0 ? `10凸済 石+${r.overflowStones}` : "かぶり +1"}</div>
         </div>
       `
           )

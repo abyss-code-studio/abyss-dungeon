@@ -28,7 +28,13 @@ window.ABYSS_CONFIG = {
       2: 29,
       1: 64
     },
-    maxLimitBreak: 10
+    maxLimitBreak: 10,
+    overflowStones: {
+      1: 10,
+      2: 25,
+      3: 60,
+      4: 150
+    }
   },
 
   forge: {
@@ -68,7 +74,7 @@ window.ABYSS_CONFIG = {
     minZoom: 0.65,
     maxZoom: 1.65,
     zoomStep: 0.12,
-    speeds: [1, 2, 4, 8]
+    speeds: [1, 2, 4]
   },
 
   adminDefaults: {

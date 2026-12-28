@@ -988,19 +988,76 @@
     else if (rRoll > 24) rarity = DATA.rarities[1];
 
     const prefixes = ["深淵の", "黒曜の", "星辰の", "古の", "紅蓮の"];
-    const name = `${rarity.name === "コモン" ? "" : prefixes[chapter % prefixes.length]}${slot}具`;
+    const prefix =
+      rarity.name === "コモン" ? "" : prefixes[chapter % prefixes.length];
+
+    let baseAtk =
+      slot === "武器" ? 8 + chapter * 4 : slot === "腕" ? 3 + chapter * 2 : 0;
+    let baseDef = slot === "武器" ? 0 : 6 + chapter * 3;
+    const baseHp = 15 + chapter * 12;
+
+    let weaponCategory = null;
+    let hands = null;
+    let shieldType = null;
+    let armorType = null;
+    let isStaff = false;
+    let itemLabel = `${slot}具`;
+
+    if (slot === "武器") {
+      const weaponTemplates = [
+        { label: "片手剣", category: "physical", hands: 1 },
+        { label: "槍", category: "physical", hands: 1 },
+        { label: "短剣", category: "physical", hands: 1 },
+        { label: "両手剣", category: "physical", hands: 2 },
+        { label: "両手斧", category: "physical", hands: 2 },
+        { label: "大鎌", category: "physical", hands: 2 },
+        { label: "片手杖", category: "magic", hands: 1 },
+        { label: "片手メイス", category: "magic", hands: 1 },
+        { label: "召喚具", category: "magic", hands: 1 },
+        { label: "両手杖", category: "magic", hands: 2 },
+        { label: "大魔導書", category: "magic", hands: 2 }
+      ];
+      const tpl =
+        weaponTemplates[Math.floor(Math.random() * weaponTemplates.length)];
+      weaponCategory = tpl.category;
+      hands = tpl.hands;
+      isStaff = tpl.category === "magic";
+      itemLabel = tpl.label;
+      if (hands === 2) {
+        baseAtk = Math.round(baseAtk * 1.25);
+      }
+    } else if (slot === "盾") {
+      shieldType = Math.random() < 0.5 ? "light" : "heavy";
+      itemLabel = shieldType === "heavy" ? "大盾" : "小盾";
+      if (shieldType === "heavy") {
+        baseDef = Math.round(baseDef * 1.2);
+      }
+    } else if (slot === "鎧") {
+      const armorTemplates = [
+        { type: "heavy", label: "重鎧" },
+        { type: "light", label: "軽鎧" },
+        { type: "cloth", label: "魔導衣" }
+      ];
+      const tpl =
+        armorTemplates[Math.floor(Math.random() * armorTemplates.length)];
+      armorType = tpl.type;
+      itemLabel = tpl.label;
+    }
+
     return {
       uid: "eq_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
-      name,
+      name: `${prefix}${itemLabel}`,
       slot,
       rarity: rarity.key,
       enhance: 0,
-      atk:
-        slot === "武器" ? 8 + chapter * 4 : slot === "腕" ? 3 + chapter * 2 : 0,
-      def: slot === "武器" ? 0 : 6 + chapter * 3,
-      hp: 15 + chapter * 12,
-      isStaff: false,
-      armorType: slot === "鎧" ? "light" : null
+      atk: baseAtk,
+      def: baseDef,
+      hp: baseHp,
+      weaponCategory,
+      hands,
+      shieldType,
+      isStaff,
+      armorType
     };
   }
 
@@ -1219,11 +1276,19 @@
       }
     }
 
-    // 2. 主人公のHP不足判定（50%以下で発動、25%以下は緊急優先）
+    // 2. 主人公のHP不足判定（設定スライダー20〜80%に連動）
+    const healThreshold = Math.max(
+      0.2,
+      Math.min(0.8, (Number(st.settings.autoHealThreshold) || 50) / 100)
+    );
     const pHpRatio = playerEnt.hp / Math.max(1, playerEnt.maxHp);
-    if (playerEnt.hp > 0 && pHpRatio <= 0.5) {
+    if (playerEnt.hp > 0 && pHpRatio <= healThreshold) {
       const missingHp = playerEnt.maxHp - playerEnt.hp;
-      const pot = pickSmartConsumable("hp", missingHp, pHpRatio <= 0.25);
+      const pot = pickSmartConsumable(
+        "hp",
+        missingHp,
+        pHpRatio <= healThreshold * 0.5
+      );
       if (pot) {
         st.consumables[pot.id] -= 1;
         playerEnt.hp = Math.min(playerEnt.maxHp, playerEnt.hp + pot.power);
@@ -1240,10 +1305,12 @@
       }
     }
 
-    // 3. 同行英霊のHP不足判定（45%以下で発動）
+    // 3. 同行英霊のHP不足判定（設定しきい値 -5% に連動）
+    const spiritThreshold = Math.max(0.15, healThreshold - 0.05);
     const injuredSpirit = followerEnts.find(
-      (f) => f.hp > 0 && f.hp / Math.max(1, f.maxHp) <= 0.45
+      (f) => f.hp > 0 && f.hp / Math.max(1, f.maxHp) <= spiritThreshold
     );
+
     if (injuredSpirit) {
       const missingSpHp = injuredSpirit.maxHp - injuredSpirit.hp;
       const spRatio = injuredSpirit.hp / Math.max(1, injuredSpirit.maxHp);

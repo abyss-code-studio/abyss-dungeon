@@ -189,6 +189,14 @@
       1,
       Math.min(3, Number(merged.player.jobTier) || 1)
     );
+    const maxSpeedIdx = Math.max(
+      0,
+      ((CFG.dungeonView && CFG.dungeonView.speeds) || [1, 2, 4]).length - 1
+    );
+    merged.settings.speedIndex = Math.max(
+      0,
+      Math.min(maxSpeedIdx, Number(merged.settings.speedIndex) || 0)
+    );
 
     return merged;
   }
@@ -243,10 +251,13 @@
     const job = getJob(p.jobId);
     const tier = Math.max(1, Math.min(3, Number(p.jobTier) || 1));
     const tierMult = tier === 3 ? 1.35 : tier === 2 ? 1.15 : 1.0;
+    const tiersMap =
+      (DATA.jobTiers && DATA.jobTiers[job.id]) || job.tiers || null;
     const tierInfo =
-      job.tiers && job.tiers[tier]
-        ? job.tiers[tier]
+      tiersMap && tiersMap[tier]
+        ? tiersMap[tier]
         : { name: job.name, reqLv: 1 };
+
     const lvScale = (1 + (p.level - 1) * 0.09) * tierMult;
     const eqBonus = getEquippedBonus(p.equipment);
     const maxHp = Math.round(

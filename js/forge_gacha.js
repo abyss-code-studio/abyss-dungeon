@@ -5,6 +5,29 @@
   const CFG = window.ABYSS_CONFIG;
   const DATA = window.ABYSS_DATA;
   const STATE = window.ABYSS_STATE;
+  let debugForgeMode = "normal";
+
+  function setDebugMode(mode) {
+    if (
+      mode === "always_success" ||
+      mode === "always_demote" ||
+      mode === "normal"
+    ) {
+      debugForgeMode = mode;
+    } else {
+      debugForgeMode = "normal";
+    }
+  }
+
+  function getOverflowStonesByStar(star) {
+    const table = (CFG.gacha && CFG.gacha.overflowStones) || {
+      1: 10,
+      2: 25,
+      3: 60,
+      4: 150
+    };
+    return table[star] || star * 10;
+  }
 
   function rollGachaOnce() {
     const st = STATE.get();
@@ -46,18 +69,23 @@
       return { spirit: picked, isNew: true, lb: 0, overflowStones: 0, isPity };
     } else {
       const entry = st.spiritsOwned[picked.id];
-      entry.count += 1;
+      const maxLb = CFG.gacha.maxLimitBreak || 10;
+      const curLb = entry.lb || 0;
+      const curCount = Math.max(1, entry.count || 1);
+      const maxNeededCount = maxLb + 1; // 本体1 + 10凸分 = 計11体
       let overflowStones = 0;
-      if (entry.lb < CFG.gacha.maxLimitBreak) {
-        entry.lb += 1;
-      } else {
-        overflowStones = picked.star * 3;
+
+      if (curLb >= maxLb || curCount >= maxNeededCount) {
+        overflowStones = getOverflowStonesByStar(picked.star);
         st.currencies.stones += overflowStones;
+      } else {
+        entry.count = curCount + 1;
       }
+
       return {
         spirit: picked,
         isNew: false,
-        lb: entry.lb,
+        lb: curLb,
         overflowStones,
         isPity
       };
@@ -69,31 +97,23 @@
     const own = st.spiritsOwned[spId];
     const sp = DATA.spirits.find((s) => s.id === spId);
     if (!own || !sp) return { ok: false, msg: "未所持の英霊です" };
-    if (own.lb >= CFG.gacha.maxLimitBreak)
+    if (own.lb >= CFG.gacha.maxLimitBreak) {
       return { ok: false, msg: "すでに最大限界突破(+10)です" };
+    }
 
     const spareCopies = Math.max(0, (own.count || 1) - 1 - (own.lb || 0));
-    if (spareCopies > 0) {
-      own.lb += 1;
-      if (window.ABYSS_SOUND) window.ABYSS_SOUND.playSe("gacha_rare");
-      return {
-        ok: true,
-        msg: `${sp.name}が限界突破！ +${own.lb}凸へ到達（重複魂使用）`
-      };
-    }
-    const soulCost = sp.star * 2;
-    if (st.currencies.souls < soulCost) {
+    if (spareCopies <= 0) {
       return {
         ok: false,
-        msg: `英霊魂が不足しています（必要：${soulCost}個）`
+        msg: "限界突破には同じ英霊のかぶり所持が必要です"
       };
     }
-    st.currencies.souls -= soulCost;
+
     own.lb += 1;
     if (window.ABYSS_SOUND) window.ABYSS_SOUND.playSe("gacha_rare");
     return {
       ok: true,
-      msg: `${sp.name}が限界突破！ +${own.lb}凸へ到達（英霊魂-${soulCost}）`
+      msg: `${sp.name}が限界突破！ +${own.lb}凸へ到達`
     };
   }
 
@@ -155,7 +175,12 @@
     st.currencies.stones -= rule.stones;
     st.currencies.gold -= rule.gold;
 
-    const r = Math.random() * 100;
+    const r =
+      debugForgeMode === "always_success"
+        ? -1
+        : debugForgeMode === "always_demote"
+          ? rule.success
+          : Math.random() * 100;
     if (r < rule.success) {
       item.enhance = nextLv;
       const auraNote = rule.aura >= 6 ? `【Lv.${rule.aura}オーラ覚醒！】` : "";
@@ -168,7 +193,10 @@
         aura: rule.aura,
         msg: `強化成功！+${item.enhance} へ到達 ${auraNote}`
       };
-    } else if (r < rule.success + rule.demote && item.enhance > 0) {
+    } else if (
+      (debugForgeMode === "always_demote" || r < rule.success + rule.demote) &&
+      item.enhance > 0
+    ) {
       item.enhance = Math.max(0, item.enhance - 1);
       return {
         ok: true,
@@ -214,6 +242,7 @@
   }
 
   window.ABYSS_FORGE_GACHA = {
+    setDebugMode,
     rollGachaOnce,
     limitBreakSpirit,
     runGachaBatch,
