@@ -24,6 +24,7 @@
   let pausedByUi = false;
   let stairWarnCooldown = 0;
   let stairWarnTimer = null;
+  let ptHudCollapsed = false;
 
   function openRespawnConfirmPanel() {
     if (!active) return;
@@ -2578,48 +2579,50 @@
     if (roomEl)
       roomEl.textContent = roomMap[floorData.roomType] || "通常エリア";
 
+    // 階層バー右端に折りたたみボタン（＋／−）を配置
+    const floorBanner = document.querySelector(".floor-banner");
+    if (floorBanner && !document.getElementById("btn-toggle-pt-hud")) {
+      const tBtn = document.createElement("button");
+      tBtn.type = "button";
+      tBtn.id = "btn-toggle-pt-hud";
+      tBtn.style.cssText =
+        "margin-left:4px;padding:1px 6px;border-radius:6px;border:1px solid rgba(228,190,106,0.55);background:rgba(20,24,42,0.92);color:#f4cf72;font-size:11px;font-weight:900;line-height:1.2;cursor:pointer;pointer-events:auto;";
+      tBtn.title = "パーティー表示の折りたたみ";
+      tBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        ptHudCollapsed = !ptHudCollapsed;
+        updateHudDom();
+      });
+      floorBanner.appendChild(tBtn);
+    }
+    const togglePtBtn = document.getElementById("btn-toggle-pt-hud");
+    if (togglePtBtn) {
+      togglePtBtn.textContent = ptHudCollapsed ? "＋" : "−";
+    }
+
     const ptHud = document.getElementById("dng-party-hud");
     if (ptHud) {
-      ptHud.style.cssText =
-        "display:flex;flex-direction:column;gap:5px;margin-top:6px;max-width:236px;pointer-events:none;";
-
-      const getSpiritFxPath = (spId, star, jobId) => {
-        if (star >= 3) return `assets/img/fx_spirit_${spId}.webp`;
-        const grp =
-          {
-            blade: 1,
-            berserker: 1,
-            rogue: 1,
-            pyro: 2,
-            frost: 2,
-            aegis: 3,
-            priest: 3,
-            reaper: 4,
-            weaver: 4,
-            summoner: 4
-          }[jobId] || 1;
-        if (star === 2) return `assets/img/fx_spirit_star2_${grp}.webp`;
-        const meleeStar1 = new Set([
-          "blade",
-          "berserker",
-          "rogue",
-          "aegis",
-          "reaper"
-        ]);
-        return `assets/img/fx_spirit_star1_${meleeStar1.has(jobId) ? 1 : 2}.webp`;
+      const bannerWidth = floorBanner
+        ? Math.max(168, Math.round(floorBanner.getBoundingClientRect().width))
+        : 192;
+      ptHud.style.cssText = `display:flex;flex-direction:column;gap:3px;margin-top:4px;width:${bannerWidth}px;max-width:100%;pointer-events:auto;cursor:pointer;position:relative;z-index:6;`;
+      ptHud.onclick = (e) => {
+        e.stopPropagation();
+        if (window.ABYSS_SOUND) window.ABYSS_SOUND.playSe("click");
+        pausedByUi = true;
+        const backdrop = document.getElementById("modal-backdrop");
+        const titleEl = document.getElementById("modal-title");
+        const bodyEl = document.getElementById("modal-body");
+        if (backdrop && titleEl && bodyEl) {
+          titleEl.textContent = "パーティー＆ボス詳細（一時停止中）";
+          bodyEl.innerHTML = buildPartyDetailHtml();
+          const winEl = backdrop.querySelector(".modal-window");
+          if (winEl) winEl.classList.add("fixed-height");
+          backdrop.classList.remove("hidden");
+        }
       };
 
-      const renderUnitCard = (
-        name,
-        lv,
-        subLabel,
-        hp,
-        maxHp,
-        mp,
-        maxMp,
-        fxPath,
-        portraitPath
-      ) => {
+      const renderSlimUnitBar = (name, lv, hp, maxHp, mp, maxMp) => {
         const hpPct = Math.max(
           0,
           Math.min(100, (hp / Math.max(1, maxHp)) * 100)
@@ -2630,101 +2633,66 @@
         );
         const isDead = hp <= 0;
         return `
-          <div style="display:flex;align-items:center;gap:6px;background:rgba(10,12,22,0.84);border:1px solid ${isDead ? "rgba(255,77,109,0.5)" : "rgba(255,255,255,0.16)"};border-radius:8px;padding:4px 7px;backdrop-filter:blur(4px);opacity:${isDead ? "0.62" : "1"};">
-            <div style="position:relative;width:32px;height:38px;border-radius:6px;background:rgba(15,18,32,0.75);border:1px solid rgba(255,255,255,0.14);overflow:hidden;flex-shrink:0;display:flex;align-items:center;justify-content:center;">
-              <img src="${fxPath}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1;" onerror="this.style.display='none'" />
-              <img src="${portraitPath}" alt="" style="position:relative;z-index:2;width:100%;height:100%;object-fit:contain;" onerror="this.style.display='none'" />
-              <span style="position:absolute;font-size:8px;color:#94a3b8;z-index:0;">${escapeHtml(name.slice(0, 2))}</span>
+          <div style="background:rgba(10,12,22,0.84);border:1px solid ${isDead ? "rgba(255,77,109,0.55)" : "rgba(255,255,255,0.16)"};border-radius:6px;padding:2px 6px;backdrop-filter:blur(4px);opacity:${isDead ? "0.6" : "1"};">
+            <div style="display:flex;justify-content:space-between;align-items:baseline;gap:4px;font-size:9.5px;line-height:1.2;margin-bottom:2px;white-space:nowrap;overflow:hidden;">
+              <span style="overflow:hidden;text-overflow:ellipsis;color:#f8fafc;">
+                <strong>${escapeHtml(name)}</strong> <span style="color:#f4cf72;font-size:8.5px;">Lv.${lv}</span>
+              </span>
+              <span style="color:#cbd5e1;font-size:8.5px;flex-shrink:0;">${Math.ceil(hp)}/${maxHp}</span>
             </div>
-            <div style="flex:1;min-width:0;">
-              <div style="display:flex;align-items:baseline;gap:4px;font-size:10.5px;color:#f8fafc;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
-                <strong style="color:#fff;">${escapeHtml(name)}</strong>
-                <span style="color:#f4cf72;font-size:9.5px;font-weight:700;">Lv.${lv}</span>
-                <small style="color:#94a3b8;font-size:8.5px;">${escapeHtml(subLabel)}</small>
-              </div>
-              <div style="display:flex;align-items:center;gap:4px;margin-bottom:2px;">
-                <span style="font-size:8.5px;font-weight:800;color:#4ade80;width:14px;">HP</span>
-                <div style="flex:1;height:5px;background:rgba(255,255,255,0.14);border-radius:999px;overflow:hidden;">
-                  <div style="width:${hpPct}%;height:100%;background:linear-gradient(90deg,#22c55e,#4ade80);"></div>
-                </div>
-                <span style="font-size:8.5px;color:#e2e8f0;min-width:42px;text-align:right;">${Math.ceil(hp)}/${maxHp}</span>
-              </div>
-              <div style="display:flex;align-items:center;gap:4px;">
-                <span style="font-size:8.5px;font-weight:800;color:#60a5fa;width:14px;">MP</span>
-                <div style="flex:1;height:5px;background:rgba(255,255,255,0.14);border-radius:999px;overflow:hidden;">
-                  <div style="width:${mpPct}%;height:100%;background:linear-gradient(90deg,#3b82f6,#60a5fa);"></div>
-                </div>
-                <span style="font-size:8.5px;color:#e2e8f0;min-width:42px;text-align:right;">${Math.ceil(mp)}/${maxMp}</span>
-              </div>
+            <div style="height:4px;background:rgba(255,255,255,0.14);border-radius:999px;overflow:hidden;margin-bottom:1.5px;">
+              <div style="width:${hpPct}%;height:100%;background:linear-gradient(90deg,#22c55e,#4ade80);"></div>
+            </div>
+            <div style="height:2.5px;background:rgba(255,255,255,0.12);border-radius:999px;overflow:hidden;">
+              <div style="width:${mpPct}%;height:100%;background:linear-gradient(90deg,#3b82f6,#60a5fa);"></div>
             </div>
           </div>`;
       };
 
-      const gCode = st.player.gender === "female" ? "f" : "m";
-      const tSuffix =
-        st.player.jobTier >= 3 ? "_t3" : st.player.jobTier === 2 ? "_t2" : "";
-      let html = renderUnitCard(
-        st.player.name,
-        st.player.level,
-        comp.jobDisplayName || job.name,
-        playerEnt.hp,
-        playerEnt.maxHp,
-        playerEnt.mp,
-        playerEnt.maxMp,
-        `assets/img/fx_hero_${st.player.jobId}${tSuffix}.webp`,
-        `assets/img/hero_${gCode}_${st.player.jobId}${tSuffix}.webp`
-      );
-
-      followerEnts.forEach((f) => {
-        const spTpl = DATA.spirits.find((s) => s.id === f.id);
-        const jobId = spTpl ? spTpl.jobId : "blade";
-        const curMp = f.mp ?? f.maxMp ?? 1;
-        const maxMp = f.maxMp || 1;
-        html += renderUnitCard(
-          f.name,
-          f.lv,
-          `${f.jobName}`,
-          f.hp,
-          f.maxHp,
-          curMp,
-          maxMp,
-          getSpiritFxPath(f.id, f.star, jobId),
-          `assets/img/spirit_${f.id}.webp`
+      let html = "";
+      if (!ptHudCollapsed) {
+        html += renderSlimUnitBar(
+          st.player.name,
+          st.player.level,
+          playerEnt.hp,
+          playerEnt.maxHp,
+          playerEnt.mp,
+          playerEnt.maxMp
         );
-      });
+        followerEnts.forEach((f) => {
+          const curMp = f.mp ?? f.maxMp ?? 1;
+          const maxMp = f.maxMp || 1;
+          html += renderSlimUnitBar(f.name, f.lv, f.hp, f.maxHp, curMp, maxMp);
+        });
+      }
 
+      // BOSSバー：展開時はPT直下、折りたたみ時はそのまま階層バー直下（上部）へ自然に配置
       if (floorData.boss && floorData.boss.hp > 0) {
         const b = floorData.boss;
-        const bTpl = DATA.bosses.find((x) => x.id === b.tplId);
-        const bImg = bTpl ? bTpl.img : "";
         const bHpPct = Math.max(
           0,
           Math.min(100, (b.hp / Math.max(1, b.maxHp)) * 100)
         );
         html += `
-          <div style="margin-top:6px;padding-top:6px;border-top:1px dashed rgba(255,77,109,0.5);">
-            <div style="display:flex;align-items:center;gap:6px;background:rgba(46,10,20,0.92);border:1.5px solid #ff4d6d;border-radius:8px;padding:4px 7px;box-shadow:0 0 12px rgba(255,77,109,0.35);">
-              <div style="position:relative;width:32px;height:38px;border-radius:6px;background:rgba(16,6,12,0.85);border:1px solid rgba(255,77,109,0.55);overflow:hidden;flex-shrink:0;display:flex;align-items:center;justify-content:center;">
-                <img src="${escapeHtml(bImg)}" alt="" style="width:100%;height:100%;object-fit:contain;" onerror="this.style.display='none'" />
+          <div style="${ptHudCollapsed ? "" : "margin-top:4px;padding-top:4px;border-top:1px dashed rgba(255,77,109,0.5);"}">
+            <div style="background:rgba(46,10,20,0.92);border:1.5px solid #ff4d6d;border-radius:6px;padding:3px 6px;box-shadow:0 0 10px rgba(255,77,109,0.32);">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;font-size:9.5px;line-height:1.2;margin-bottom:2px;white-space:nowrap;overflow:hidden;">
+                <span style="overflow:hidden;text-overflow:ellipsis;color:#ffe4e6;">
+                  <span style="background:#e11d48;color:#fff;font-size:7.5px;font-weight:900;padding:0 3px;border-radius:3px;margin-right:3px;">BOSS</span><strong>${escapeHtml(b.name)}</strong>
+                </span>
+                <span style="color:#ffe4e6;font-size:8.5px;flex-shrink:0;">${Math.ceil(b.hp)}/${b.maxHp}</span>
               </div>
-              <div style="flex:1;min-width:0;">
-                <div style="display:flex;align-items:center;gap:4px;font-size:10.5px;color:#fff;margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
-                  <span style="background:#e11d48;color:#fff;font-size:8px;font-weight:900;padding:1px 4px;border-radius:4px;flex-shrink:0;">BOSS</span>
-                  <strong style="color:#ffe4e6;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(b.name)}</strong>
-                </div>
-                <div style="display:flex;align-items:center;gap:4px;">
-                  <span style="font-size:8.5px;font-weight:800;color:#fb7185;width:14px;">HP</span>
-                  <div style="flex:1;height:6px;background:rgba(0,0,0,0.55);border-radius:999px;overflow:hidden;">
-                    <div style="width:${bHpPct}%;height:100%;background:linear-gradient(90deg,#dc2626,#ff4d6d,#f4cf72);"></div>
-                  </div>
-                  <span style="font-size:8.5px;color:#ffe4e6;min-width:46px;text-align:right;">${Math.ceil(b.hp)}/${b.maxHp}</span>
-                </div>
+              <div style="height:5px;background:rgba(0,0,0,0.55);border-radius:999px;overflow:hidden;">
+                <div style="width:${bHpPct}%;height:100%;background:linear-gradient(90deg,#dc2626,#ff4d6d,#f4cf72);"></div>
               </div>
             </div>
           </div>`;
       }
 
-      ptHud.innerHTML = html;
+      if (ptHud.dataset.lastHtml !== html) {
+        ptHud.dataset.lastHtml = html;
+        ptHud.innerHTML = html;
+      }
     }
 
     const bossHud = document.getElementById("dng-boss-hud");
@@ -3161,6 +3129,154 @@
     `;
   }
 
+  function buildPartyDetailHtml() {
+    const st = STATE.get();
+    const comp = STATE.getPlayerComputedStats();
+    const p = st.player;
+    const gCode = p.gender === "female" ? "f" : "m";
+    const tSuffix = p.jobTier >= 3 ? "_t3" : p.jobTier === 2 ? "_t2" : "";
+    const heroImg = `assets/img/hero_${gCode}_${p.jobId}${tSuffix}.webp`;
+
+    const pEquipLines = (DATA.equipSlots || [])
+      .map((slot) => {
+        const uid = p.equipment && p.equipment[slot];
+        const eq = uid ? STATE.getEquipByUid(uid) : null;
+        return `<span style="font-size:10px;color:${eq ? "#e2e8f0" : "#64748b"};">${escapeHtml(slot)}:<b>${eq ? escapeHtml(eq.name) + (eq.enhance ? `+${eq.enhance}` : "") : "なし"}</b></span>`;
+      })
+      .join(" / ");
+
+    const pSkillsHtml = (comp.job.skillTree || [])
+      .map((sk) => {
+        const learned = p.level >= sk.lv;
+        return `
+          <div style="padding:4px 6px;border-radius:6px;background:rgba(255,255,255,${learned ? "0.05" : "0.02"});border-left:2.5px solid ${learned ? "#a78bfa" : "#475569"};opacity:${learned ? "1" : "0.58"};">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:10.5px;">
+              <span><strong style="color:${learned ? "#f8fafc" : "#94a3b8"};">${escapeHtml(sk.name)}</strong> <small style="color:#c4b5fd;">[${escapeHtml(sk.type || "技")} / MP:${sk.mp ?? 0}]</small></span>
+              <span style="font-size:9.5px;color:${learned ? "#4ade80" : "#94a3b8"};">${learned ? "習得済" : `Lv.${sk.lv}`}</span>
+            </div>
+            ${sk.desc ? `<div style="font-size:9.5px;color:#cbd5e1;margin-top:2px;line-height:1.35;">${escapeHtml(sk.desc)}</div>` : ""}
+          </div>`;
+      })
+      .join("");
+
+    let html = `
+      <div style="font-size:10.5px;color:#f4cf72;margin-bottom:4px;">
+        戦闘を一時停止しています ／ 閉じると再開します
+      </div>
+      <div class="card-dark" style="display:flex;flex-direction:column;gap:8px;border-color:rgba(56,189,248,0.5);">
+        <div style="display:flex;gap:10px;align-items:center;">
+          <div style="width:66px;aspect-ratio:3/4;border-radius:8px;overflow:hidden;border:1px solid rgba(255,255,255,0.2);background:rgba(10,12,22,0.8);flex-shrink:0;">
+            <img src="${heroImg}" alt="" style="width:100%;height:100%;object-fit:contain;" onerror="this.style.display='none'" />
+          </div>
+          <div style="flex:1;min-width:0;font-size:11px;line-height:1.45;">
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <strong style="font-size:13px;color:#fff;">${escapeHtml(p.name)}</strong>
+              <span class="lv-tag">Lv.${p.level}</span>
+            </div>
+            <div style="color:#e4be6a;">${escapeHtml(comp.jobDisplayName || comp.job.name)} / ${escapeHtml(comp.buildName)}</div>
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:2px 6px;font-size:10px;background:rgba(8,10,18,0.6);padding:4px 6px;border-radius:6px;margin-top:4px;color:#cbd5e1;">
+              <span>HP <b>${Math.ceil(playerEnt.hp)}/${playerEnt.maxHp}</b></span>
+              <span>MP <b>${Math.ceil(playerEnt.mp)}/${playerEnt.maxMp}</b></span>
+              <span>攻 <b>${playerEnt.atk}</b></span>
+              <span>防 <b>${playerEnt.def}</b></span>
+              <span>速 <b>${playerEnt.spd.toFixed(2)}</b></span>
+              <span>残SP <b>${p.sp || 0}</b></span>
+            </div>
+            <div style="font-size:9.5px;color:#94a3b8;margin-top:3px;">
+              振分：VIT ${p.stats?.vit || 0} / MND ${p.stats?.mnd || 0} / STR ${p.stats?.str || 0} / AGI ${p.stats?.agi || 0}
+            </div>
+          </div>
+        </div>
+        <div style="font-size:10px;color:#cbd5e1;line-height:1.45;background:rgba(8,10,18,0.5);padding:5px 7px;border-radius:6px;">
+          <div style="color:#f4cf72;font-weight:700;margin-bottom:2px;">▼ 職業特徴・装備</div>
+          <div>${escapeHtml(comp.job.desc || "")}</div>
+          <div style="margin-top:3px;">${pEquipLines}</div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:4px;">
+          <div style="font-size:10px;color:#c4b5fd;font-weight:700;">▼ パッシブ／アクティブ・魔法スキル</div>
+          ${pSkillsHtml || '<div style="font-size:10px;color:#94a3b8;">なし</div>'}
+        </div>
+      </div>`;
+
+    followerEnts.forEach((f) => {
+      const sv = STATE.getSpiritComputedStats(f.id);
+      const sp = sv.spirit;
+      const eqMap = (st.spiritEquips && st.spiritEquips[f.id]) || {};
+      const eqCount = Object.values(eqMap).filter(Boolean).length;
+      const spSkillsHtml = (sp.skills || [])
+        .map((sk) => {
+          const learned = f.lv >= (sk.lv || 1);
+          return `
+            <div style="padding:4px 6px;border-radius:6px;background:rgba(255,255,255,${learned ? "0.05" : "0.02"});border-left:2.5px solid ${learned ? "#e4be6a" : "#475569"};opacity:${learned ? "1" : "0.58"};">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:10.5px;">
+                <span><strong style="color:${learned ? "#f8fafc" : "#94a3b8"};">${escapeHtml(sk.name)}</strong> <small style="color:#fde68a;">[${escapeHtml(sk.type || "技")}${sk.mp != null ? ` / MP:${sk.mp}` : ""}]</small></span>
+                <span style="font-size:9.5px;color:${learned ? "#4ade80" : "#94a3b8"};">${learned ? "習得済" : `Lv.${sk.lv}`}</span>
+              </div>
+              ${sk.desc ? `<div style="font-size:9.5px;color:#cbd5e1;margin-top:2px;line-height:1.35;">${escapeHtml(sk.desc)}</div>` : ""}
+            </div>`;
+        })
+        .join("");
+
+      html += `
+        <div class="card-dark" style="display:flex;flex-direction:column;gap:8px;">
+          <div style="display:flex;gap:10px;align-items:center;">
+            <div style="width:66px;aspect-ratio:3/4;border-radius:8px;overflow:hidden;border:1px solid rgba(255,255,255,0.2);background:rgba(10,12,22,0.8);flex-shrink:0;">
+              <img src="assets/img/spirit_${f.id}.webp" alt="" style="width:100%;height:100%;object-fit:contain;" onerror="this.style.display='none'" />
+            </div>
+            <div style="flex:1;min-width:0;font-size:11px;line-height:1.45;">
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                <strong style="font-size:13px;color:#fff;">${escapeHtml(f.name)}</strong>
+                <span class="lv-tag">Lv.${f.lv}</span>
+                <span style="font-size:10px;color:#f4cf72;">+${sv.own.lb || 0}凸</span>
+              </div>
+              <div style="color:#e4be6a;">${escapeHtml(f.jobName)}（★${f.star}） / 装備 ${eqCount}/7</div>
+              <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:2px 6px;font-size:10px;background:rgba(8,10,18,0.6);padding:4px 6px;border-radius:6px;margin-top:4px;color:#cbd5e1;">
+                <span>HP <b>${Math.ceil(f.hp)}/${f.maxHp}</b></span>
+                <span>MP <b>${Math.ceil(f.mp ?? f.maxMp)}/${f.maxMp}</b></span>
+                <span>攻 <b>${sv.atk}</b></span>
+                <span>防 <b>${sv.def}</b></span>
+                <span>速 <b>${sv.spd.toFixed(2)}</b></span>
+                <span>状態 <b>${f.hp > 0 ? "生存" : "不能"}</b></span>
+              </div>
+            </div>
+          </div>
+          <div style="font-size:10px;color:#a5b4fc;line-height:1.4;background:rgba(8,10,18,0.5);padding:5px 7px;border-radius:6px;">
+            <strong style="color:#fde68a;">▼ パッシブ特性：</strong>${escapeHtml(sp.trait || "なし")}
+          </div>
+          <div style="display:flex;flex-direction:column;gap:4px;">
+            <div style="font-size:10px;color:#fde68a;font-weight:700;">▼ 習得スキル・魔法</div>
+            ${spSkillsHtml || '<div style="font-size:10px;color:#94a3b8;">なし</div>'}
+          </div>
+        </div>`;
+    });
+
+    if (floorData.boss && floorData.boss.hp > 0) {
+      const b = floorData.boss;
+      const bTpl = DATA.bosses.find((x) => x.id === b.tplId);
+      html += `
+        <div class="card-dark" style="display:flex;flex-direction:column;gap:8px;border-color:#ff4d6d;background:rgba(46,10,20,0.92);">
+          <div style="display:flex;gap:10px;align-items:center;">
+            <div style="width:66px;aspect-ratio:1/1;border-radius:8px;overflow:hidden;border:1px solid rgba(255,77,109,0.6);background:rgba(16,6,12,0.85);flex-shrink:0;">
+              <img src="${escapeHtml(bTpl ? bTpl.img : "")}" alt="" style="width:100%;height:100%;object-fit:contain;" onerror="this.style.display='none'" />
+            </div>
+            <div style="flex:1;min-width:0;font-size:11px;line-height:1.45;">
+              <div><span style="background:#e11d48;color:#fff;font-size:9px;font-weight:900;padding:1px 5px;border-radius:4px;margin-right:4px;">BOSS</span><strong style="color:#ffe4e6;">${escapeHtml(b.name)}</strong></div>
+              <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:2px 8px;font-size:10px;background:rgba(12,4,8,0.6);padding:4px 6px;border-radius:6px;margin-top:4px;color:#ffe4e6;">
+                <span>HP <b>${Math.ceil(b.hp)}/${b.maxHp}</b></span>
+                <span>速 <b>${(b.spd || 0.95).toFixed(2)}</b></span>
+                <span>攻 <b>${b.atk}</b></span>
+                <span>防 <b>${b.def}</b></span>
+              </div>
+            </div>
+          </div>
+          ${bTpl && bTpl.desc ? `<div style="font-size:10.5px;color:#fecdd3;line-height:1.45;"><strong>▼ 特徴・解説：</strong>${escapeHtml(bTpl.desc)}</div>` : ""}
+          ${bTpl && bTpl.lore ? `<div style="font-size:10px;color:#cbd5e1;line-height:1.4;">${escapeHtml(bTpl.lore)}</div>` : ""}
+        </div>`;
+    }
+
+    return html;
+  }
+
   window.ABYSS_DUNGEON = {
     start,
     stop,
@@ -3169,6 +3285,7 @@
     useConsumableInDungeon,
     buildFullMapHtml,
     buildFullLogHtml,
+    buildPartyDetailHtml,
     refreshParty: syncPartyEntities,
     refreshBgm: playDungeonBgm,
     setPaused: (flag) => {

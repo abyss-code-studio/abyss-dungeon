@@ -1462,9 +1462,13 @@ body {
 
 /* 左上PT詳細：名前/Lv/職業/ビルド＋下にHP/MPバー */
 .dng-party-hud {
+  position: relative;
+  z-index: 6;
   display: flex;
   flex-direction: column;
   gap: 4px;
+  pointer-events: auto !important;
+  cursor: pointer;
 }
 
 .pt-unit-block {

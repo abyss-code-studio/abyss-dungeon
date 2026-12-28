@@ -3651,6 +3651,20 @@
       openModal("戦闘ログ履歴（一時停止中）", html, { fixedHeight: true });
     });
 
+    document.getElementById("dng-party-hud")?.addEventListener("click", () => {
+      if (SOUND) SOUND.playSe("click");
+      if (DUNGEON && typeof DUNGEON.setPaused === "function") {
+        DUNGEON.setPaused(true);
+      }
+      const html =
+        DUNGEON && typeof DUNGEON.buildPartyDetailHtml === "function"
+          ? DUNGEON.buildPartyDetailHtml()
+          : "<p>パーティー情報がありません。</p>";
+      openModal("パーティー＆ボス詳細（一時停止中）", html, {
+        fixedHeight: true
+      });
+    });
+
     document.getElementById("btn-modal-home")?.addEventListener("click", () => {
       if (SOUND) SOUND.playSe("click");
       closeModal();
