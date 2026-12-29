@@ -25,6 +25,7 @@
   let stairWarnCooldown = 0;
   let stairWarnTimer = null;
   let ptHudCollapsed = false;
+  let selectedEnemyUid = null;
 
   function openRespawnConfirmPanel() {
     if (!active) return;
@@ -2928,6 +2929,16 @@
         ctx.lineWidth = en.enraged ? 1.8 : 1;
         ctx.strokeRect(en.x - barW / 2 - 1, barY - 1, barW + 2, barH + 2);
       }
+      if (selectedEnemyUid && en.uid === selectedEnemyUid) {
+        ctx.save();
+        ctx.strokeStyle = en.isRareMob ? "#38bdf8" : "#facc15";
+        ctx.lineWidth = 2.2;
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath();
+        ctx.arc(en.x, en.y, en.radius + 9, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
       drawStatusBadges(en, en.x, barY - 8);
     });
 
@@ -3173,6 +3184,51 @@
               </div>
               <div style="height:5px;background:rgba(0,0,0,0.55);border-radius:999px;overflow:hidden;">
                 <div style="width:${bHpPct}%;height:100%;background:linear-gradient(90deg,#dc2626,#ff4d6d,#f4cf72);"></div>
+              </div>
+            </div>
+          </div>`;
+      }
+
+      // 選択中の雑魚／レアモブバー（タップ選択時）
+      const selEn = selectedEnemyUid
+        ? floorData.enemies.find(
+            (e) => e.uid === selectedEnemyUid && e.hp > 0 && !e.isBoss
+          )
+        : null;
+      if (selectedEnemyUid && !selEn) selectedEnemyUid = null;
+      if (selEn) {
+        const sTpl = selEn.isRareMob
+          ? (DATA.rareMobs || []).find((m) => m.id === selEn.tplId)
+          : DATA.mobs.find((m) => m.id === selEn.tplId);
+        const sHpPct = Math.max(
+          0,
+          Math.min(100, (selEn.hp / Math.max(1, selEn.maxHp)) * 100)
+        );
+        const elemMap = {
+          fire: "火",
+          ice: "氷",
+          holy: "聖",
+          dark: "闇",
+          grass: "草",
+          waste: "荒",
+          lava: "溶",
+          none: "無"
+        };
+        const weakTxt =
+          sTpl && sTpl.weakElem && sTpl.weakElem !== "none"
+            ? `弱:${elemMap[sTpl.weakElem] || sTpl.weakElem}`
+            : "弱:無";
+        html += `
+          <div style="margin-top:4px;padding-top:4px;border-top:1px dashed rgba(250,204,21,0.45);">
+            <div style="background:${selEn.isRareMob ? "rgba(12,32,56,0.92)" : "rgba(28,22,12,0.92)"};border:1.5px solid ${selEn.isRareMob ? "#38bdf8" : "#facc15"};border-radius:6px;padding:3px 6px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;font-size:9.5px;line-height:1.2;margin-bottom:2px;white-space:nowrap;overflow:hidden;">
+                <span style="overflow:hidden;text-overflow:ellipsis;color:#fef9c3;">
+                  <span style="background:${selEn.isRareMob ? "#0284c7" : "#ca8a04"};color:#fff;font-size:7.5px;font-weight:900;padding:0 3px;border-radius:3px;margin-right:3px;">${selEn.isRareMob ? "RARE" : "MOB"}</span><strong>${escapeHtml(selEn.name)}</strong>
+                </span>
+                <span style="color:#fde68a;font-size:8px;flex-shrink:0;">${weakTxt} ${Math.ceil(selEn.hp)}/${selEn.maxHp}</span>
+              </div>
+              <div style="height:4.5px;background:rgba(0,0,0,0.55);border-radius:999px;overflow:hidden;">
+                <div style="width:${sHpPct}%;height:100%;background:${selEn.isRareMob ? "linear-gradient(90deg,#0ea5e9,#7dd3fc)" : "linear-gradient(90deg,#ca8a04,#fde047)"};"></div>
               </div>
             </div>
           </div>`;
@@ -3459,6 +3515,34 @@
       canvas.addEventListener("touchend", () => {
         pinchState.active = false;
       });
+
+      canvas.addEventListener("pointerdown", (e) => {
+        if (!active || pausedByUi) return;
+        const rect = canvas.getBoundingClientRect();
+        const st = STATE.get();
+        const zoom = st.settings.zoom || 1.0;
+        const sx = e.clientX - rect.left;
+        const sy = e.clientY - rect.top;
+        const worldX = camera.x + sx / zoom;
+        const worldY = camera.y + sy / zoom;
+        let hit = null;
+        let bestD = 34;
+        floorData.enemies.forEach((en) => {
+          if (en.hp <= 0) return;
+          const d = Math.hypot(en.x - worldX, en.y - worldY);
+          if (d < en.radius + 18 && d < bestD) {
+            bestD = d;
+            hit = en;
+          }
+        });
+        if (hit && !hit.isBoss) {
+          selectedEnemyUid = hit.uid;
+          updateHudDom();
+        } else if (!hit) {
+          selectedEnemyUid = null;
+          updateHudDom();
+        }
+      });
     }
 
     const stickZone = document.getElementById("virtual-stick-zone");
@@ -3739,9 +3823,28 @@
           </div>`;
       });
 
+      const elemMap = {
+        fire: "火",
+        ice: "氷",
+        holy: "聖",
+        dark: "闇",
+        grass: "草",
+        waste: "荒",
+        lava: "溶",
+        none: "無"
+      };
       if (floorData.boss && floorData.boss.hp > 0) {
         const b = floorData.boss;
         const bTpl = DATA.bosses.find((x) => x.id === b.tplId);
+        const bSkillsHtml =
+          bTpl && Array.isArray(bTpl.skills)
+            ? bTpl.skills
+                .map(
+                  (sk) =>
+                    `<div style="padding:4px 6px;border-radius:6px;background:rgba(12,4,8,0.55);border-left:2.5px solid #ff4d6d;font-size:10px;color:#ffe4e6;"><strong>${escapeHtml(sk.name)}</strong> <small style="color:#fda4af;">[${escapeHtml(sk.type || "技")} / CT:${sk.ct ?? "-"}s${sk.telegraph ? ` / 予兆:${sk.telegraph}s` : ""}]</small><div style="color:#fecdd3;margin-top:1px;">${escapeHtml(sk.desc || "")}</div></div>`
+                )
+                .join("")
+            : "";
         sHtml += `
           <div class="card-dark" style="display:flex;flex-direction:column;gap:8px;border-color:#ff4d6d;background:rgba(46,10,20,0.92);">
             <div style="display:flex;gap:10px;align-items:center;">
@@ -3754,6 +3857,7 @@
                   <strong style="color:#ffe4e6;">${escapeHtml(b.name)}</strong>
                   ${b.enraged ? '<span style="background:#facc15;color:#141008;font-size:8.5px;font-weight:900;padding:1px 4px;border-radius:4px;margin-left:4px;">発狂中</span>' : ""}
                 </div>
+                <div style="font-size:9.5px;color:#fde68a;margin-top:2px;">属性：${elemMap[bTpl?.elem] || "無"} ／ 弱点：${elemMap[bTpl?.weakElem] || "無"}(×1.25)</div>
                 <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:2px 8px;font-size:10px;background:rgba(12,4,8,0.6);padding:4px 6px;border-radius:6px;margin-top:4px;color:#ffe4e6;">
                   <span>HP <b>${Math.ceil(b.hp)}/${b.maxHp}</b></span>
                   <span>速 <b>${(b.spd || 0.95).toFixed(2)}</b></span>
@@ -3762,11 +3866,56 @@
                 </div>
               </div>
             </div>
-            <div style="font-size:10px;color:#fde047;background:rgba(12,4,8,0.55);padding:5px 7px;border-radius:6px;">
-              <strong>▼ ギミック・発狂：</strong>HP50%以下で発狂（ATK×1.2・SPD×1.15）。凍結0.8s・気絶0.5sの短縮耐性あり。
+            <div style="font-size:10px;color:#fde047;background:rgba(12,4,8,0.55);padding:5px 7px;border-radius:6px;line-height:1.4;">
+              <strong>▼ 発狂・耐性：</strong>${escapeHtml(bTpl?.enrage?.desc || "HP50%以下で発狂（ATK×1.2・SPD×1.15）")} ／ ${escapeHtml(bTpl?.resist || "凍結0.8s・気絶0.5sの短縮耐性あり")}
             </div>
+            ${bSkillsHtml ? `<div style="display:flex;flex-direction:column;gap:4px;"><div style="font-size:10px;color:#fda4af;font-weight:700;">▼ 固有技・赤予兆</div>${bSkillsHtml}</div>` : ""}
             ${bTpl && bTpl.desc ? `<div style="font-size:10.5px;color:#fecdd3;line-height:1.45;"><strong>▼ 特徴・解説：</strong>${escapeHtml(bTpl.desc)}</div>` : ""}
             ${bTpl && bTpl.lore ? `<div style="font-size:10px;color:#cbd5e1;line-height:1.4;">${escapeHtml(bTpl.lore)}</div>` : ""}
+          </div>`;
+      }
+
+      const selEn = selectedEnemyUid
+        ? floorData.enemies.find(
+            (e) => e.uid === selectedEnemyUid && e.hp > 0 && !e.isBoss
+          )
+        : null;
+      if (selEn) {
+        const eTpl = selEn.isRareMob
+          ? (DATA.rareMobs || []).find((m) => m.id === selEn.tplId)
+          : DATA.mobs.find((m) => m.id === selEn.tplId);
+        const eSkillsHtml =
+          eTpl && Array.isArray(eTpl.skills)
+            ? eTpl.skills
+                .map(
+                  (sk) =>
+                    `<div style="padding:4px 6px;border-radius:6px;background:rgba(8,10,18,0.55);border-left:2.5px solid ${selEn.isRareMob ? "#38bdf8" : "#facc15"};font-size:10px;color:#f8fafc;"><strong>${escapeHtml(sk.name)}</strong> <small style="color:#fde68a;">[${escapeHtml(sk.type || "技")} / CT:${sk.ct ?? "-"}s${sk.telegraph ? ` / 予兆:${sk.telegraph}s` : ""}]</small><div style="color:#cbd5e1;margin-top:1px;">${escapeHtml(sk.desc || "")}</div></div>`
+                )
+                .join("")
+            : "";
+        sHtml += `
+          <div class="card-dark" style="display:flex;flex-direction:column;gap:8px;border-color:${selEn.isRareMob ? "#38bdf8" : "#facc15"};">
+            <div style="display:flex;gap:10px;align-items:center;">
+              <div style="width:54px;aspect-ratio:1/1;border-radius:8px;overflow:hidden;border:1px solid rgba(255,255,255,0.2);background:rgba(10,12,22,0.85);flex-shrink:0;">
+                <img src="${escapeHtml(eTpl ? eTpl.img : "")}" alt="" style="width:100%;height:100%;object-fit:contain;" onerror="this.style.display='none'" />
+              </div>
+              <div style="flex:1;min-width:0;font-size:11px;line-height:1.45;">
+                <div>
+                  <span style="background:${selEn.isRareMob ? "#0284c7" : "#ca8a04"};color:#fff;font-size:8.5px;font-weight:900;padding:1px 4px;border-radius:4px;margin-right:4px;">${selEn.isRareMob ? "RARE" : "MOB"}</span>
+                  <strong style="color:#fff;">${escapeHtml(selEn.name)}</strong>
+                </div>
+                <div style="font-size:9.5px;color:#fde68a;margin-top:2px;">属性：${elemMap[eTpl?.elem] || "無"} ／ 弱点：${elemMap[eTpl?.weakElem] || "無"}${eTpl?.weakElem && eTpl.weakElem !== "none" ? "(×1.25)" : ""}</div>
+                <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:2px 8px;font-size:10px;background:rgba(8,10,18,0.6);padding:4px 6px;border-radius:6px;margin-top:4px;color:#e2e8f0;">
+                  <span>HP <b>${Math.ceil(selEn.hp)}/${selEn.maxHp}</b></span>
+                  <span>速 <b>${(selEn.spd || 1).toFixed(2)}</b></span>
+                  <span>攻 <b>${selEn.atk}</b></span>
+                  <span>防 <b>${selEn.def}</b></span>
+                </div>
+              </div>
+            </div>
+            ${eTpl && eTpl.passive ? `<div style="font-size:10px;color:#fde68a;background:rgba(8,10,18,0.55);padding:5px 7px;border-radius:6px;"><strong>▼ パッシブ・特性：</strong>${escapeHtml(eTpl.passive)}</div>` : ""}
+            ${eSkillsHtml ? `<div style="display:flex;flex-direction:column;gap:4px;"><div style="font-size:10px;color:#fde68a;font-weight:700;">▼ 固有技</div>${eSkillsHtml}</div>` : ""}
+            ${eTpl && eTpl.desc ? `<div style="font-size:10px;color:#cbd5e1;line-height:1.45;">${escapeHtml(eTpl.desc)}</div>` : ""}
           </div>`;
       }
       return sHtml;

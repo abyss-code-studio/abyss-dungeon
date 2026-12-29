@@ -2707,12 +2707,14 @@ window.ABYSS_DATA = {
     boss: "assets/img/bg_room_boss.webp"
   },
 
-  // Step 2-B: 経験値・金策レアモブ全6種（無属性・青/黄オーラ・MH/お宝部屋高率）
+  // Step 2-B/2-C: 経験値・金策レアモブ全6種（無属性・青/黄オーラ・MH/お宝部屋高率）
   rareMobs: [
     {
       id: "mob_exp_s",
       kind: "exp",
       size: "s",
+      elem: "none",
+      weakElem: "none",
       name: "蒼輝のスライム（小）",
       hp: 60,
       atk: 4,
@@ -2724,12 +2726,23 @@ window.ABYSS_DATA = {
       stoneDrop: 0,
       auraColor: "#38bdf8",
       img: "assets/img/mob_exp_s.webp",
-      desc: "淡い蒼のオーラを纏った希少な経験値魔物（小）。素早く回避が高いが、倒すと大量の経験値を得る。"
+      passive: "【無】回避率35%・高速移動(SPD1.55)。撃破報酬：EXP×4 / G×1",
+      skills: [
+        {
+          name: "蒼輝の体当たり",
+          type: "物理",
+          ct: 2.0,
+          desc: "【無】ATK100%の軽量体当たり。"
+        }
+      ],
+      desc: "淡い蒼のオーラを纏った希少な経験値魔物（小）。回避率35%・SPD1.55と素早いが、倒すとEXP×4を得る。"
     },
     {
       id: "mob_exp_m",
       kind: "exp",
       size: "m",
+      elem: "none",
+      weakElem: "none",
       name: "蒼輝のウィスプ（中）",
       hp: 110,
       atk: 6,
@@ -2741,12 +2754,24 @@ window.ABYSS_DATA = {
       stoneDrop: 1,
       auraColor: "#0ea5e9",
       img: "assets/img/mob_exp_m.webp",
-      desc: "青い光の粒子を撒き散らす中型の経験値魔物。逃げ足が非常に速い。"
+      passive:
+        "【無】回避率42%・高速移動(SPD1.75)。撃破報酬：EXP×10 / G×1.5 / 錬成石+1",
+      skills: [
+        {
+          name: "蒼輝パルス",
+          type: "魔法",
+          ct: 2.5,
+          desc: "【無】ATK110%の魔力弾。"
+        }
+      ],
+      desc: "青い光の粒子を撒き散らす中型の経験値魔物。回避率42%・SPD1.75。撃破でEXP×10・G×1.5・錬成石+1。"
     },
     {
       id: "mob_exp_l",
       kind: "exp",
       size: "l",
+      elem: "none",
+      weakElem: "none",
       name: "蒼輝の結晶獣（大）",
       hp: 180,
       atk: 10,
@@ -2758,12 +2783,24 @@ window.ABYSS_DATA = {
       stoneDrop: 2,
       auraColor: "#7dd3fc",
       img: "assets/img/mob_exp_l.webp",
-      desc: "深淵の経験が結晶化した大希少魔物。撃破できれば飛躍的な成長をもたらす。"
+      passive:
+        "【無】回避率48%・超高速移動(SPD1.90)。撃破報酬：EXP×25 / G×2 / 錬成石+2",
+      skills: [
+        {
+          name: "結晶突進",
+          type: "物理",
+          ct: 3.0,
+          desc: "【無】ATK120%の突進。"
+        }
+      ],
+      desc: "深淵の経験が結晶化した大希少魔物。回避率48%・SPD1.90。撃破でEXP×25・G×2・錬成石+2。"
     },
     {
       id: "mob_gold_s",
       kind: "gold",
       size: "s",
+      elem: "none",
+      weakElem: "none",
       name: "黄金のコインスライム（小）",
       hp: 45,
       atk: 4,
@@ -2775,12 +2812,23 @@ window.ABYSS_DATA = {
       stoneDrop: 0,
       auraColor: "#facc15",
       img: "assets/img/mob_gold_s.webp",
-      desc: "金色のオーラを放つ硬い希少魔物（小）。防御が高いがHPは低く、多額のゴールドを落とす。"
+      passive: "【無】高防御(DEF26)・回避率8%。撃破報酬：G×5 / EXP×1.2",
+      skills: [
+        {
+          name: "コインタックル",
+          type: "物理",
+          ct: 2.5,
+          desc: "【無】ATK100%の体当たり。"
+        }
+      ],
+      desc: "金色のオーラを放つ硬い希少魔物（小）。DEF26と硬いがHP45と低く、撃破でG×5・EXP×1.2。"
     },
     {
       id: "mob_gold_m",
       kind: "gold",
       size: "m",
+      elem: "none",
+      weakElem: "none",
       name: "黄金のトレジャーゴブリン（中）",
       hp: 75,
       atk: 8,
@@ -2792,12 +2840,24 @@ window.ABYSS_DATA = {
       stoneDrop: 2,
       auraColor: "#eab308",
       img: "assets/img/mob_gold_m.webp",
-      desc: "財宝を抱えて走る黄金の中型魔物。ゴールドに加えて錬成石も落とす。"
+      passive:
+        "【無】高防御(DEF38)・回避率12%。撃破報酬：G×12 / EXP×1.5 / 錬成石+2",
+      skills: [
+        {
+          name: "財宝投げ",
+          type: "物理",
+          ct: 3.0,
+          desc: "【無】ATK115%の投擲。"
+        }
+      ],
+      desc: "財宝を抱えて走る黄金の中型魔物。DEF38・HP75。撃破でG×12・EXP×1.5・錬成石+2。"
     },
     {
       id: "mob_gold_l",
       kind: "gold",
       size: "l",
+      elem: "none",
+      weakElem: "none",
       name: "黄金のミミックロード（大）",
       hp: 125,
       atk: 12,
@@ -2809,71 +2869,255 @@ window.ABYSS_DATA = {
       stoneDrop: 5,
       auraColor: "#fde047",
       img: "assets/img/mob_gold_l.webp",
-      desc: "眩い黄金のオーラを纏った極大の金策魔物。大量のゴールドと錬成石の宝庫。"
+      passive:
+        "【無】超高防御(DEF52)・回避率15%。撃破報酬：G×30 / EXP×2 / 錬成石+5",
+      skills: [
+        {
+          name: "黄金の噛みつき",
+          type: "物理",
+          ct: 3.0,
+          desc: "【無】ATK130%の重撃。"
+        }
+      ],
+      desc: "眩い黄金のオーラを纏った極大の金策魔物。DEF52・HP125。撃破でG×30・EXP×2・錬成石+5。"
     }
   ],
 
-  // Step 2-B: 2次・3次職 固有パッシブ＆特別アクティブ / 極意アクティブ
+  // Step 2-B/2-C: 2次・3次職 固有パッシブ＆特別アクティブ / 極意アクティブ（dungeon.js参照構造へ統一）
   jobTierSkills: {
     blade: {
-      p2: "連撃の極意：連続ヒットで会心率UP(最大+25%)",
-      p3: "斬閃共鳴：会心時、中距離に斬撃波追加",
-      a2: "真空・二連斬",
-      a3: "天翔・無限剣域"
+      t2Passive: {
+        name: "連撃の極意",
+        desc: "連続ヒットで会心率+5%ずつ上昇（最大+25%・上限75%）。"
+      },
+      t3Passive: {
+        name: "斬閃共鳴",
+        desc: "会心発生時、中距離へATK80%の斬撃波を追加発動。"
+      },
+      t2Active: {
+        name: "真空・二連斬",
+        type: "スキル",
+        mp: 22,
+        ct: 7.0,
+        desc: "【無】防御20%貫通のATK145%×2連撃（計290%）。"
+      },
+      t3Active: {
+        name: "天翔・無限剣域",
+        type: "極意スキル",
+        mp: 55,
+        ct: 15.0,
+        desc: "【無】全域へATK95%×7連撃（計665%）＋必中・防御30%貫通。"
+      }
     },
     berserker: {
-      p2: "背水の闘気：HP1%減毎にATK+0.8%",
-      p3: "不屈の暴走：撃破で5秒ATK+20%・速度+15%",
-      a2: "アビス・スマッシュ",
-      a3: "終末の覇王撃"
+      t2Passive: { name: "背水の闘気", desc: "自身HP1%減少ごとにATK+0.8%。" },
+      t3Passive: {
+        name: "不屈の暴走",
+        desc: "敵撃破時に5秒間、ATK+20%・移動/攻撃速度+15%。"
+      },
+      t2Active: {
+        name: "アビス・スマッシュ",
+        type: "スキル",
+        mp: 22,
+        ct: 7.5,
+        desc: "【無】周囲へATK310%薙ぎ払い＋防御破砕(DEF-25%/6秒・ボス-15%)。"
+      },
+      t3Active: {
+        name: "終末の覇王撃",
+        type: "極意スキル",
+        mp: 52,
+        ct: 16.0,
+        desc: "【無】極大範囲へATK680%重撃＋与ダメの15%をHP吸収。"
+      }
     },
     pyro: {
-      p2: "延焼の理：火傷中の敵への炎ダメ+30%",
-      p3: "起爆連鎖：火傷敵撃破で周囲に大爆発",
-      a2: "フレイム・ヴォルテクス",
-      a3: "インフェルノ・ノヴァ"
+      t2Passive: {
+        name: "延焼の理",
+        desc: "火傷状態の敵への炎属性ダメージ+30%。"
+      },
+      t3Passive: {
+        name: "起爆連鎖",
+        desc: "火傷状態の敵を撃破時、周囲へ魔力90%の炎爆発。"
+      },
+      t2Active: {
+        name: "フレイム・ヴォルテクス",
+        type: "火魔法",
+        mp: 26,
+        ct: 7.5,
+        desc: "【火】魔力300%の炎柱＋火傷2層(毎秒HP1.5%/6秒・ボス係数0.5)。"
+      },
+      t3Active: {
+        name: "インフェルノ・ノヴァ",
+        type: "極意魔法",
+        mp: 60,
+        ct: 16.0,
+        desc: "【火】全域へ魔力700%超爆炎＋火傷3層(8秒)・撃破時連鎖爆発。"
+      }
     },
     frost: {
-      p2: "凍気浸透：攻撃毎に敵の移動・攻速-15%",
-      p3: "零度処刑：凍結敵への会心ダメ+50%",
-      a2: "アイシクル・プリズン",
-      a3: "アブソリュート・ゼロ"
+      t2Passive: {
+        name: "凍気浸透",
+        desc: "攻撃命中ごとに敵の移動・攻撃速度-15%(5秒)。"
+      },
+      t3Passive: {
+        name: "零度処刑",
+        desc: "凍結状態の敵への会心ダメージ+50%(上限350%)。"
+      },
+      t2Active: {
+        name: "アイシクル・プリズン",
+        type: "氷魔法",
+        mp: 26,
+        ct: 8.0,
+        desc: "【氷】敵群へ魔力290%＋確定凍結(2.0秒/ボス0.8秒)。"
+      },
+      t3Active: {
+        name: "アブソリュート・ゼロ",
+        type: "極意魔法",
+        mp: 58,
+        ct: 16.0,
+        desc: "【氷】全域へ魔力660%絶対凍結(2.5秒/ボス1.0秒)＋防破(6秒)。"
+      }
     },
     aegis: {
-      p2: "鉄壁の誓い：常時ヘイト+100%・被ダメ-15%",
-      p3: "守護反射陣：被弾時DEF比例反撃＆PTバリア",
-      a2: "アイアン・タウント",
-      a3: "神盾アルカディア"
+      t2Passive: {
+        name: "鉄壁の誓い",
+        desc: "常時ヘイト値+100%・受けるダメージ-15%。"
+      },
+      t3Passive: {
+        name: "守護反射陣",
+        desc: "被弾時にDEF80%相当の聖属性反撃＋PTへ最大HP5%バリア(4秒)。"
+      },
+      t2Active: {
+        name: "アイアン・タウント",
+        type: "防御スキル",
+        mp: 22,
+        ct: 8.0,
+        desc: "【聖/バフ】6秒間、強制挑発(ヘイト+200%)＋最大HP18%ガード結界。"
+      },
+      t3Active: {
+        name: "神盾・アルカディア",
+        type: "極意スキル",
+        mp: 52,
+        ct: 16.0,
+        desc: "【聖/極意】8秒間、PT全員の被ダメ-50%軽減＋被弾時DEF200%反撃。"
+      }
     },
     rogue: {
-      p2: "見切りの歩法：回避+20%・回避時確定反撃",
-      p3: "死角の牙：ヘイト極小・背後/奇襲ダメ+40%",
-      a2: "シャドウ・リープ",
-      a3: "ナイトメア・ダンス"
+      t2Passive: {
+        name: "見切りの歩法",
+        desc: "回避率+20%(上限65%)・回避成功時にATK120%確定反撃。"
+      },
+      t3Passive: {
+        name: "死角の牙",
+        desc: "ヘイト発生量-60%・背後/奇襲ダメージ+40%。"
+      },
+      t2Active: {
+        name: "シャドウ・リープ",
+        type: "忍術スキル",
+        mp: 20,
+        ct: 6.5,
+        desc: "【無】敵背後へ瞬移しATK290%の急所突き(会心率+30%)。"
+      },
+      t3Active: {
+        name: "ナイトメア・ダンス",
+        type: "極意スキル",
+        mp: 50,
+        ct: 15.0,
+        desc: "【無】無敵状態でATK105%×6連撃（計630%）＋確定会心。"
+      }
     },
     priest: {
-      p2: "慈愛の祈祷：回復時、対象DEF+15%(5秒)",
-      p3: "過剰聖壁：最大HP超過回復分をバリア化",
-      a2: "ホーリー・リヴァイブ",
-      a3: "セラフィムの奇跡"
+      t2Passive: {
+        name: "慈愛の祈祷",
+        desc: "回復魔法の対象にDEF+15%(5秒)を付与。"
+      },
+      t3Passive: {
+        name: "過剰聖壁",
+        desc: "最大HPを超過した回復分を最大HP20%までバリア化(6秒)。"
+      },
+      t2Active: {
+        name: "ホーリー・リヴァイブ",
+        type: "神聖魔法",
+        mp: 32,
+        ct: 10.0,
+        desc: "【聖/蘇生】味方1人をHP100%で即蘇生＋全状態異常解除。"
+      },
+      t3Active: {
+        name: "セラフィムの奇跡",
+        type: "極意魔法",
+        mp: 60,
+        ct: 16.0,
+        desc: "【聖/極意】PT全員をHP100%全回復＋全異常解除＋超過分バリア化。"
+      }
     },
     reaper: {
-      p2: "渇血の契約：与ダメの10%をHP吸収",
-      p3: "処刑の鎌：HP30%以下の敵へ与ダメ+45%",
-      a2: "ブラッド・リース",
-      a3: "クリムゾン・ハーベスト"
+      t2Passive: {
+        name: "渇血の契約",
+        desc: "与えたダメージの10%を常時HP吸収。"
+      },
+      t3Passive: {
+        name: "処刑の鎌",
+        desc: "HP30%以下の敵への与ダメージ+45%。"
+      },
+      t2Active: {
+        name: "ブラッド・リース",
+        type: "闇魔法",
+        mp: 24,
+        ct: 7.5,
+        desc: "【闇】広範囲へATK300%＋与ダメのHP18%・MP8%吸収。"
+      },
+      t3Active: {
+        name: "クリムゾン・ハーベスト",
+        type: "極意スキル",
+        mp: 55,
+        ct: 16.0,
+        desc: "【闇/極意】ATK650%特大吸血斬(25%吸収)＋2秒間不死(HP1耐え)。"
+      }
     },
     weaver: {
-      p2: "呪詛浸食：敵デバフ1個毎に被ダメ+10%",
-      p3: "厄災拡散：デバフ敵撃破で周囲へ全転移",
-      a2: "カース・フィールド",
-      a3: "アビス・カタストロフィ"
+      t2Passive: {
+        name: "呪詛浸食",
+        desc: "敵のデバフ1個ごとにPTの与ダメージ+10%。"
+      },
+      t3Passive: {
+        name: "厄災拡散",
+        desc: "デバフ中の敵を撃破時、周囲の敵へ全デバフを転移。"
+      },
+      t2Active: {
+        name: "カース・フィールド",
+        type: "呪詛魔法",
+        mp: 24,
+        ct: 8.0,
+        desc: "【闇】範囲へ魔力280%＋ATK/DEF-25%(6秒・ボス-15%)。"
+      },
+      t3Active: {
+        name: "アビス・カタストロフィ",
+        type: "極意魔法",
+        mp: 58,
+        ct: 16.0,
+        desc: "【闇/極意】全デバフ起爆で魔力600%特大ダメ＋ATK/DEF-30%(8秒)。"
+      }
     },
     summoner: {
-      p2: "精霊共鳴：召喚霊の攻撃力・耐久+35%",
-      p3: "双霊顕現：同時展開数+1体・全体バフ",
-      a2: "エレメンタル・レイジ",
-      a3: "ロード・オブ・スピリット"
+      t2Passive: { name: "精霊共鳴", desc: "召喚霊の攻撃力・耐久+35%。" },
+      t3Passive: {
+        name: "双霊顕現",
+        desc: "召喚霊の同時展開数+1体・PT全体ATK+10%。"
+      },
+      t2Active: {
+        name: "エレメンタル・レイジ",
+        type: "召喚魔法",
+        mp: 24,
+        ct: 7.5,
+        desc: "【無/召喚】全召喚霊が一斉突撃し魔力330%相当ダメージ。"
+      },
+      t3Active: {
+        name: "ロード・オブ・スピリット",
+        type: "極意魔法",
+        mp: 58,
+        ct: 16.0,
+        desc: "【無/極意】精霊王を顕現させ全域へ魔力660%＋PT全ステ+25%(10秒)。"
+      }
     }
   },
 
@@ -2881,130 +3125,241 @@ window.ABYSS_DATA = {
     {
       id: "mob_grass_01",
       biome: "grass",
+      elem: "grass",
+      weakElem: "fire",
       name: "深淵の草スライム",
       hp: 55,
       atk: 9,
       def: 3,
       spd: 0.9,
       img: "assets/img/mob_grass_slime.webp",
-      desc: "深淵の養分を吸って膨らんだ粘液生物。群れで迫り鈍足をもたらす。",
+      passive: "死後粘液：撃破時に周囲へ減速(移動/攻速-25%・4秒)を散布。",
+      skills: [
+        {
+          name: "粘液アタック",
+          type: "物理",
+          ct: 2.0,
+          desc: "【草】ATK100%の体当たり＋30%で減速(3秒)。"
+        }
+      ],
+      desc: "深淵の養分を吸って膨らんだ粘液生物。弱点：火(×1.25)。死後に鈍足粘液(移動/攻速-25%・4秒)を残す。",
       lore: "苔と魔力ゼリーが融合した深淵最下層の粘液魔物。",
       soundNote: "ぷるんとした粘着音と体当たりSE。"
     },
     {
       id: "mob_grass_02",
       biome: "grass",
+      elem: "grass",
+      weakElem: "fire",
       name: "腐食ゴブリン兵",
       hp: 75,
       atk: 12,
       def: 5,
       spd: 1.05,
       img: "assets/img/mob_grass_goblin.webp",
-      desc: "錆びた刃を振るう好戦的な小型魔物。素早い連撃に注意。",
+      passive: "群れの好戦：同種が周囲にいるとATK+10%。",
+      skills: [
+        {
+          name: "錆び刃斬り",
+          type: "物理",
+          ct: 2.2,
+          desc: "【草】ATK110%斬撃＋25%で防破(DEF-10%・5秒)。"
+        }
+      ],
+      desc: "錆びた刃を振るう好戦的な小型魔物。弱点：火(×1.25)。DEF低下(DEF-10%・5秒)を付与。",
       lore: "深淵の霧に適応した好戦的なゴブリン。集団で襲いかかる。",
       soundNote: "甲高い鳴き声と錆びた刃の斬撃音。"
     },
     {
       id: "mob_waste_01",
       biome: "waste",
+      elem: "waste",
+      weakElem: "ice",
       name: "砂塵のハイエナ",
       hp: 85,
       atk: 15,
       def: 6,
       spd: 1.25,
       img: "assets/img/mob_waste_hyena.webp",
-      desc: "荒野の砂煙に紛れて襲いかかる俊敏な獣。急所を狙う。",
+      passive: "急所狙い：後衛やHPが低い対象へ会心率+15%。",
+      skills: [
+        {
+          name: "砂塵噛みつき",
+          type: "物理",
+          ct: 2.0,
+          desc: "【荒】ATK115%の俊敏な噛みつき。"
+        }
+      ],
+      desc: "荒野の砂煙に紛れて襲いかかる俊敏な獣。弱点：氷(×1.25)。急所狙い(会心率+15%)。",
       lore: "乾いた荒野を群れで駆け抜ける俊敏な捕食獣。",
       soundNote: "砂を蹴る疾走音と鋭い噛みつきSE。"
     },
     {
       id: "mob_waste_02",
       biome: "waste",
+      elem: "waste",
+      weakElem: "ice",
       name: "岩塊ゴーレム",
       hp: 130,
       atk: 16,
       def: 13,
       spd: 0.75,
       img: "assets/img/mob_waste_golem.webp",
-      desc: "硬い岩盤で構成された重厚な巨躯。物理防御が非常に高い。",
+      passive: "岩盤の体：物理被ダメージ-15%。",
+      skills: [
+        {
+          name: "メガトンパンチ",
+          type: "物理",
+          ct: 3.0,
+          desc: "【荒】ATK130%の重打＋ノックバック。"
+        }
+      ],
+      desc: "硬い岩盤で構成された重厚な巨躯。弱点：氷(×1.25)。物理被ダメ-15%と高防御。",
       lore: "遺跡の石材と魔力核が結びついた重厚な守護巨像。",
       soundNote: "地響きを伴う重打と岩が擦れる音。"
     },
     {
       id: "mob_ice_01",
       biome: "ice",
+      elem: "ice",
+      weakElem: "fire",
       name: "霜降りウルフ",
       hp: 105,
       atk: 18,
       def: 8,
       spd: 1.22,
       img: "assets/img/mob_ice_wolf.webp",
-      desc: "冷気を纏う氷雪の狼。素早い踏み込みで体温を奪う。",
+      passive: "凍てつく牙：攻撃命中時に25%で減速(移動/攻速-15%・5秒)。",
+      skills: [
+        {
+          name: "氷狼突進",
+          type: "物理",
+          ct: 2.8,
+          desc: "【氷】ATK125%の直線突進＋減速(5秒)。"
+        }
+      ],
+      desc: "冷気を纏う氷雪の狼。弱点：火(×1.25)。直線突進と攻速低下(-15%・5秒)。",
       lore: "極寒の氷原を狩場とする冷気纏う狼。",
       soundNote: "冷気の鋭い咆哮と氷の砕ける音。"
     },
     {
       id: "mob_ice_02",
       biome: "ice",
+      elem: "ice",
+      weakElem: "fire",
       name: "氷晶のスケルトン",
       hp: 120,
       atk: 20,
       def: 10,
       spd: 0.95,
       img: "assets/img/mob_ice_skeleton.webp",
-      desc: "凍てついた骸骨の戦士。魔力の残滓でしぶとく立ち上がる。",
+      passive: "氷の骨盾：HP50%以下で1回のみ被ダメージ-25%(6秒)。",
+      skills: [
+        {
+          name: "氷刃斬り",
+          type: "物理",
+          ct: 2.4,
+          desc: "【氷】ATK115%の冷気斬撃。"
+        }
+      ],
+      desc: "凍てついた骸骨の戦士。弱点：火/聖(×1.25)。HP50%以下で軽減盾(被ダメ-25%・6秒)。",
       lore: "氷結した亡骸が魔力によって再び動き出した戦士。",
       soundNote: "骨と氷が鳴る乾いた打撃音。"
     },
     {
       id: "mob_lava_01",
       biome: "lava",
+      elem: "lava",
+      weakElem: "ice",
       name: "マグマインプ",
       hp: 115,
       atk: 24,
       def: 9,
       spd: 1.18,
       img: "assets/img/mob_lava_imp.webp",
-      desc: "溶岩の熱気から生まれた小悪魔。激しい炎の攻撃を放つ。",
+      passive: "炎の体：火属性ダメージを20%軽減。",
+      skills: [
+        {
+          name: "火傷火球",
+          type: "魔法",
+          ct: 2.8,
+          desc: "【火】ATK120%の火球＋35%で火傷1層(毎秒HP1.5%・6秒)。"
+        }
+      ],
+      desc: "溶岩の熱気から生まれた小悪魔。弱点：氷(×1.25)。火耐性(×0.8)。火傷火球(6秒)を放つ。",
       lore: "溶岩の気泡から生まれる小さな炎の小悪魔。",
       soundNote: "火弾が弾ける音と甲高い笑い声。"
     },
     {
       id: "mob_lava_02",
       biome: "lava",
+      elem: "lava",
+      weakElem: "ice",
       name: "黒曜のヘルハウンド",
       hp: 165,
       atk: 28,
       def: 13,
       spd: 1.1,
       img: "assets/img/mob_lava_hound.webp",
-      desc: "黒曜石の装甲と灼熱の牙を持つ猛犬。高い攻撃力を誇る。",
+      passive: "灼熱の昂ぶり：HP30%以下でATK+25%。",
+      skills: [
+        {
+          name: "黒曜突進",
+          type: "物理",
+          ct: 2.8,
+          desc: "【火】ATK135%の突進＋30%で火傷1層(6秒)。"
+        }
+      ],
+      desc: "黒曜石の装甲と灼熱の牙を持つ猛犬。弱点：氷(×1.25)。HP30%以下でATK+25%。",
       lore: "黒曜石の体表と灼熱の息吹を持つ溶岩層の猛犬。",
       soundNote: "低い唸り声と灼熱の突進SE。"
     },
     {
       id: "mob_mystic_01",
       biome: "mystic",
+      elem: "holy",
+      weakElem: "dark",
       name: "星屑のウィスプ",
       hp: 140,
       atk: 27,
       def: 12,
       spd: 1.15,
       img: "assets/img/mob_mystic_wisp.webp",
-      desc: "深淵の魔力が凝縮した浮遊霊。幻惑的な動きで惑わす。",
+      passive: "星屑の揺らぎ：回避率25%。",
+      skills: [
+        {
+          name: "MP削り星弾",
+          type: "魔法",
+          ct: 3.0,
+          desc: "【聖】ATK115%の星弾＋対象MP-10。"
+        }
+      ],
+      desc: "深淵の魔力が凝縮した浮遊霊。弱点：闇(×1.25)。回避率25%・MP削り(-10)星弾。",
       lore: "星屑のように煌めく魔力の塊。近づく者を惑わせる。",
       soundNote: "幻想的なベル音と魔力弾のSE。"
     },
     {
       id: "mob_mystic_02",
       biome: "mystic",
+      elem: "dark",
+      weakElem: "holy",
       name: "深淵のガーディアン",
       hp: 220,
       atk: 32,
       def: 18,
       spd: 0.9,
       img: "assets/img/mob_mystic_guardian.webp",
-      desc: "禁断の領域を守る古の番人。高い耐久と重圧を放つ。",
+      passive: "重装の加護：受ける状態異常時間を20%短縮。",
+      skills: [
+        {
+          name: "重圧パルス",
+          type: "予兆",
+          ct: 4.5,
+          telegraph: 1.5,
+          desc: "【闇/予兆1.5s】周囲へATK180%の重圧波＋気絶(1.0秒)。"
+        }
+      ],
+      desc: "禁断の領域を守る古の番人。弱点：聖(×1.25)。1.5秒予兆のATK180%重圧パルス。",
       lore: "秘宝の領域へと続く道を護る古の重装番人。",
       soundNote: "重々しい警鐘音と重圧の衝撃SE。"
     }
@@ -3015,13 +3370,37 @@ window.ABYSS_DATA = {
       chapter: 1,
       id: "boss_01",
       biome: "grass",
+      elem: "grass",
+      weakElem: "fire",
       name: "深淵の門番・グリードベア",
       hp: 420,
       atk: 22,
       def: 12,
       img: "assets/img/boss_01.webp",
       keyItem: "門番の爪痕の護符",
-      desc: "奈落へ落ちた冒険者を最初に阻む巨大獣。生き残れるかの試練。",
+      enrage: {
+        hpRatio: 0.5,
+        atkMult: 1.2,
+        spdMult: 1.15,
+        desc: "HP50%以下で発狂（ATK×1.2・SPD×1.15）"
+      },
+      resist: "凍結0.8s・気絶0.5s（解除後5s免疫）／ 火傷係数0.5・毒係数0.6",
+      skills: [
+        {
+          name: "門番の連爪",
+          type: "物理",
+          ct: 2.5,
+          desc: "【草】ATK110%×2連撃。"
+        },
+        {
+          name: "大地叩きつけ",
+          type: "予兆",
+          ct: 5.5,
+          telegraph: 1.5,
+          desc: "【草/予兆1.5s】周囲へATK180%＋気絶(1.0秒)。"
+        }
+      ],
+      desc: "奈落へ落ちた冒険者を最初に阻む巨大獣。弱点：火(×1.25)。生き残れるかの試練。",
       lore: "深淵の入り口に君臨する巨獣。数多の探索者を退けてきた。",
       soundNote: "重厚なボス出現ドラムと獣の咆哮。"
     },
@@ -3029,13 +3408,37 @@ window.ABYSS_DATA = {
       chapter: 2,
       id: "boss_02",
       biome: "grass",
+      elem: "grass",
+      weakElem: "fire",
       name: "砂塵の処刑人・ヴァルザク",
       hp: 680,
       atk: 30,
       def: 16,
       img: "assets/img/boss_02.webp",
       keyItem: "処刑人の断罪の鎖",
-      desc: "かつて秘宝を求め荒野で倒れた罪人の亡霊。",
+      enrage: {
+        hpRatio: 0.5,
+        atkMult: 1.2,
+        spdMult: 1.15,
+        desc: "HP50%以下で発狂（ATK×1.2・SPD×1.15）"
+      },
+      resist: "凍結0.8s・気絶0.5s（解除後5s免疫）／ 火傷係数0.5・毒係数0.6",
+      skills: [
+        {
+          name: "断罪の鎖",
+          type: "物理",
+          ct: 2.8,
+          desc: "【無】ATK130%＋減速(移動/攻速-15%・4秒)。"
+        },
+        {
+          name: "処刑旋風",
+          type: "予兆",
+          ct: 5.5,
+          telegraph: 1.5,
+          desc: "【無/予兆1.5s】周囲へATK195%＋防破(DEF-15%・5秒)。"
+        }
+      ],
+      desc: "かつて秘宝を求め荒野で倒れた罪人の亡霊。弱点：火(×1.25)。",
       lore: "荒野の砂嵐とともに現れる鎖の処刑人。",
       soundNote: "鎖が鳴る不気味なSEと重低音。"
     },
@@ -3043,13 +3446,37 @@ window.ABYSS_DATA = {
       chapter: 3,
       id: "boss_03",
       biome: "waste",
+      elem: "waste",
+      weakElem: "ice",
       name: "白銀の監視者・フレイヤ＝アイス",
       hp: 980,
       atk: 38,
       def: 20,
       img: "assets/img/boss_03.webp",
       keyItem: "白銀の凍晶の栞",
-      desc: "寒気とともに記憶を奪う氷の魔導人形。",
+      enrage: {
+        hpRatio: 0.5,
+        atkMult: 1.2,
+        spdMult: 1.15,
+        desc: "HP50%以下で発狂（ATK×1.2・SPD×1.15）"
+      },
+      resist: "凍結0.8s・気絶0.5s（解除後5s免疫）／ 火傷係数0.5・毒係数0.6",
+      skills: [
+        {
+          name: "凍晶の矢",
+          type: "魔法",
+          ct: 2.6,
+          desc: "【氷】ATK135%＋減速(移動/攻速-15%・4秒)。"
+        },
+        {
+          name: "白銀凍結陣",
+          type: "予兆",
+          ct: 6.0,
+          telegraph: 1.6,
+          desc: "【氷/予兆1.6s】広範囲へATK190%＋凍結(1.2秒)。"
+        }
+      ],
+      desc: "寒気とともに記憶を奪う氷の魔導人形。弱点：氷(×1.25)。",
       lore: "氷雪の深部で静かに侵入者を監視する魔導人形。",
       soundNote: "澄んだ氷晶の共鳴と冷気爆発。"
     },
@@ -3057,13 +3484,37 @@ window.ABYSS_DATA = {
       chapter: 4,
       id: "boss_04",
       biome: "waste",
+      elem: "waste",
+      weakElem: "ice",
       name: "灼熱の鍛冶神・イグニス",
       hp: 1350,
       atk: 48,
       def: 25,
       img: "assets/img/boss_04.webp",
       keyItem: "鍛冶神の紅蓮の金敷片",
-      desc: "深淵の武具を打ち続けて狂気に堕ちた巨躯。",
+      enrage: {
+        hpRatio: 0.5,
+        atkMult: 1.2,
+        spdMult: 1.15,
+        desc: "HP50%以下で発狂（ATK×1.2・SPD×1.15）"
+      },
+      resist: "凍結0.8s・気絶0.5s（解除後5s免疫）／ 火傷係数0.5・毒係数0.6",
+      skills: [
+        {
+          name: "紅蓮の鎚",
+          type: "物理",
+          ct: 2.8,
+          desc: "【火】ATK140%＋火傷1層(毎秒HP1.5%・6秒)。"
+        },
+        {
+          name: "炉心爆発",
+          type: "予兆",
+          ct: 6.0,
+          telegraph: 1.6,
+          desc: "【火/予兆1.6s】周囲へATK210%＋火傷2層(6秒)。"
+        }
+      ],
+      desc: "深淵の武具を打ち続けて狂気に堕ちた巨躯。弱点：氷(×1.25)。",
       lore: "溶岩の熱で魔剣を打ち続けた狂気の鍛冶神。",
       soundNote: "金敷を打つ重低音と灼熱の爆炎。"
     },
@@ -3071,13 +3522,37 @@ window.ABYSS_DATA = {
       chapter: 5,
       id: "boss_05",
       biome: "ice",
+      elem: "ice",
+      weakElem: "fire",
       name: "星詠みの幻影・ルミナス",
       hp: 1800,
       atk: 58,
       def: 28,
       img: "assets/img/boss_05.webp",
       keyItem: "星詠みの幻鏡の欠片",
-      desc: "恋人の幻を見せ、心を折ろうとする精神干渉の支配者。",
+      enrage: {
+        hpRatio: 0.5,
+        atkMult: 1.2,
+        spdMult: 1.15,
+        desc: "HP50%以下で発狂（ATK×1.2・SPD×1.15）"
+      },
+      resist: "凍結0.8s・気絶0.5s（解除後5s免疫）／ 火傷係数0.5・毒係数0.6",
+      skills: [
+        {
+          name: "幻惑星光",
+          type: "魔法",
+          ct: 2.6,
+          desc: "【聖】ATK135%＋減速(移動/攻速-15%・4秒)。"
+        },
+        {
+          name: "鏡界の審判",
+          type: "予兆",
+          ct: 6.0,
+          telegraph: 1.5,
+          desc: "【聖/予兆1.5s】広範囲へATK205%＋MP-15。"
+        }
+      ],
+      desc: "恋人の幻を見せ、心を折ろうとする精神干渉の支配者。弱点：火(×1.25)。",
       lore: "記憶と幻影を操り、心の弱さを突く神秘の支配者。",
       soundNote: "神秘的なハープ音と幻影の残響。"
     },
@@ -3085,13 +3560,37 @@ window.ABYSS_DATA = {
       chapter: 6,
       id: "boss_06",
       biome: "ice",
+      elem: "ice",
+      weakElem: "fire",
       name: "奈落の重装騎士・クロノス",
       hp: 2400,
       atk: 70,
       def: 36,
       img: "assets/img/boss_06.webp",
       keyItem: "重装騎士の誓約の紋章",
-      desc: "かつて深淵に挑み、英霊すら届かなかった堕ちた騎士。",
+      enrage: {
+        hpRatio: 0.5,
+        atkMult: 1.2,
+        spdMult: 1.15,
+        desc: "HP50%以下で発狂（ATK×1.2・SPD×1.15）"
+      },
+      resist: "凍結0.8s・気絶0.5s（解除後5s免疫）／ 火傷係数0.5・毒係数0.6",
+      skills: [
+        {
+          name: "重装大剣斬",
+          type: "物理",
+          ct: 2.8,
+          desc: "【闇】ATK145%＋防破(DEF-15%・5秒)。"
+        },
+        {
+          name: "誓約の断罪波",
+          type: "予兆",
+          ct: 6.0,
+          telegraph: 1.6,
+          desc: "【闇/予兆1.6s】広範囲へATK220%＋気絶(1.2秒)。"
+        }
+      ],
+      desc: "かつて深淵に挑み、英霊すら届かなかった堕ちた騎士。弱点：火(×1.25)。",
       lore: "深淵の呪いに呑まれた誇り高き古の騎士。",
       soundNote: "重鎧の足音と大剣の衝撃SE。"
     },
@@ -3099,28 +3598,75 @@ window.ABYSS_DATA = {
       chapter: 7,
       id: "boss_07",
       biome: "lava",
+      elem: "lava",
+      weakElem: "ice",
       name: "深淵の妖精女王・ティターニア",
       hp: 3100,
       atk: 84,
       def: 40,
       img: "assets/img/boss_07.webp",
       keyItem: "妖精女王の月露の雫",
-      desc: "深淵の理と異形の生態系を束ねる女王。",
+      enrage: {
+        hpRatio: 0.5,
+        atkMult: 1.2,
+        spdMult: 1.15,
+        desc: "HP50%以下で発狂（ATK×1.2・SPD×1.15）"
+      },
+      resist: "凍結0.8s・気絶0.5s（解除後5s免疫）／ 火傷係数0.5・毒係数0.6",
+      skills: [
+        {
+          name: "月露の魔弾",
+          type: "魔法",
+          ct: 2.5,
+          desc: "【闇】ATK135%＋毒/呪い1層(8秒)。"
+        },
+        {
+          name: "妖精の審判陣",
+          type: "予兆",
+          ct: 6.0,
+          telegraph: 1.5,
+          desc: "【闇/予兆1.5s】広範囲へATK215%＋毒2層(8秒)。"
+        }
+      ],
+      desc: "深淵の理と異形の生態系を束ねる女王。弱点：氷(×1.25)。",
       lore: "氷と神秘の狭間を統べる妖精の女王。",
       soundNote: "妖精の鈴音と氷光の波動SE。"
     },
-
     {
       chapter: 8,
       id: "boss_08",
       biome: "lava",
+      elem: "lava",
+      weakElem: "ice",
       name: "劫火の竜・アビスドラゴン",
       hp: 4000,
       atk: 102,
       def: 48,
       img: "assets/img/boss_08.webp",
       keyItem: "劫火竜の逆鱗の火種",
-      desc: "深淵の最深部手前を守る圧倒的火力の古竜。",
+      enrage: {
+        hpRatio: 0.5,
+        atkMult: 1.2,
+        spdMult: 1.15,
+        desc: "HP50%以下で発狂（ATK×1.2・SPD×1.15）"
+      },
+      resist: "凍結0.8s・気絶0.5s（解除後5s免疫）／ 火傷係数0.5・毒係数0.6",
+      skills: [
+        {
+          name: "竜爪連撃",
+          type: "物理",
+          ct: 2.6,
+          desc: "【火】ATK120%×2連撃＋火傷1層(6秒)。"
+        },
+        {
+          name: "劫火ブレス",
+          type: "予兆",
+          ct: 6.0,
+          telegraph: 1.6,
+          desc: "【火/予兆1.6s】広域へATK235%＋火傷3層(6秒)。"
+        }
+      ],
+      desc: "深淵の最深部手前を守る圧倒的火力の古竜。弱点：氷(×1.25)。",
       lore: "溶岩の業火を纏い、すべてを灰燼に帰す古の竜。",
       soundNote: "竜の咆哮と劫火の轟音。"
     },
@@ -3128,13 +3674,37 @@ window.ABYSS_DATA = {
       chapter: 9,
       id: "boss_09",
       biome: "mystic",
+      elem: "dark",
+      weakElem: "holy",
       name: "忘却の司祭・ノクス",
       hp: 5200,
       atk: 122,
       def: 56,
       img: "assets/img/boss_09.webp",
       keyItem: "忘却司祭の銀の鈴",
-      desc: "秘宝の封印を守る闇の司祭。主人公の覚悟を問う。",
+      enrage: {
+        hpRatio: 0.5,
+        atkMult: 1.2,
+        spdMult: 1.15,
+        desc: "HP50%以下で発狂（ATK×1.2・SPD×1.15）"
+      },
+      resist: "凍結0.8s・気絶0.5s（解除後5s免疫）／ 火傷係数0.5・毒係数0.6",
+      skills: [
+        {
+          name: "忘却の呪音",
+          type: "魔法",
+          ct: 2.7,
+          desc: "【闇】ATK140%＋防破(DEF-15%・6秒)＆MP-15。"
+        },
+        {
+          name: "終末の鐘鳴",
+          type: "予兆",
+          ct: 6.0,
+          telegraph: 1.6,
+          desc: "【闇/予兆1.6s】広域へATK240%＋毒2層(8秒)。"
+        }
+      ],
+      desc: "秘宝の封印を守る闇の司祭。弱点：聖(×1.25)。主人公の覚悟を問う。",
       lore: "深淵の封印を司る沈黙の司祭。",
       soundNote: "銀の鈴の音色と深淵の呪文詠唱。"
     },
@@ -3142,13 +3712,37 @@ window.ABYSS_DATA = {
       chapter: 10,
       id: "boss_10",
       biome: "mystic",
+      elem: "dark",
+      weakElem: "holy",
       name: "深淵の主・アビスコア",
       hp: 7000,
       atk: 148,
       def: 68,
       img: "assets/img/boss_10.webp",
       keyItem: "深淵の主の核石",
-      desc: "恋人を救う「古の秘宝」の鍵を握る深淵の最奥なる主。",
+      enrage: {
+        hpRatio: 0.5,
+        atkMult: 1.2,
+        spdMult: 1.15,
+        desc: "HP50%以下で発狂（ATK×1.2・SPD×1.15）"
+      },
+      resist: "凍結0.8s・気絶0.5s（解除後5s免疫）／ 火傷係数0.5・毒係数0.6",
+      skills: [
+        {
+          name: "深淵の脈動",
+          type: "魔法",
+          ct: 2.6,
+          desc: "【闇】ATK145%＋毒1層(8秒)＆防破(DEF-15%・6秒)。"
+        },
+        {
+          name: "アビス・ノヴァ",
+          type: "予兆",
+          ct: 6.2,
+          telegraph: 1.7,
+          desc: "【闇/予兆1.7s】全域へATK260%＋全状態異常ランダム1種。"
+        }
+      ],
+      desc: "恋人を救う「古の秘宝」の鍵を握る深淵の最奥なる主。弱点：聖(×1.25)。",
       lore: "深淵の奈落そのものを体現する最奥の主。",
       soundNote: "深淵の鼓動と圧倒的な重低音。"
     }

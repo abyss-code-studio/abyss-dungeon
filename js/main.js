@@ -1522,22 +1522,40 @@
       ? `
       <div class="card-dark" style="display:flex;flex-direction:column;gap:5px;border-color:rgba(244,207,114,0.45);">
         <div class="field-label" style="color:#f4cf72;margin:0;">▼ 2次・3次職 固有パッシブ＆特別アクティブ</div>
-        <div style="font-size:10.5px;opacity:${isT2 ? "1" : "0.55"};">
-          ${renderTagBadge(isT2 ? "2次解放" : "2次(Lv30)", isT2 ? "#0284c7" : "#475569")}
-          <strong>パッシブ：</strong>${escapeHtml(tierSk.p2 || "")}
-        </div>
-        <div style="font-size:10.5px;opacity:${isT2 ? "1" : "0.55"};">
-          ${renderTagBadge(isT2 ? "2次技3" : "2次(Lv30)", isT2 ? "#7c3aed" : "#475569")}
-          <strong>特別アクティブ：</strong>${escapeHtml(tierSk.a2 || "")}（威力 約<b>320%</b> / CT:7.5s / MP:22）
-        </div>
-        <div style="font-size:10.5px;opacity:${isT3 ? "1" : "0.55"};">
-          ${renderTagBadge(isT3 ? "3次解放" : "3次(Lv70)", isT3 ? "#d97706" : "#475569")}
-          <strong>パッシブ：</strong>${escapeHtml(tierSk.p3 || "")}
-        </div>
-        <div style="font-size:10.5px;opacity:${isT3 ? "1" : "0.55"};">
-          ${renderTagBadge(isT3 ? "3次奥義" : "3次(Lv70)", isT3 ? "#e11d48" : "#475569")}
-          <strong>極意アクティブ：</strong>${escapeHtml(tierSk.a3 || "")}（威力 約<b>520%</b> / SP100%・CT:4.0s）
-        </div>
+        ${
+          tierSk.t2Passive
+            ? `<div style="font-size:10.5px;opacity:${isT2 ? "1" : "0.55"};line-height:1.4;">
+                ${renderTagBadge(isT2 ? "2次解放" : "2次(Lv30)", isT2 ? "#0284c7" : "#475569")}
+                <strong>${escapeHtml(tierSk.t2Passive.name)}：</strong>${escapeHtml(tierSk.t2Passive.desc || "")}
+              </div>`
+            : ""
+        }
+        ${
+          tierSk.t2Active
+            ? `<div style="font-size:10.5px;opacity:${isT2 ? "1" : "0.55"};line-height:1.4;">
+                ${renderTagBadge(isT2 ? "2次技3" : "2次(Lv30)", isT2 ? "#7c3aed" : "#475569")}
+                <strong>${escapeHtml(tierSk.t2Active.name)}</strong> <small style="color:#fde68a;">[${escapeHtml(tierSk.t2Active.type || "技")} / CT:${tierSk.t2Active.ct ?? "-"}s / MP:${tierSk.t2Active.mp ?? "-"}]</small>
+                <div style="color:#cbd5e1;margin-top:1px;">${escapeHtml(tierSk.t2Active.desc || "")}</div>
+              </div>`
+            : ""
+        }
+        ${
+          tierSk.t3Passive
+            ? `<div style="font-size:10.5px;opacity:${isT3 ? "1" : "0.55"};line-height:1.4;">
+                ${renderTagBadge(isT3 ? "3次解放" : "3次(Lv70)", isT3 ? "#d97706" : "#475569")}
+                <strong>${escapeHtml(tierSk.t3Passive.name)}：</strong>${escapeHtml(tierSk.t3Passive.desc || "")}
+              </div>`
+            : ""
+        }
+        ${
+          tierSk.t3Active
+            ? `<div style="font-size:10.5px;opacity:${isT3 ? "1" : "0.55"};line-height:1.4;">
+                ${renderTagBadge(isT3 ? "3次奥義" : "3次(Lv70)", isT3 ? "#e11d48" : "#475569")}
+                <strong>${escapeHtml(tierSk.t3Active.name)}</strong> <small style="color:#fde68a;">[${escapeHtml(tierSk.t3Active.type || "極意")} / CT:${tierSk.t3Active.ct ?? "-"}s / MP:${tierSk.t3Active.mp ?? "-"}]</small>
+                <div style="color:#cbd5e1;margin-top:1px;">${escapeHtml(tierSk.t3Active.desc || "")}</div>
+              </div>`
+            : ""
+        }
       </div>`
       : "";
 
@@ -1644,6 +1662,7 @@
               <span class="pt-slot-num">SLOT ${idx + 1}</span>
               <strong class="pt-slot-name">${escapeHtml(sp.name)}</strong>
               <span class="lv-tag">+${sv.own.lb || 0}凸</span>
+              <button type="button" class="btn-ghost-sm" data-pt-detail="${spId}" style="margin-left:auto;padding:2px 7px;font-size:9.5px;">詳細</button>
             </div>
             <div class="pt-slot-sub">
               <span>Lv.${sv.level}</span>
@@ -1675,6 +1694,14 @@
     `,
       { fixedHeight: true }
     );
+
+    document.querySelectorAll("[data-pt-detail]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (SOUND) SOUND.playSe("click");
+        openSpiritDetailModal(btn.dataset.ptDetail, () => openPartyModal());
+      });
+    });
 
     document.querySelectorAll("[data-pt-slot]").forEach((el) => {
       el.addEventListener("click", () => {
@@ -1722,15 +1749,17 @@
           <button type="button" class="tab-btn ${activeSpiritSort === "order" ? "active" : ""}" data-ptsel-sort="order">獲得順</button>
         </div>
         <div class="card-dark" style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:7px 10px;">
-          <div style="font-size:11px;min-width:0;flex:1;">
+                    <div style="font-size:11px;min-width:0;flex:1;">
             選択中：<strong style="color:#f4cf72;">${pickedSv ? escapeHtml(pickedSv.spirit.name) : "なし（未編成）"}</strong>
-            ${pickedSv ? `<div style="font-size:9.5px;color:#94a3b8;">${escapeHtml(pickedSv.job.name)} / HP:${pickedSv.maxHp} 攻:${pickedSv.atk}</div>` : ""}
+            ${pickedSv ? `<div style="font-size:9.5px;color:#94a3b8;">${escapeHtml(pickedSv.job.name)} / HP:${pickedSv.maxHp} 攻:${pickedSv.atk}</div><div style="font-size:9px;color:#e4be6a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(pickedSv.spirit.trait || "")}</div>` : ""}
           </div>
-          <div style="display:flex;gap:5px;flex-shrink:0;">
+          <div style="display:flex;gap:4px;flex-shrink:0;">
+            ${pickedSv ? `<button type="button" id="btn-ptsel-detail" class="btn-ghost-sm">詳細</button>` : ""}
             <button type="button" id="btn-ptsel-clear" class="btn-ghost-sm">外す</button>
             <button type="button" id="btn-ptsel-cancel" class="btn-ghost-sm">戻る</button>
             <button type="button" id="btn-ptsel-ok" class="btn-primary-sm">OK</button>
           </div>
+
         </div>
       </div>
       <div class="spirit-grid">${poolHtml}</div>
@@ -1752,6 +1781,16 @@
         openPartySelectModal(slotIdx, el.dataset.pickSpirit);
       });
     });
+
+    document
+      .getElementById("btn-ptsel-detail")
+      ?.addEventListener("click", () => {
+        if (!pickedSpiritId) return;
+        if (SOUND) SOUND.playSe("click");
+        openSpiritDetailModal(pickedSpiritId, () =>
+          openPartySelectModal(slotIdx, pickedSpiritId)
+        );
+      });
 
     document
       .getElementById("btn-ptsel-cancel")
@@ -1844,13 +1883,33 @@
     });
   }
 
-  function openSpiritDetailModal(spId) {
-    const sv = STATE.getSpiritComputedStats(spId);
-    const sp = sv.spirit;
+  function openSpiritDetailModal(spId, onBack = null) {
+    const st = STATE.get();
+    const sp = DATA.spirits.find((s) => s.id === spId);
+    if (!sp) return;
+    const owned = Boolean(st.spiritsOwned && st.spiritsOwned[spId]);
+    const sv = owned
+      ? STATE.getSpiritComputedStats(spId)
+      : {
+          spirit: sp,
+          own: { lb: 0, count: 0 },
+          level: 1,
+          maxHp: "-",
+          maxMp: "-",
+          atk: "-",
+          def: "-"
+        };
     const maxLb = CFG.gacha.maxLimitBreak || 10;
     const curLb = sv.own.lb || 0;
     const isMaxLb = curLb >= maxLb;
-    const spareCopies = Math.max(0, (sv.own.count || 1) - 1 - curLb);
+    const spareCopies = owned
+      ? Math.max(0, (sv.own.count || 1) - 1 - curLb)
+      : 0;
+    const backBtnHtml =
+      typeof onBack === "function"
+        ? `<div style="margin-bottom:6px;"><button type="button" id="btn-spirit-detail-back" class="btn-ghost-sm">◀ 戻る</button></div>`
+        : "";
+
     const skillsHtml = (sp.skills || [])
       .map((sk, idx, arr) => {
         const learned = sv.level >= (sk.lv || 1);
@@ -1876,7 +1935,9 @@
     openModal(
       `${sp.name} 詳細`,
       `
+      ${backBtnHtml}
       <div class="card-dark" style="text-align:center;">
+
         ${renderSpiritShowcaseHtml(sp, "detail-showcase")}
         <h4 style="margin-top:8px;font-size:15px;">${escapeHtml(sp.name)} <span class="lv-tag">+${curLb}/${maxLb}凸</span></h4>
         <div style="font-size:11px;color:#cbd5e1;margin-top:4px;">
@@ -1904,7 +1965,14 @@
     `
     );
 
-    if (!isMaxLb && spareCopies > 0) {
+    document
+      .getElementById("btn-spirit-detail-back")
+      ?.addEventListener("click", () => {
+        if (SOUND) SOUND.playSe("click");
+        if (typeof onBack === "function") onBack();
+      });
+
+    if (owned && !isMaxLb && spareCopies > 0) {
       document.getElementById("btn-do-lb")?.addEventListener("click", () => {
         showAbyssConfirm(
           `${sp.name}を限界突破（+${curLb + 1}凸）しますか？\n（同一英霊のかぶり素材を1体消費します）`,
@@ -1918,7 +1986,7 @@
             );
             if (res.ok) {
               STATE.saveGame();
-              openSpiritDetailModal(spId);
+              openSpiritDetailModal(spId, onBack);
             }
           },
           false
@@ -3515,9 +3583,28 @@
 
     const badge = (label, ok) =>
       `<span style="font-size:9px;font-weight:800;padding:2px 6px;border-radius:6px;white-space:nowrap;border:1px solid ${ok ? "rgba(74,222,128,0.6)" : "rgba(148,163,184,0.35)"};background:${ok ? "rgba(34,197,94,0.18)" : "rgba(15,23,42,0.75)"};color:${ok ? "#86efac" : "#94a3b8"};">${label}</span>`;
-
     const kills = st.bestiaryKills || {};
     const visited = st.biomesVisited || { grass: true };
+    const elemMap = {
+      fire: "火",
+      ice: "氷",
+      holy: "聖",
+      dark: "闇",
+      grass: "草",
+      waste: "荒",
+      lava: "溶",
+      none: "無"
+    };
+    const renderEnemySkillsHtml = (skills, borderColor) => {
+      if (!Array.isArray(skills) || !skills.length) return "";
+      return skills
+        .map(
+          (sk) =>
+            `<div style="margin-top:3px;padding:3px 6px;border-radius:5px;background:rgba(8,10,18,0.55);border-left:2px solid ${borderColor};font-size:10px;color:#f1f5f9;"><strong>${escapeHtml(sk.name)}</strong> <small style="color:#fde68a;">[${escapeHtml(sk.type || "技")} / CT:${sk.ct ?? "-"}s${sk.telegraph ? ` / 予兆:${sk.telegraph}s` : ""}]</small><div style="color:#cbd5e1;margin-top:1px;">${escapeHtml(sk.desc || "")}</div></div>`
+        )
+        .join("");
+    };
+
     if (activeBestiaryTab === "mobs") {
       const normalMobsHtml = DATA.mobs
         .map((m) => {
@@ -3541,7 +3628,10 @@
             <div style="font-size:10px;color:#e4be6a;margin-top:2px;">[${escapeHtml(bio ? bio.name : m.biome)}] ／ 総撃破：${kCnt}体</div>
             ${
               defeated
-                ? `<div style="font-size:10px;color:#94a3b8;margin-top:2px;">HP:${m.hp} / 攻:${m.atk} / 防:${m.def}</div>
+                ? `<div style="font-size:10px;color:#94a3b8;margin-top:2px;">HP:${m.hp} / 攻:${m.atk} / 防:${m.def} / 速:${(m.spd || 1).toFixed(2)}</div>
+                   <div style="font-size:10px;color:#fde68a;margin-top:2px;">属性：${elemMap[m.elem] || "無"} ／ 弱点：${elemMap[m.weakElem] || "無"}${m.weakElem && m.weakElem !== "none" ? "(×1.25)" : ""}</div>
+                   ${m.passive ? `<div style="font-size:10px;color:#a5b4fc;margin-top:2px;">特性：${escapeHtml(m.passive)}</div>` : ""}
+                   ${renderEnemySkillsHtml(m.skills, "#facc15")}
                    <p style="font-size:11px;color:#cbd5e1;margin-top:4px;line-height:1.45;">${escapeHtml(m.desc)}</p>
                    ${m.lore ? `<p style="font-size:10px;color:#94a3b8;margin-top:3px;line-height:1.4;">${escapeHtml(m.lore)}</p>` : ""}`
                 : `<p style="font-size:10.5px;color:#64748b;margin-top:4px;">討伐すると画像と詳細が解放されます。</p>`
@@ -3575,7 +3665,10 @@
             <div style="font-size:10px;color:${auraColor};margin-top:2px;">[希少 / ${auraLabel}] ／ 総撃破：${kCnt}体</div>
             ${
               defeated
-                ? `<div style="font-size:10px;color:#94a3b8;margin-top:2px;">EXP×${m.expMult} / G×${m.goldMult}${m.stoneDrop ? ` / 錬成石+${m.stoneDrop}` : ""}</div>
+                ? `<div style="font-size:10px;color:#94a3b8;margin-top:2px;">HP:${m.hp} / 攻:${m.atk} / 防:${m.def} / 速:${(m.spd || 1).toFixed(2)}</div>
+                   <div style="font-size:10px;color:#fde68a;margin-top:2px;">EXP×${m.expMult} / G×${m.goldMult}${m.stoneDrop ? ` / 錬成石+${m.stoneDrop}` : ""}</div>
+                   ${m.passive ? `<div style="font-size:10px;color:#7dd3fc;margin-top:2px;">特性：${escapeHtml(m.passive)}</div>` : ""}
+                   ${renderEnemySkillsHtml(m.skills, auraColor)}
                    <p style="font-size:11px;color:#cbd5e1;margin-top:4px;line-height:1.45;">${escapeHtml(m.desc)}</p>`
                 : `<p style="font-size:10.5px;color:#64748b;margin-top:4px;">討伐すると画像と詳細が解放されます。</p>`
             }
@@ -3608,7 +3701,10 @@
             <div style="font-size:10px;color:#e4be6a;margin-top:2px;">領域：${escapeHtml(bio ? bio.name : b.biome)} ／ 総撃破：${kCnt}体</div>
             ${
               defeated
-                ? `<div style="font-size:10px;color:#94a3b8;margin-top:2px;">遺物：${escapeHtml(b.keyItem)}</div>
+                ? `<div style="font-size:10px;color:#94a3b8;margin-top:2px;">基礎HP:${b.hp} / 攻:${b.atk} / 防:${b.def} / 遺物：${escapeHtml(b.keyItem)}</div>
+                   <div style="font-size:10px;color:#fde68a;margin-top:2px;">属性：${elemMap[b.elem] || "無"} ／ 弱点：${elemMap[b.weakElem] || "無"}(×1.25)</div>
+                   <div style="font-size:10px;color:#fda4af;margin-top:2px;">発狂・耐性：${escapeHtml(b.enrage?.desc || "HP50%以下で発狂")} ／ ${escapeHtml(b.resist || "")}</div>
+                   ${renderEnemySkillsHtml(b.skills, "#ff4d6d")}
                    <p style="font-size:11px;color:#cbd5e1;margin-top:4px;line-height:1.45;">${escapeHtml(b.desc)}</p>
                    ${b.lore ? `<p style="font-size:10px;color:#94a3b8;margin-top:3px;line-height:1.4;">${escapeHtml(b.lore)}</p>` : ""}`
                 : `<p style="font-size:10.5px;color:#64748b;margin-top:4px;">討伐すると画像と詳細が解放されます。</p>`
@@ -3626,7 +3722,7 @@
           const spJobName = (tiers[spTier] && tiers[spTier].name) || job.name;
           const owned = Boolean(st.spiritsOwned && st.spiritsOwned[sp.id]);
           return `
-        <div class="card-dark" style="display:flex;gap:10px;align-items:flex-start;">
+                <div class="card-dark" style="display:flex;gap:10px;align-items:flex-start;cursor:pointer;" data-bestiary-spirit="${sp.id}">
           ${renderSpiritShowcaseHtml(sp, "mini-showcase")}
           <div style="flex:1;min-width:0;">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
@@ -3640,6 +3736,7 @@
             <div style="font-size:10px;color:#e4be6a;margin-top:2px;">特性：${escapeHtml(sp.trait)}</div>
             <p style="font-size:11px;color:#cbd5e1;margin-top:4px;line-height:1.45;">${escapeHtml(sp.bio)}</p>
             ${sp.storySetting ? `<p style="font-size:10px;color:#94a3b8;margin-top:3px;line-height:1.4;">${escapeHtml(sp.storySetting)}</p>` : ""}
+            <div style="font-size:10px;color:#7dd3fc;margin-top:4px;font-weight:700;">タップで全スキル・パッシブ詳細 ▶</div>
           </div>
         </div>`;
         })
@@ -3709,13 +3806,14 @@
               </div>`;
           };
           return `
-        <div class="card-dark">
+        <div class="card-dark" style="cursor:pointer;" data-bestiary-job="${j.id}">
           <strong>${escapeHtml(j.name)}</strong> <small style="color:#e4be6a;">[${escapeHtml(j.role)}]</small>
           <div style="font-size:10px;color:#94a3b8;margin-top:2px;">装備適正：${escapeHtml(j.equipHint)}</div>
           ${tierRow(1, true)}
           ${tierRow(2, canT2)}
           ${tierRow(3, canT3)}
           <div style="font-size:10px;color:#a5b4fc;margin-top:6px;line-height:1.4;">習得技：${escapeHtml(skillNames)}</div>
+          <div style="font-size:10px;color:#7dd3fc;margin-top:4px;font-weight:700;">タップで全スキル・2/3次パッシブ詳細 ▶</div>
         </div>`;
         })
         .join("");
@@ -3789,6 +3887,70 @@
       btn.addEventListener("click", () => {
         activeBestiaryTab = btn.dataset.beTab;
         openBestiaryModal();
+      });
+    });
+
+    document.querySelectorAll("[data-bestiary-spirit]").forEach((el) => {
+      el.addEventListener("click", () => {
+        if (SOUND) SOUND.playSe("click");
+        openSpiritDetailModal(el.dataset.bestiarySpirit, () =>
+          openBestiaryModal()
+        );
+      });
+    });
+
+    document.querySelectorAll("[data-bestiary-job]").forEach((el) => {
+      el.addEventListener("click", () => {
+        const jId = el.dataset.bestiaryJob;
+        const job = STATE.getJob(jId);
+        const tierSk = (DATA.jobTierSkills && DATA.jobTierSkills[jId]) || null;
+        if (SOUND) SOUND.playSe("click");
+        const tierHtml = tierSk
+          ? `
+          <div class="card-dark" style="display:flex;flex-direction:column;gap:5px;border-color:rgba(244,207,114,0.45);">
+            <div class="field-label" style="color:#f4cf72;margin:0;">▼ 2次・3次職 固有パッシブ＆特別アクティブ</div>
+            ${tierSk.t2Passive ? `<div style="font-size:10.5px;"><strong>[2次パッシブ] ${escapeHtml(tierSk.t2Passive.name)}：</strong>${escapeHtml(tierSk.t2Passive.desc || "")}</div>` : ""}
+            ${tierSk.t2Active ? `<div style="font-size:10.5px;"><strong>[2次技3] ${escapeHtml(tierSk.t2Active.name)}</strong> <small style="color:#fde68a;">[${escapeHtml(tierSk.t2Active.type || "技")} / CT:${tierSk.t2Active.ct ?? "-"}s / MP:${tierSk.t2Active.mp ?? "-"}]</small><div style="color:#cbd5e1;">${escapeHtml(tierSk.t2Active.desc || "")}</div></div>` : ""}
+            ${tierSk.t3Passive ? `<div style="font-size:10.5px;"><strong>[3次パッシブ] ${escapeHtml(tierSk.t3Passive.name)}：</strong>${escapeHtml(tierSk.t3Passive.desc || "")}</div>` : ""}
+            ${tierSk.t3Active ? `<div style="font-size:10.5px;"><strong>[3次奥義] ${escapeHtml(tierSk.t3Active.name)}</strong> <small style="color:#fde68a;">[${escapeHtml(tierSk.t3Active.type || "極意")} / CT:${tierSk.t3Active.ct ?? "-"}s / MP:${tierSk.t3Active.mp ?? "-"}]</small><div style="color:#cbd5e1;">${escapeHtml(tierSk.t3Active.desc || "")}</div></div>` : ""}
+          </div>`
+          : "";
+        const skillsHtml = (job.skillTree || [])
+          .map(
+            (sk) => `
+          <div style="padding:6px 4px;border-bottom:1px solid rgba(255,255,255,0.08);">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+              <strong style="font-size:11.5px;color:#fff;">${escapeHtml(sk.name)}</strong>
+              <span style="font-size:10px;color:#fde68a;font-weight:700;">Lv.${sk.lv}</span>
+            </div>
+            <div style="margin:3px 0;">${getSkillMetaBadges(sk, job.id)}</div>
+            <div style="font-size:10px;color:#fde68a;">${getSkillPowerText(sk)}</div>
+            ${sk.desc ? `<div style="font-size:10.5px;color:#cbd5e1;margin-top:2px;line-height:1.4;">${escapeHtml(sk.desc)}</div>` : ""}
+          </div>`
+          )
+          .join("");
+        openModal(
+          `${job.name} スキル詳細`,
+          `
+          <div style="margin-bottom:6px;"><button type="button" id="btn-bestiary-job-back" class="btn-ghost-sm">◀ 図鑑へ戻る</button></div>
+          <div class="card-dark">
+            <strong>${escapeHtml(job.name)}</strong> <small style="color:#e4be6a;">[${escapeHtml(job.role)}]</small>
+            <div style="font-size:10.5px;color:#cbd5e1;margin-top:3px;">HP:${job.baseHp} / MP:${job.baseMp} / 攻:${job.baseAtk} / 防:${job.baseDef} / 速:${job.spd}</div>
+            <div style="font-size:10px;color:#94a3b8;margin-top:2px;">装備適正：${escapeHtml(job.equipHint)}</div>
+          </div>
+          ${tierHtml}
+          <div class="card-dark">
+            <div class="field-label">スキル・魔法ツリー（Lv.1〜Lv.100・全数値）</div>
+            ${skillsHtml}
+          </div>
+        `
+        );
+        document
+          .getElementById("btn-bestiary-job-back")
+          ?.addEventListener("click", () => {
+            if (SOUND) SOUND.playSe("click");
+            openBestiaryModal();
+          });
       });
     });
   }
