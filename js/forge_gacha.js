@@ -156,6 +156,17 @@
       window.ABYSS_SOUND.playSe("chest");
     }
 
+    if (
+      window.ABYSS_VFX &&
+      typeof window.ABYSS_VFX.playGachaSummon === "function"
+    ) {
+      const maxStar = Math.max(
+        1,
+        ...results.map((r) => (r.spirit && r.spirit.star) || 1)
+      );
+      window.ABYSS_VFX.playGachaSummon(maxStar);
+    }
+
     return { results, tier, bannerTitle, bannerSub };
   }
 
@@ -186,6 +197,12 @@
       const auraNote = rule.aura >= 6 ? `【Lv.${rule.aura}オーラ覚醒！】` : "";
       if (window.ABYSS_SOUND)
         window.ABYSS_SOUND.playSe(rule.aura >= 8 ? "rare" : "skill");
+      if (
+        window.ABYSS_VFX &&
+        typeof window.ABYSS_VFX.playForgeResult === "function"
+      ) {
+        window.ABYSS_VFX.playForgeResult(true);
+      }
       return {
         ok: true,
         status: "success",
@@ -198,6 +215,12 @@
       item.enhance > 0
     ) {
       item.enhance = Math.max(0, item.enhance - 1);
+      if (
+        window.ABYSS_VFX &&
+        typeof window.ABYSS_VFX.playForgeResult === "function"
+      ) {
+        window.ABYSS_VFX.playForgeResult(false);
+      }
       return {
         ok: true,
         status: "demote",
@@ -206,6 +229,12 @@
         msg: `強化失敗… 深淵の反動で +${item.enhance} へ降格`
       };
     } else {
+      if (
+        window.ABYSS_VFX &&
+        typeof window.ABYSS_VFX.playForgeResult === "function"
+      ) {
+        window.ABYSS_VFX.playForgeResult(false);
+      }
       return {
         ok: true,
         status: "fail",

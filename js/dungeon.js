@@ -26,6 +26,27 @@
   let stairWarnTimer = null;
   let ptHudCollapsed = false;
   let selectedEnemyUid = null;
+  let hitStopTimer = 0;
+
+  function worldToScreen(wx, wy) {
+    if (!canvas) return { x: 195, y: 422 };
+    const st = STATE.get();
+    const zoom = (st && st.settings && st.settings.zoom) || 1.0;
+    return {
+      x: (wx - camera.x) * zoom,
+      y: (wy - camera.y) * zoom
+    };
+  }
+
+  function triggerVfxAt(wx, wy, colorHex, count, ringEndR) {
+    const VFX = window.ABYSS_VFX;
+    if (!VFX) return;
+    const pos = worldToScreen(wx, wy);
+    VFX.spawnBurst(pos.x, pos.y, colorHex, count || 14, 70, 220, 3.2);
+    if (ringEndR) {
+      VFX.spawnRing(pos.x, pos.y, colorHex, 8, ringEndR, 0.36);
+    }
+  }
 
   function openRespawnConfirmPanel() {
     if (!active) return;
@@ -1486,6 +1507,32 @@
           isUlt ? "#facc15" : isSkill ? "#c084fc" : "#ffd166",
           isUlt ? 18 : isSkill ? 12 : 6
         );
+        if (window.ABYSS_VFX) {
+          if (isUlt) {
+            triggerVfxAt(en.x, en.y, 0xfde047, 26, 120);
+            window.ABYSS_VFX.flash(0xfef08a, 0.42);
+            window.ABYSS_VFX.shake(10, 0.28);
+            hitStopTimer = 0.055;
+          } else if (anyCrit) {
+            triggerVfxAt(en.x, en.y, 0xfacc15, 14, 65);
+            window.ABYSS_VFX.shake(4.5, 0.14);
+            hitStopTimer = 0.025;
+          } else if (isSkill) {
+            triggerVfxAt(en.x, en.y, 0xc084fc, 12, 56);
+          }
+        }
+        if (window.ABYSS_SKILL_FX && (isSkill || isUlt)) {
+          const pos = worldToScreen(en.x, en.y);
+          window.ABYSS_SKILL_FX.playHeroSkillFx(
+            pos.x,
+            pos.y,
+            st.player.jobId,
+            eff.elem,
+            st.player.level || 1,
+            isUlt
+          );
+        }
+
         const dmgLabel =
           (elemMult > 1.05 ? "WEAK " : "") +
           `-${totalDmg}` +
@@ -1571,8 +1618,33 @@
         survivors.push(en);
         continue;
       }
+      if (window.ABYSS_VFX) {
+        const burstColor = en.isBoss
+          ? 0xff2a55
+          : en.isRareMob
+            ? en.rareKind === "exp"
+              ? 0x38bdf8
+              : 0xfacc15
+            : 0xfb7185;
+        triggerVfxAt(
+          en.x,
+          en.y,
+          burstColor,
+          en.isBoss ? 48 : en.isRareMob ? 30 : 12,
+          en.isBoss ? 180 : en.isRareMob ? 95 : 46
+        );
+        if (en.isBoss) {
+          window.ABYSS_VFX.flash(0xff4d6d, 0.6);
+          window.ABYSS_VFX.shake(14, 0.45);
+          hitStopTimer = 0.09;
+        } else if (en.isRareMob) {
+          window.ABYSS_VFX.flash(burstColor, 0.28);
+          window.ABYSS_VFX.shake(6, 0.2);
+        }
+      }
       const mhMult = en.isMH ? CFG.rewards.monsterHouseMult : 1.0;
       const rareGoldMult = en.isRareMob ? en.goldMult || 1 : 1;
+
       const rareExpMult = en.isRareMob ? en.expMult || 1 : 1;
       const goldGain = Math.round(
         (en.isBoss ? 300 : 28) *
@@ -2096,7 +2168,12 @@
   function updateSimulation(dt) {
     if (!active || pausedByUi || defeatRespawnOpen || respawnConfirmOpen)
       return;
+    if (hitStopTimer > 0) {
+      hitStopTimer = Math.max(0, hitStopTimer - dt);
+      return;
+    }
     const st = STATE.get();
+
     autoItemCooldown = Math.max(0, autoItemCooldown - dt);
     stairWarnCooldown = Math.max(0, stairWarnCooldown - dt);
     playerEnt.atkCooldown = Math.max(0, playerEnt.atkCooldown - dt);
@@ -2447,6 +2524,17 @@
                 f.hp + Math.max(1, Math.round(totalDmg * ls))
               );
             }
+            if (window.ABYSS_SKILL_FX) {
+              const sPos = worldToScreen(nearEn.x, nearEn.y);
+              window.ABYSS_SKILL_FX.playSpiritSkillFx(
+                sPos.x,
+                sPos.y,
+                f.jobId,
+                eff.elem,
+                f.star || 1,
+                true
+              );
+            }
             addFloatingText(
               nearEn.x,
               nearEn.y - 10,
@@ -2463,6 +2551,17 @@
               f.hp = Math.min(
                 f.maxHp,
                 f.hp + Math.max(1, Math.round(dmg * f.traitLifesteal))
+              );
+            }
+            if (window.ABYSS_SKILL_FX) {
+              const sPos = worldToScreen(nearEn.x, nearEn.y);
+              window.ABYSS_SKILL_FX.playSpiritSkillFx(
+                sPos.x,
+                sPos.y,
+                f.jobId,
+                getJobElement(f.jobId),
+                f.star || 1,
+                false
               );
             }
             addFloatingText(nearEn.x, nearEn.y - 10, `-${dmg}`, "#c4b5fd");
@@ -2538,7 +2637,20 @@
           const tg = en.telegraph;
           en.telegraph = null;
           spawnBurst(tg.x, tg.y, "#ff4d6d", 22);
+          if (window.ABYSS_SKILL_FX) {
+            const eTplForFx = en.isBoss
+              ? DATA.bosses.find((b) => b.id === en.tplId)
+              : DATA.mobs.find((m) => m.id === en.tplId);
+            const tPos = worldToScreen(tg.x, tg.y);
+            window.ABYSS_SKILL_FX.playEnemySkillFx(
+              tPos.x,
+              tPos.y,
+              Boolean(en.isBoss),
+              eTplForFx && eTplForFx.elem ? eTplForFx.elem : "dark"
+            );
+          }
           const dbg = STATE.getDebugFlags ? STATE.getDebugFlags() : {};
+
           const pDist = Math.hypot(playerEnt.x - tg.x, playerEnt.y - tg.y);
           if (
             pDist <= tg.radius &&
@@ -3283,10 +3395,166 @@
     ctx.restore();
   }
 
+  // バイオーム別の立体2D壁描画（脱・黒ブロック）
+  function drawBiomeWallTile(px, py, x, y, biomeId, timeSec) {
+    const hasFloorBelow = y + 1 < MAP_H && floorData.tiles[y + 1][x] !== 0;
+    const hasFloorAbove = y - 1 >= 0 && floorData.tiles[y - 1][x] !== 0;
+    const hash = ((x * 73 + y * 137) & 0xff) / 255;
+
+    const pal = {
+      grass: {
+        top: "#22332a",
+        topHi: "#314b3c",
+        front: "#18241e",
+        edge: "#4ade80",
+        accent: "rgba(74, 222, 128, 0.22)"
+      },
+      waste: {
+        top: "#3b261b",
+        topHi: "#543726",
+        front: "#261811",
+        edge: "#d97706",
+        accent: "rgba(217, 119, 6, 0.24)"
+      },
+      ice: {
+        top: "#1e3248",
+        topHi: "#325273",
+        front: "#122030",
+        edge: "#7dd3fc",
+        accent: "rgba(125, 211, 252, 0.30)"
+      },
+      lava: {
+        top: "#261818",
+        topHi: "#3d2222",
+        front: "#160d0e",
+        edge: "#f97316",
+        accent: "rgba(249, 115, 22, 0.42)"
+      },
+      mystic: {
+        top: "#231c3a",
+        topHi: "#362b57",
+        front: "#141026",
+        edge: "#c084fc",
+        accent: "rgba(192, 132, 252, 0.32)"
+      }
+    }[biomeId] || {
+      top: "#1f2436",
+      topHi: "#2e3550",
+      front: "#121521",
+      edge: "#94a3b8",
+      accent: "rgba(148, 163, 184, 0.18)"
+    };
+
+    // 天板ベース
+    ctx.fillStyle = pal.top;
+    ctx.fillRect(px, py, TILE, TILE);
+
+    // 立体ブロックの石垣・岩肌パターン
+    ctx.fillStyle = hash > 0.5 ? pal.topHi : pal.front;
+    ctx.globalAlpha = 0.28;
+    ctx.fillRect(px + 2, py + 2, TILE - 4, TILE * 0.42);
+    ctx.fillRect(px + (hash > 0.4 ? 18 : 6), py + TILE * 0.5, 16, TILE * 0.38);
+    ctx.globalAlpha = 1.0;
+
+    // バイオーム固有ディテール（溶岩脈・氷結晶・苔・亀裂・古代文様）
+    if (biomeId === "lava" && hash > 0.62) {
+      const pulse = 0.55 + Math.sin(timeSec * 3.0 + x + y) * 0.3;
+      ctx.strokeStyle = `rgba(249, 115, 22, ${pulse})`;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(px + 6, py + 12);
+      ctx.lineTo(px + 18, py + 20);
+      ctx.lineTo(px + 31, py + 15);
+      ctx.stroke();
+    } else if (biomeId === "ice" && hash > 0.5) {
+      ctx.fillStyle = "rgba(186, 230, 253, 0.18)";
+      ctx.beginPath();
+      ctx.moveTo(px + 8, py + 6);
+      ctx.lineTo(px + 24, py + 6);
+      ctx.lineTo(px + 14, py + 22);
+      ctx.closePath();
+      ctx.fill();
+    } else if (biomeId === "mystic" && hash > 0.68) {
+      ctx.strokeStyle = pal.accent;
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(px + 11, py + 11, TILE - 22, TILE - 22);
+    } else if (biomeId === "grass" && hash > 0.55) {
+      ctx.fillStyle = "rgba(74, 222, 128, 0.16)";
+      ctx.beginPath();
+      ctx.arc(px + 12, py + 10, 6, 0, Math.PI * 2);
+      ctx.arc(px + 26, py + 26, 5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 南側（下に床がある壁）は立ち上がり壁面＋濃い落ち影を描画
+    if (hasFloorBelow) {
+      ctx.fillStyle = pal.front;
+      ctx.fillRect(px, py + TILE - 11, TILE, 11);
+      ctx.fillStyle = pal.accent;
+      ctx.fillRect(px, py + TILE - 12, TILE, 2);
+      ctx.fillStyle = "rgba(0, 0, 0, 0.32)";
+      ctx.fillRect(px, py + TILE, TILE, 6);
+    }
+    // 北側（上に床がある壁）は薄い縁取りハイライト
+    if (hasFloorAbove) {
+      ctx.fillStyle = pal.accent;
+      ctx.fillRect(px, py, TILE, 2);
+    }
+    ctx.strokeStyle = "rgba(255,255,255,0.045)";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(px + 0.5, py + 0.5, TILE - 1, TILE - 1);
+  }
+
+  // バイオーム別の環境パーティクル（画面上に常時漂う空気感）
+  function drawBiomeAmbientParticles(viewW, viewH, biomeId, timeSec) {
+    const count = 16;
+    ctx.save();
+    for (let i = 0; i < count; i++) {
+      const seed = i * 2.37;
+      const life = (timeSec * (biomeId === "ice" ? 0.22 : 0.12) + seed) % 1;
+      const sx =
+        ((Math.sin(seed * 12.9) * 0.5 + 0.5) * viewW +
+          Math.sin(timeSec * 0.9 + seed) * 28) %
+        viewW;
+      const sy =
+        biomeId === "lava" || biomeId === "mystic"
+          ? viewH * (1 - life)
+          : viewH * life;
+      const alpha = Math.sin(life * Math.PI) * 0.55;
+
+      if (biomeId === "grass") {
+        ctx.fillStyle = `rgba(187, 247, 208, ${alpha})`;
+        ctx.beginPath();
+        ctx.ellipse(sx, sy, 3.2, 1.8, timeSec + seed, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (biomeId === "waste") {
+        ctx.fillStyle = `rgba(253, 230, 138, ${alpha * 0.7})`;
+        ctx.fillRect(sx, sy, 2.5, 2.5);
+      } else if (biomeId === "ice") {
+        ctx.fillStyle = `rgba(224, 242, 254, ${alpha * 0.9})`;
+        ctx.beginPath();
+        ctx.arc(sx, sy, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (biomeId === "lava") {
+        ctx.fillStyle = `rgba(251, 146, 60, ${alpha * 0.95})`;
+        ctx.beginPath();
+        ctx.arc(sx, sy, 2.3, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.fillStyle = `rgba(216, 180, 254, ${alpha * 0.85})`;
+        ctx.beginPath();
+        ctx.arc(sx, sy, 2.0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+
   // キャラの前方（ターゲット方向）に透過のシェブロン矢印「>」を描画
   function drawTargetChevron(x, y, angle, dist, size, color) {
     ctx.save();
     ctx.translate(x + Math.cos(angle) * dist, y + Math.sin(angle) * dist);
+
     ctx.rotate(angle);
     ctx.strokeStyle = color;
     ctx.lineWidth = 2.2;
@@ -3464,10 +3732,7 @@
           const py = y * TILE;
           const t = floorData.tiles[y][x];
           if (t === 0) {
-            ctx.fillStyle = "#0d0f18";
-            ctx.fillRect(px, py, TILE, TILE);
-            ctx.strokeStyle = "rgba(255,255,255,0.04)";
-            ctx.strokeRect(px, py, TILE, TILE);
+            drawBiomeWallTile(px, py, x, y, biome.id, timeSec);
           } else {
             if (floorBgImg && floorBgImg.naturalWidth > 0) {
               const sx =
@@ -3794,9 +4059,11 @@
     });
 
     ctx.restore();
+    drawBiomeAmbientParticles(rect.width, rect.height, biome.id, timeSec);
     ctx.restore();
 
     renderMinimap();
+
     updateHudDom();
   }
 

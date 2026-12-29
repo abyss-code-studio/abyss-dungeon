@@ -217,6 +217,12 @@
       btn.addEventListener("click", () => {
         if (SOUND) SOUND.playSe("click");
         selectedJobId = btn.dataset.job;
+        if (
+          window.ABYSS_VFX &&
+          typeof window.ABYSS_VFX.playJobSwitchFx === "function"
+        ) {
+          window.ABYSS_VFX.playJobSwitchFx(selectedJobId);
+        }
         renderJobCreator();
       });
     });
@@ -3540,6 +3546,12 @@
           dailyBought[item.id] = bought + q;
         }
         if (SOUND) SOUND.playSe("click");
+        if (
+          window.ABYSS_VFX &&
+          typeof window.ABYSS_VFX.playShopPurchase === "function"
+        ) {
+          window.ABYSS_VFX.playShopPurchase();
+        }
         STATE.saveGame();
         openShopModal();
       });

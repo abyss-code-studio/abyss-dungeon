@@ -2727,26 +2727,42 @@ body {
   }
 }
 
+/* 武器強化 +6〜+10 段階オーラ（ダンジョン内・鍛冶・カード統一カラー） */
 .aura-6 {
-  box-shadow: 0 0 10px rgba(74, 222, 128, 0.35);
-  border-color: rgba(74, 222, 128, 0.55);
+  box-shadow:
+    0 0 12px rgba(56, 189, 248, 0.5),
+    inset 0 0 8px rgba(56, 189, 248, 0.25);
+  border-color: rgba(56, 189, 248, 0.78);
 }
 .aura-7 {
-  box-shadow: 0 0 12px rgba(56, 189, 248, 0.45);
-  border-color: rgba(56, 189, 248, 0.65);
+  box-shadow:
+    0 0 15px rgba(250, 204, 21, 0.58),
+    inset 0 0 10px rgba(250, 204, 21, 0.28);
+  border-color: rgba(250, 204, 21, 0.85);
 }
 .aura-8 {
-  box-shadow: 0 0 14px rgba(192, 132, 252, 0.55);
-  border-color: rgba(192, 132, 252, 0.75);
+  box-shadow:
+    0 0 18px rgba(192, 132, 252, 0.66),
+    inset 0 0 12px rgba(192, 132, 252, 0.32);
+  border-color: rgba(192, 132, 252, 0.9);
 }
 .aura-9 {
-  box-shadow: 0 0 16px rgba(251, 146, 60, 0.65);
-  border-color: rgba(251, 146, 60, 0.85);
+  box-shadow:
+    0 0 22px rgba(244, 63, 94, 0.74),
+    0 0 32px rgba(251, 146, 60, 0.42),
+    inset 0 0 14px rgba(244, 63, 94, 0.34);
+  border-color: rgba(244, 63, 94, 0.95);
 }
 .aura-10 {
-  box-shadow: 0 0 20px rgba(255, 59, 92, 0.8);
-  border-color: #ff3b5c;
+  box-shadow:
+    0 0 26px rgba(255, 255, 255, 0.72),
+    0 0 38px rgba(253, 224, 71, 0.72),
+    0 0 50px rgba(244, 63, 94, 0.58),
+    inset 0 0 16px rgba(254, 240, 138, 0.45);
+  border-color: #fef08a;
+  animation: mythicPulse 1.1s ease-in-out infinite alternate;
 }
+
 /* タイトル画面：下部4ボタンを「続きから」の幅に合わせて1行横並び（文字幅自動配分） */
 .title-icon-links {
   display: flex !important;
@@ -2771,33 +2787,87 @@ body {
   height: 12px;
   flex-shrink: 0;
 }
-/* ★4：神話級・深淵紅蓮＆黄金の極致オーラ演出 */
+/* ★4：神話級・深淵紅蓮＆黄金の極致オーラ演出（★3との明確な差別化） */
 .rarity-fx-star4 {
-  border-color: rgba(255, 77, 109, 0.95);
+  border-width: 2px;
+  border-color: rgba(255, 77, 109, 0.98);
   box-shadow:
-    0 0 22px rgba(255, 77, 109, 0.55),
-    0 0 32px rgba(244, 207, 114, 0.42);
+    0 0 26px rgba(255, 42, 85, 0.65),
+    0 0 38px rgba(250, 204, 21, 0.52),
+    inset 0 0 16px rgba(255, 77, 109, 0.35);
+  animation: star4CardPulse 2.4s ease-in-out infinite alternate;
+}
+.rarity-fx-star4::after {
+  content: "";
+  position: absolute;
+  inset: -40%;
+  z-index: 4;
+  pointer-events: none;
+  background: linear-gradient(
+    115deg,
+    transparent 38%,
+    rgba(255, 255, 255, 0.28) 49%,
+    rgba(254, 240, 138, 0.36) 52%,
+    transparent 62%
+  );
+  animation: star4ShineSweep 3.8s ease-in-out infinite;
 }
 .rarity-fx-star4 .spirit-layer-fx {
   background:
     radial-gradient(
-      circle at 50% 40%,
-      rgba(255, 77, 109, 0.36) 0%,
-      transparent 62%
+      circle at 50% 38%,
+      rgba(255, 77, 109, 0.44) 0%,
+      rgba(250, 204, 21, 0.16) 44%,
+      transparent 68%
     ),
     conic-gradient(
       from 0deg,
       transparent,
-      rgba(255, 77, 109, 0.28),
-      rgba(250, 204, 21, 0.28),
+      rgba(255, 42, 85, 0.36),
+      rgba(250, 204, 21, 0.36),
       transparent,
-      rgba(192, 132, 252, 0.28),
+      rgba(192, 132, 252, 0.34),
       transparent
     );
-  animation: star3Spin 3.2s linear infinite;
+  animation: star3Spin 2.6s linear infinite;
 }
 .rarity-fx-star4 .spirit-rarity-tag {
   background: linear-gradient(90deg, #ff2a55, #f59e0b, #c084fc);
   color: #ffffff;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
+  font-weight: 900;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+  box-shadow: 0 0 10px rgba(255, 42, 85, 0.65);
+}
+
+@keyframes star4CardPulse {
+  from {
+    box-shadow:
+      0 0 20px rgba(255, 42, 85, 0.52),
+      0 0 30px rgba(250, 204, 21, 0.38),
+      inset 0 0 12px rgba(255, 77, 109, 0.25);
+  }
+  to {
+    box-shadow:
+      0 0 30px rgba(255, 42, 85, 0.78),
+      0 0 46px rgba(250, 204, 21, 0.62),
+      inset 0 0 20px rgba(254, 240, 138, 0.36);
+  }
+}
+
+@keyframes star4ShineSweep {
+  0% {
+    transform: translateX(-65%) rotate(8deg);
+    opacity: 0;
+  }
+  18% {
+    opacity: 1;
+  }
+  42% {
+    transform: translateX(65%) rotate(8deg);
+    opacity: 0;
+  }
+  100% {
+    transform: translateX(65%) rotate(8deg);
+    opacity: 0;
+  }
 }
