@@ -108,7 +108,11 @@
     invulnTimer: 0,
     stuckTimer: 0,
     lastCheckX: 0,
-    lastCheckY: 0
+    lastCheckY: 0,
+    comboCount: 0,
+    shield: 0,
+    buffs: {},
+    statuses: {}
   };
 
   let followerEnts = [];
@@ -718,22 +722,28 @@
     const biomeMobs = DATA.mobs.filter((m) => m.biome === biome.id);
     const poolMobs = biomeMobs.length ? biomeMobs : DATA.mobs;
     const endlessBoost = st.progress.cleared
-      ? 1 + Math.max(0, floor - CFG.endlessStartFloor) * 0.06
+      ? 1 + Math.max(0, floor - CFG.endlessStartFloor) * 0.07
       : 1.0;
+    // 本編30時間向け難易度曲線（序盤サクサク・中盤〜深層で装備/鍛冶/英霊が効く緩やかな2次曲線）
+    const floorCurve =
+      1 + (chapter - 1) * 0.28 + Math.pow(Math.max(0, floor - 1), 1.12) * 0.045;
     const scaleMult =
-      (1 + (chapter - 1) * 0.35 + (floor - 1) * 0.08) *
+      floorCurve *
       endlessBoost *
       (roomType === "monsterHouse" ? CFG.rewards.monsterHouseMult : 1.0);
 
     const enemies = [];
+    // ディアブロ式パック湧き（通常フロアは階層に応じて8〜14体の群れ）
+    const normalMobCount = Math.min(14, 8 + Math.floor((floor - 1) / 15));
     const mobCount =
       roomType === "fountain"
         ? 0
         : roomType === "monsterHouse"
-          ? 12
+          ? 16
           : isBossFloor
-            ? 2
-            : 6;
+            ? 3
+            : normalMobCount;
+
     for (let i = 0; i < mobCount; i++) {
       const rm =
         rooms[
@@ -858,11 +868,18 @@
 
     followerEnts = activeIds.map((spId, idx) => {
       const sv = STATE.getSpiritComputedStats(spId);
+      const traitText = String(sv.spirit.trait || "");
+      const mAbs = traitText.match(/与ダメの(\d+)%.*HP吸収/);
       return {
         id: spId,
         name: sv.spirit.name,
         star: sv.spirit.star,
+        jobId: sv.spirit.jobId,
         jobName: sv.job.name,
+        trait: traitText,
+        traitLifesteal: mAbs ? Number(mAbs[1]) / 100 : 0,
+        skills: sv.spirit.skills || [],
+        skillCooldowns: (sv.spirit.skills || []).map(() => 0),
         lv: sv.level,
         x: playerEnt.x + (idx + 1) * 10,
         y: playerEnt.y + 8,
@@ -872,6 +889,7 @@
         mp: sv.maxMp,
         maxMp: sv.maxMp,
         atk: sv.atk,
+        def: sv.def || 10,
         spd: sv.spd,
         atkCooldown: 0.5,
         stuckTime: 0,
@@ -1026,6 +1044,179 @@
     }
   }
 
+  // スキル定義オブジェクトを名前から解決（job.skillTree + jobTierSkills）
+  function resolvePlayerSkillDef(job, jobId, tier, isUlt, skillIdx) {
+    const activeSet =
+      STATE.getActiveSkillSet && typeof STATE.getActiveSkillSet === "function"
+        ? STATE.getActiveSkillSet()
+        : null;
+    const tierSkills =
+      (DATA.jobTierSkills && DATA.jobTierSkills[jobId]) || null;
+    const pool = [...(job.skillTree || [])];
+    if (tierSkills) {
+      if (tierSkills.t2Active) pool.push(tierSkills.t2Active);
+      if (tierSkills.t3Active) pool.push(tierSkills.t3Active);
+    }
+
+    let chosenName = "";
+    if (isUlt) {
+      chosenName =
+        (activeSet && activeSet.ultimateId) ||
+        (tier >= 3 && tierSkills && tierSkills.t3Active
+          ? tierSkills.t3Active.name
+          : "");
+    } else {
+      chosenName =
+        (activeSet && activeSet.activeIds && activeSet.activeIds[skillIdx]) ||
+        (skillIdx === 2 && tier >= 2 && tierSkills && tierSkills.t2Active
+          ? tierSkills.t2Active.name
+          : (job.skills && job.skills[skillIdx]) || "");
+    }
+
+    const found = pool.find((s) => s.name === chosenName);
+    if (found) return found;
+    if (isUlt && tier >= 3 && tierSkills && tierSkills.t3Active) {
+      return tierSkills.t3Active;
+    }
+    return (
+      pool[skillIdx] || {
+        name: chosenName || (isUlt ? "奥義・深淵極意" : `技${skillIdx + 1}`),
+        type: isUlt ? "奥義スキル" : "スキル",
+        mp: isUlt ? 0 : 12,
+        ct: isUlt ? 4.0 : 5.0,
+        desc: isUlt ? "【無】ATK420%の極意撃。" : "【無】ATK180%の攻撃。"
+      }
+    );
+  }
+
+  // 味方バフ／結界付与ヘルパー
+  function applyAllyBuff(ent, key, time, value) {
+    if (!ent) return;
+    if (!ent.buffs) ent.buffs = {};
+    ent.buffs[key] = { time, value };
+  }
+
+  // 味方側への状態異常付与ヘルパー
+  function applyAllyStatus(ent, statusKey, duration) {
+    if (!ent || ent.hp <= 0) return;
+    if (!ent.statuses) ent.statuses = {};
+    ent.statuses[statusKey] = {
+      time: Math.max(ent.statuses[statusKey]?.time || 0, duration),
+      stacks: 1
+    };
+  }
+
+  // desc テキストから倍率・連撃・属性・状態異常・吸収・回復・貫通・バフ/結界/反撃を抽出
+  function parseSkillEffect(sk, jobId) {
+    const desc = String((sk && sk.desc) || "");
+    let elem = getJobElement(jobId);
+    if (desc.includes("【火")) elem = "fire";
+    else if (desc.includes("【氷")) elem = "ice";
+    else if (desc.includes("【聖")) elem = "holy";
+    else if (desc.includes("【闇")) elem = "dark";
+    else if (desc.includes("【無")) elem = "none";
+
+    const mPct = desc.match(/(?:ATK|魔力|DEF)(\d+)%/);
+    const baseMult = mPct ? Math.max(0.4, Number(mPct[1]) / 100) : 1.6;
+    const mHits = desc.match(/×(\d+)連撃/);
+    const hits = mHits ? Math.min(7, Math.max(1, Number(mHits[1]))) : 1;
+
+    const mPen = desc.match(/防御(\d+)%貫通/);
+    const defPen = mPen ? Math.min(0.7, Number(mPen[1]) / 100) : 0;
+
+    const mCrit = desc.match(/会心率\+(\d+)%/);
+    const critBonus = mCrit ? Number(mCrit[1]) / 100 : 0;
+    const guaranteedCrit = desc.includes("確定会心");
+
+    const mLifesteal = desc.match(/(?:与ダメの|与ダメージの)(\d+)%をHP吸収/);
+    const mLifestealShort = desc.match(/HP(\d+)%.*吸収/);
+    const lifesteal = mLifesteal
+      ? Number(mLifesteal[1]) / 100
+      : mLifestealShort
+        ? Number(mLifestealShort[1]) / 100
+        : 0;
+
+    const mMpSteal = desc.match(/MP(\d+)%.*吸収/);
+    const mpSteal = mMpSteal ? Number(mMpSteal[1]) / 100 : 0;
+
+    const mAtkUp = desc.match(/ATK\+(\d+)%/);
+    const atkUp = mAtkUp ? Number(mAtkUp[1]) / 100 : 0;
+    const mDefUp = desc.match(/DEF\+(\d+)%/);
+    const defUp = mDefUp ? Number(mDefUp[1]) / 100 : 0;
+    const mDmgCut = desc.match(/被ダメ(?:ージ)?-(\d+)%/);
+    const dmgCut = mDmgCut ? Number(mDmgCut[1]) / 100 : 0;
+    const mShield = desc.match(/最大HP(\d+)%(?:分の)?(?:ガード)?結界|バリア/);
+    const shieldPct = mShield && mShield[1] ? Number(mShield[1]) / 100 : 0;
+    const mCounter = desc.match(/反撃.*?DEF(\d+)%/);
+    const counterPct = mCounter ? Number(mCounter[1]) / 100 : 0;
+    const mRegen = desc.match(/リジェネ.*?HP(\d+)%/);
+    const regenPct = mRegen ? Number(mRegen[1]) / 100 : 0;
+    const mDur = desc.match(/(\d+)秒/);
+    const buffDur = mDur ? Number(mDur[1]) : 6.0;
+
+    const statuses = [];
+    if (desc.includes("火傷")) {
+      const mStack = desc.match(/火傷(\d+)層/);
+      statuses.push({
+        key: "burn",
+        dur: 6.0,
+        stacks: mStack ? Number(mStack[1]) : 1
+      });
+    }
+    if (desc.includes("凍結")) {
+      statuses.push({ key: "freeze", dur: 2.0, stacks: 1 });
+    }
+    if (desc.includes("毒") || desc.includes("呪い")) {
+      const mStack = desc.match(/(?:毒|呪い)(\d+)層/);
+      statuses.push({
+        key: "poison",
+        dur: 8.0,
+        stacks: mStack ? Number(mStack[1]) : 1
+      });
+    }
+    if (desc.includes("減速")) {
+      statuses.push({ key: "slow", dur: 5.0, stacks: 1 });
+    }
+    if (desc.includes("防破") || desc.includes("防御破砕")) {
+      statuses.push({ key: "defBreak", dur: 6.0, stacks: 1 });
+    }
+    if (desc.includes("気絶")) {
+      statuses.push({ key: "stun", dur: 1.2, stacks: 1 });
+    }
+
+    const isHeal =
+      desc.includes("回復") &&
+      (desc.includes("味方") ||
+        desc.includes("PT全員") ||
+        desc.includes("全回復"));
+    const isPtBuff =
+      desc.includes("PT全員") ||
+      desc.includes("PT全体") ||
+      desc.includes("味方");
+
+    return {
+      elem,
+      baseMult,
+      hits,
+      defPen,
+      critBonus,
+      guaranteedCrit,
+      lifesteal,
+      mpSteal,
+      atkUp,
+      defUp,
+      dmgCut,
+      shieldPct,
+      counterPct,
+      regenPct,
+      buffDur,
+      isPtBuff,
+      statuses,
+      isHeal,
+      useDefScale: desc.includes("DEF") && !desc.includes("DEF-")
+    };
+  }
+
   function performAttack(isSkill, skillIdx) {
     if (!active) return;
     if (playerEnt.hp <= 0) {
@@ -1035,6 +1226,17 @@
     const st = STATE.get();
     const job = STATE.getJob(st.player.jobId);
     const isUlt = isSkill && skillIdx === 4;
+    const isTier2 = (st.player.jobTier || 1) >= 2;
+    const isTier3 = (st.player.jobTier || 1) >= 3;
+    const skillDef = isSkill
+      ? resolvePlayerSkillDef(
+          job,
+          st.player.jobId,
+          st.player.jobTier || 1,
+          isUlt,
+          skillIdx
+        )
+      : null;
 
     if (!isSkill && playerEnt.atkCooldown > 0) return;
     if (isUlt) {
@@ -1043,19 +1245,18 @@
         return;
       }
       playerEnt.ultGauge = 0;
-      playerEnt.ultCooldown = 4.0;
+      playerEnt.ultCooldown = Number(skillDef.ct) || 4.0;
       if (window.ABYSS_SOUND) window.ABYSS_SOUND.playSe("rare");
     } else if (isSkill) {
       if ((playerEnt.skillCooldowns[skillIdx] || 0) > 0) return;
-      const mpCosts = [8, 16, 22, 28];
-      const cds = [3.0, 5.5, 7.5, 9.5];
-      const mpCost = mpCosts[skillIdx] ?? 16;
+      const mpCost = skillDef.mp != null ? Number(skillDef.mp) : 12;
       if (playerEnt.mp < mpCost) {
         pushLog("MPが足りません！");
         return;
       }
       playerEnt.mp -= mpCost;
-      playerEnt.skillCooldowns[skillIdx] = cds[skillIdx] ?? 5.5;
+      playerEnt.skillCooldowns[skillIdx] =
+        skillDef.ct != null ? Number(skillDef.ct) : 5.0;
       if (window.ABYSS_SOUND) window.ABYSS_SOUND.playSe("skill");
     } else {
       playerEnt.atkCooldown = Math.max(
@@ -1066,22 +1267,87 @@
     }
 
     const dbg = STATE.getDebugFlags ? STATE.getDebugFlags() : {};
-    const tierSkills =
-      (DATA.jobTierSkills && DATA.jobTierSkills[st.player.jobId]) || null;
-    const isTier2 = (st.player.jobTier || 1) >= 2;
-    const isTier3 = (st.player.jobTier || 1) >= 3;
+    const eff = isSkill
+      ? parseSkillEffect(skillDef, st.player.jobId)
+      : {
+          elem: getJobElement(st.player.jobId),
+          baseMult: 1.0,
+          hits: 1,
+          defPen: 0,
+          critBonus: 0,
+          guaranteedCrit: false,
+          lifesteal: 0,
+          mpSteal: 0,
+          atkUp: 0,
+          defUp: 0,
+          dmgCut: 0,
+          shieldPct: 0,
+          counterPct: 0,
+          regenPct: 0,
+          buffDur: 6.0,
+          isPtBuff: false,
+          statuses: [],
+          isHeal: false,
+          useDefScale: false
+        };
 
-    let mult = 1.0;
-    if (dbg.onePunch) {
-      mult = 9999;
-    } else if (isUlt) {
-      mult = isTier3 ? 5.2 : 4.2;
-    } else if (isSkill) {
-      const mults = [1.85, 2.75, 3.2, 3.6];
-      mult = mults[skillIdx] ?? 2.2;
+    // バフ・結界・反撃・リジェネの実適用
+    if (isSkill) {
+      const targets = eff.isPtBuff ? [playerEnt, ...followerEnts] : [playerEnt];
+      targets.forEach((t) => {
+        if (!t || t.hp <= 0) return;
+        if (eff.atkUp > 0) applyAllyBuff(t, "atkUp", eff.buffDur, eff.atkUp);
+        if (eff.defUp > 0) applyAllyBuff(t, "defUp", eff.buffDur, eff.defUp);
+        if (eff.dmgCut > 0) applyAllyBuff(t, "dmgCut", eff.buffDur, eff.dmgCut);
+        if (eff.counterPct > 0)
+          applyAllyBuff(t, "counter", eff.buffDur, eff.counterPct);
+        if (eff.regenPct > 0)
+          applyAllyBuff(t, "regen", eff.buffDur, eff.regenPct);
+        if (eff.shieldPct > 0) {
+          t.shield = Math.max(
+            t.shield || 0,
+            Math.round(t.maxHp * eff.shieldPct)
+          );
+          addFloatingText(t.x, t.y - 22, "結界！", "#38bdf8");
+        }
+      });
     }
 
-    // 2次職パッシブ補正（バーサーカー背水など）
+    // 回復・蘇生系スキルの実発動（プリースト2/3次職パッシブ対応）
+    if (isSkill && eff.isHeal) {
+      const healAmt = Math.max(
+        10,
+        Math.round(playerEnt.atk * Math.max(1.2, eff.baseMult))
+      );
+      const applyHeal = (u) => {
+        if (!u || u.hp <= 0) return;
+        const over = Math.max(0, u.hp + healAmt - u.maxHp);
+        u.hp = Math.min(u.maxHp, u.hp + healAmt);
+        if (isTier2 && st.player.jobId === "priest") {
+          applyAllyBuff(u, "defUp", 5.0, 0.15);
+        }
+        if (isTier3 && st.player.jobId === "priest" && over > 0) {
+          u.shield = Math.min(
+            Math.round(u.maxHp * 0.2),
+            (u.shield || 0) + over
+          );
+        }
+        addFloatingText(u.x, u.y - 14, `+${healAmt}`, "#4ade80");
+      };
+      applyHeal(playerEnt);
+      st.player.hp = playerEnt.hp;
+      followerEnts.forEach(applyHeal);
+      spawnBurst(playerEnt.x, playerEnt.y, "#4ade80", 14);
+      pushLog(`${st.player.name}の「${skillDef.name}」発動！（HP+${healAmt}）`);
+      return;
+    }
+
+    let mult = dbg.onePunch ? 9999 : eff.baseMult;
+    // 自身ATKバフ反映
+    if (playerEnt.buffs && playerEnt.buffs.atkUp) {
+      mult *= 1 + playerEnt.buffs.atkUp.value;
+    }
+    // 2次職パッシブ補正（バーサーカー背水）
     if (isTier2 && st.player.jobId === "berserker") {
       const missingPct = Math.max(
         0,
@@ -1089,21 +1355,9 @@
       );
       mult *= 1 + missingPct * 0.008;
     }
-
-    const range = isUlt ? 240 : isSkill ? 145 : 78;
-    let skillName = "通常攻撃";
-    if (isUlt) {
-      skillName =
-        isTier3 && tierSkills && tierSkills.t3Active
-          ? tierSkills.t3Active.name
-          : "奥義・深淵極意";
-    } else if (isSkill) {
-      if (skillIdx === 2 && isTier2 && tierSkills && tierSkills.t2Active) {
-        skillName = tierSkills.t2Active.name;
-      } else {
-        skillName = (job.skills && job.skills[skillIdx]) || `技${skillIdx + 1}`;
-      }
-    }
+    const baseStat = eff.useDefScale ? playerEnt.def : playerEnt.atk;
+    const range = isUlt ? 240 : isSkill ? 155 : 78;
+    const skillName = isSkill ? skillDef.name : "通常攻撃";
 
     let hitAny = false;
     floorData.enemies.forEach((en) => {
@@ -1111,28 +1365,115 @@
       const dist = Math.hypot(en.x - playerEnt.x, en.y - playerEnt.y);
       if (dist <= range + en.radius) {
         hitAny = true;
-        // レア経験値モブの回避判定（奥義・スキルは当たりやすい）
-        if (en.isRareMob && en.evasion && !isUlt) {
-          const evRate = isSkill ? en.evasion * 0.45 : en.evasion;
+        // レア経験値モブ＋星屑ウィスプ（回避率25%）の回避判定
+        const mobEv = en.isRareMob
+          ? en.evasion || 0
+          : en.tplId === "mob_mystic_01"
+            ? 0.25
+            : 0;
+        if (mobEv > 0 && !isUlt) {
+          const evRate = isSkill ? mobEv * 0.45 : mobEv;
           if (Math.random() < evRate) {
             addFloatingText(en.x, en.y - 14, "MISS", "#94a3b8");
             return;
           }
         }
-        const rawDmg = Math.max(
-          4,
-          Math.round(
-            (playerEnt.atk * mult - en.def * 0.45) * (0.9 + Math.random() * 0.2)
-          )
+        const tpl = en.isBoss
+          ? DATA.bosses.find((b) => b.id === en.tplId)
+          : en.isRareMob
+            ? (DATA.rareMobs || []).find((m) => m.id === en.tplId)
+            : DATA.mobs.find((m) => m.id === en.tplId);
+        const elemMult = getElementMultiplier(
+          eff.elem,
+          tpl && tpl.elem ? tpl.elem : "none"
         );
-        en.hp -= rawDmg;
-        // リーパー2次職パッシブ：与ダメ10%吸収
-        if (isTier2 && st.player.jobId === "reaper") {
-          const heal = Math.max(1, Math.round(rawDmg * 0.1));
+        const defBreakMult =
+          en.statuses && en.statuses.defBreak ? (en.isBoss ? 0.85 : 0.75) : 1.0;
+        const effDef = en.def * defBreakMult * (1 - eff.defPen);
+
+        // 2/3次職パッシブ与ダメ補正
+        let passiveDmgMult = 1.0;
+        if (
+          isTier2 &&
+          st.player.jobId === "pyro" &&
+          en.statuses &&
+          en.statuses.burn
+        ) {
+          passiveDmgMult *= 1.3;
+        }
+        if (
+          isTier3 &&
+          st.player.jobId === "reaper" &&
+          en.hp / Math.max(1, en.maxHp) <= 0.3
+        ) {
+          passiveDmgMult *= 1.45;
+        }
+        if (isTier2 && st.player.jobId === "weaver" && en.statuses) {
+          const debCnt = Object.keys(en.statuses).length;
+          passiveDmgMult *= 1 + debCnt * 0.1;
+        }
+        // 敵パッシブ被ダメ軽減（氷晶スケルトン氷盾-25%・岩塊ゴーレム物理-15%）
+        let enemyMitMult = 1.0;
+        if (en.shieldTimer > 0) enemyMitMult *= 0.75;
+        if (en.tplId === "mob_waste_02" && eff.elem === "none")
+          enemyMitMult *= 0.85;
+
+        let totalDmg = 0;
+        let anyCrit = false;
+        for (let h = 0; h < eff.hits; h++) {
+          const comboBonus =
+            isTier2 && st.player.jobId === "blade"
+              ? Math.min(0.25, (playerEnt.comboCount || 0) * 0.05)
+              : 0;
+          const critRate = eff.guaranteedCrit
+            ? 1.0
+            : Math.min(0.75, 0.05 + eff.critBonus + comboBonus);
+          const isCrit = Math.random() < critRate;
+          if (isCrit) anyCrit = true;
+          const frostCritBonus =
+            isTier3 &&
+            st.player.jobId === "frost" &&
+            en.statuses &&
+            en.statuses.freeze
+              ? 0.5
+              : 0;
+          const critMult = isCrit ? 1.5 + frostCritBonus : 1.0;
+          const hitDmg = Math.max(
+            4,
+            Math.round(
+              (baseStat * mult * elemMult * critMult - effDef * 0.45) *
+                passiveDmgMult *
+                enemyMitMult *
+                (0.9 + Math.random() * 0.2)
+            )
+          );
+          totalDmg += hitDmg;
+        }
+        en.hp -= totalDmg;
+        playerEnt.comboCount = (playerEnt.comboCount || 0) + 1;
+
+        // 状態異常付与
+        eff.statuses.forEach((stInfo) => {
+          applyStatus(en, stInfo.key, stInfo.dur, stInfo.stacks);
+        });
+        if (isTier2 && st.player.jobId === "frost") {
+          applyStatus(en, "slow", 5.0, 1);
+        }
+
+        // HP/MP吸収（スキル＋リーパー2次職パッシブ）
+        const totalLifesteal =
+          eff.lifesteal + (isTier2 && st.player.jobId === "reaper" ? 0.1 : 0);
+        if (totalLifesteal > 0) {
+          const heal = Math.max(1, Math.round(totalDmg * totalLifesteal));
           playerEnt.hp = Math.min(playerEnt.maxHp, playerEnt.hp + heal);
           st.player.hp = playerEnt.hp;
         }
-        // 奥義ゲージ蓄積
+        if (eff.mpSteal > 0) {
+          const mpHeal = Math.max(1, Math.round(totalDmg * eff.mpSteal));
+          playerEnt.mp = Math.min(playerEnt.maxMp, playerEnt.mp + mpHeal);
+          st.player.mp = playerEnt.mp;
+        }
+
         if (!isUlt) {
           playerEnt.ultGauge = Math.min(
             100,
@@ -1145,11 +1486,24 @@
           isUlt ? "#facc15" : isSkill ? "#c084fc" : "#ffd166",
           isUlt ? 18 : isSkill ? 12 : 6
         );
+        const dmgLabel =
+          (elemMult > 1.05 ? "WEAK " : "") +
+          `-${totalDmg}` +
+          (anyCrit ? "!" : "") +
+          (eff.hits > 1 ? `(${eff.hits}連)` : "");
         addFloatingText(
           en.x,
           en.y - 12,
-          `-${rawDmg}`,
-          isUlt ? "#fde047" : isSkill ? "#e0aaff" : "#ffe66d"
+          dmgLabel,
+          isUlt
+            ? "#fde047"
+            : elemMult > 1.05
+              ? "#fb923c"
+              : anyCrit
+                ? "#facc15"
+                : isSkill
+                  ? "#e0aaff"
+                  : "#ffe66d"
         );
       }
     });
@@ -1161,7 +1515,7 @@
         y: playerEnt.y + Math.sin(ang) * 16,
         vx: Math.cos(ang) * 280,
         vy: Math.sin(ang) * 280,
-        dmg: Math.max(5, Math.round(playerEnt.atk * mult * 0.85)),
+        dmg: Math.max(5, Math.round(baseStat * mult * 0.85)),
         color: isUlt ? "#facc15" : isSkill ? "#c084fc" : "#7dd3fc",
         life: 0.45
       });
@@ -1831,11 +2185,31 @@
         goalY = nearestChest.y;
       }
 
+      // 主人公のロール判定（tank / front / back）※プリーストは盾装備時のみ前衛寄り
+      const pJobId = st.player.jobId || "";
+      const pHasShield = Boolean(
+        st.player.equipment && st.player.equipment["盾"]
+      );
+      const pRole =
+        pJobId === "aegis"
+          ? "tank"
+          : ["blade", "berserker", "rogue", "reaper"].includes(pJobId) ||
+              (pJobId === "priest" && pHasShield)
+            ? "front"
+            : "back";
+      const stopDist = pRole === "tank" ? 32 : pRole === "front" ? 44 : 138;
+      const atkRange = pRole === "back" ? 185 : 115;
+
       const wp = findNextWaypoint(playerEnt.x, playerEnt.y, goalX, goalY);
       const ang = Math.atan2(wp.y - playerEnt.y, wp.x - playerEnt.x);
       playerEnt.facingAngle = ang;
 
-      if (!target || bestDist > 54) {
+      if (target && pRole === "back" && bestDist < 96) {
+        // 後衛職の主人公は敵が近づきすぎたらしっかり後ろへ下がる（引き撃ち）
+        const retreatAng = ang + Math.PI;
+        tryMoveWithDetour(playerEnt, retreatAng, 136 * playerEnt.spd * dt);
+        playerEnt.stuckTimer = 0;
+      } else if (!target || bestDist > stopDist) {
         playerEnt.stuckTimer += dt;
         if (playerEnt.stuckTimer >= 0.45) {
           const movedSinceCheck = Math.hypot(
@@ -1859,7 +2233,7 @@
         playerEnt.stuckTimer = 0;
       }
 
-      if (target && bestDist <= 115) {
+      if (target && bestDist <= atkRange) {
         if (playerEnt.skillCooldowns[1] <= 0 && playerEnt.mp >= 16)
           performAttack(true, 1);
         else if (playerEnt.skillCooldowns[0] <= 0 && playerEnt.mp >= 8)
@@ -1875,32 +2249,77 @@
       if (f.hp <= 0) return;
       f.atkCooldown = Math.max(0, f.atkCooldown - dt);
 
-      // 主人公がダウン中は最寄りの敵へ自律移動して戦闘を継続
+      // ロール判定（tank / front / back）※プリーストは盾装備時のみ前衛寄り（タンク回復ビルド）
+      const jId = f.jobId || "";
+      const spEqMap = (st.spiritEquips && st.spiritEquips[f.id]) || {};
+      const hasShield = Boolean(spEqMap["盾"]);
+      const roleType =
+        jId === "aegis"
+          ? "tank"
+          : ["blade", "berserker", "rogue", "reaper"].includes(jId) ||
+              (jId === "priest" && hasShield)
+            ? "front"
+            : "back";
+
+      // 最寄りの生存敵を検索
       let goalX, goalY;
       const aliveEnemies = floorData.enemies.filter((e) => e.hp > 0);
-      if (playerEnt.hp <= 0 && aliveEnemies.length > 0) {
-        let nearest = aliveEnemies[0];
-        let bestD = Math.hypot(nearest.x - f.x, nearest.y - f.y);
-        for (let i = 1; i < aliveEnemies.length; i++) {
-          const d = Math.hypot(
-            aliveEnemies[i].x - f.x,
-            aliveEnemies[i].y - f.y
-          );
-          if (d < bestD) {
-            bestD = d;
-            nearest = aliveEnemies[i];
-          }
+      let nearest = null;
+      let nearestDist = Infinity;
+      for (let i = 0; i < aliveEnemies.length; i++) {
+        const e = aliveEnemies[i];
+        const d = Math.hypot(e.x - playerEnt.x, e.y - playerEnt.y);
+        if (d < nearestDist) {
+          nearestDist = d;
+          nearest = e;
         }
-        goalX = nearest.x;
-        goalY = nearest.y;
+      }
+
+      if (playerEnt.hp <= 0 && nearest) {
+        // 主人公ダウン中は生存英霊が自律的に敵へ向かう
+        const angFromEn = Math.atan2(f.y - nearest.y, f.x - nearest.x);
+        const keepDist = roleType === "back" ? 130 : 28;
+        goalX = nearest.x + Math.cos(angFromEn) * keepDist;
+        goalY = nearest.y + Math.sin(angFromEn) * keepDist;
+      } else if (nearest && nearestDist < 280) {
+        // 戦闘中の陣形・立ち位置AI（開き幅を大幅拡大）
+        const angPtoE = Math.atan2(
+          nearest.y - playerEnt.y,
+          nearest.x - playerEnt.x
+        );
+        if (roleType === "tank") {
+          // タンク：最前線で敵の真正面に割り込んで壁になる
+          goalX = nearest.x - Math.cos(angPtoE) * 22;
+          goalY = nearest.y - Math.sin(angPtoE) * 22;
+        } else if (roleType === "front") {
+          // 前衛：左右へ大きく回り込んで挟み撃ち
+          const flank = (idx % 2 === 0 ? 1 : -1) * 0.95;
+          goalX = nearest.x - Math.cos(angPtoE + flank) * 48;
+          goalY = nearest.y - Math.sin(angPtoE + flank) * 48;
+        } else {
+          // 後衛・支援：敵からしっかり距離を取って左右に展開
+          const spread = (idx - 1) * 0.72;
+          goalX = nearest.x - Math.cos(angPtoE + spread) * 140;
+          goalY = nearest.y - Math.sin(angPtoE + spread) * 140;
+        }
       } else {
-        const angOffset = (idx - 1) * 0.9 + Math.PI;
-        goalX = playerEnt.x + Math.cos(playerEnt.facingAngle + angOffset) * 32;
-        goalY = playerEnt.y + Math.sin(playerEnt.facingAngle + angOffset) * 32;
+        // 非戦闘時（移動中）の基本陣形（タンクが先導・前衛が横隊・後衛が後方）
+        if (roleType === "tank") {
+          goalX = playerEnt.x + Math.cos(playerEnt.facingAngle) * 72;
+          goalY = playerEnt.y + Math.sin(playerEnt.facingAngle) * 72;
+        } else if (roleType === "front") {
+          const side = (idx % 2 === 0 ? 1 : -1) * 1.15;
+          goalX = playerEnt.x + Math.cos(playerEnt.facingAngle + side) * 58;
+          goalY = playerEnt.y + Math.sin(playerEnt.facingAngle + side) * 58;
+        } else {
+          const backAng = playerEnt.facingAngle + Math.PI + (idx - 1) * 0.75;
+          goalX = playerEnt.x + Math.cos(backAng) * 68;
+          goalY = playerEnt.y + Math.sin(backAng) * 68;
+        }
       }
 
       const dToPlayer = Math.hypot(playerEnt.x - f.x, playerEnt.y - f.y);
-      if (playerEnt.hp > 0 && dToPlayer > 170) {
+      if (playerEnt.hp > 0 && dToPlayer > 190) {
         const cx = (Math.floor(playerEnt.x / TILE) + 0.5) * TILE;
         const cy = (Math.floor(playerEnt.y / TILE) + 0.5) * TILE;
         f.x = cx;
@@ -1908,11 +2327,12 @@
         f.stuckTime = 0;
       } else {
         const dToGoal = Math.hypot(goalX - f.x, goalY - f.y);
-        if (dToGoal > (playerEnt.hp <= 0 ? 48 : 8)) {
+        if (dToGoal > 10) {
           const fwp = findNextWaypoint(f.x, f.y, goalX, goalY);
           const fAng = Math.atan2(fwp.y - f.y, fwp.x - f.x);
-          tryMoveWithDetour(f, fAng, 136 * Math.max(1.0, f.spd) * dt);
+          tryMoveWithDetour(f, fAng, 142 * Math.max(1.0, f.spd) * dt);
         }
+
         f.stuckTime += dt;
         if (f.stuckTime >= 0.5) {
           if (Math.hypot(f.x - f.lastX, f.y - f.lastY) < 5) {
@@ -1929,16 +2349,125 @@
         }
       }
 
+      // 英霊の個別スキルCT経過
+      if (Array.isArray(f.skillCooldowns)) {
+        for (let si = 0; si < f.skillCooldowns.length; si++) {
+          f.skillCooldowns[si] = Math.max(0, (f.skillCooldowns[si] || 0) - dt);
+        }
+      }
+
       if (f.atkCooldown <= 0) {
         const nearEn = floorData.enemies.find(
-          (e) => e.hp > 0 && Math.hypot(e.x - f.x, e.y - f.y) < 98
+          (e) => e.hp > 0 && Math.hypot(e.x - f.x, e.y - f.y) < 115
         );
+        const learnedSkills = (f.skills || []).filter(
+          (sk) => f.lv >= (sk.lv || 1)
+        );
+        const readySkillIdx = learnedSkills.findIndex(
+          (sk, idx) => (f.skillCooldowns[idx] || 0) <= 0
+        );
+        const readySkill =
+          readySkillIdx >= 0 ? learnedSkills[readySkillIdx] : null;
+
+        // 1. 回復スキル持ちの英霊は、味方のHPが減っていれば優先発動
+        if (readySkill) {
+          const eff = parseSkillEffect(readySkill, f.jobId);
+          if (eff.isHeal) {
+            const needHeal =
+              (playerEnt.hp > 0 &&
+                playerEnt.hp / Math.max(1, playerEnt.maxHp) < 0.78) ||
+              followerEnts.some(
+                (ally) =>
+                  ally.hp > 0 && ally.hp / Math.max(1, ally.maxHp) < 0.78
+              );
+            if (needHeal) {
+              f.skillCooldowns[readySkillIdx] = Number(readySkill.ct) || 6.0;
+              f.atkCooldown = 0.9;
+              const healAmt = Math.max(
+                8,
+                Math.round(f.atk * Math.max(1.2, eff.baseMult))
+              );
+              if (playerEnt.hp > 0) {
+                playerEnt.hp = Math.min(
+                  playerEnt.maxHp,
+                  playerEnt.hp + healAmt
+                );
+                st.player.hp = playerEnt.hp;
+                addFloatingText(
+                  playerEnt.x,
+                  playerEnt.y - 14,
+                  `+${healAmt}`,
+                  "#4ade80"
+                );
+              }
+              followerEnts.forEach((ally) => {
+                if (ally.hp > 0) {
+                  ally.hp = Math.min(ally.maxHp, ally.hp + healAmt);
+                }
+              });
+              pushLog(`${f.name}の「${readySkill.name}」！（HP+${healAmt}）`);
+              return;
+            }
+          }
+        }
+
+        // 2. 攻撃・状態異常スキル or 通常攻撃
         if (nearEn) {
-          f.atkCooldown = 0.85;
-          const dmg = Math.max(2, Math.round(f.atk - nearEn.def * 0.4));
-          nearEn.hp -= dmg;
-          addFloatingText(nearEn.x, nearEn.y - 10, `-${dmg}`, "#c4b5fd");
-          cleanupDefeatedEnemies();
+          if (readySkill && !parseSkillEffect(readySkill, f.jobId).isHeal) {
+            const eff = parseSkillEffect(readySkill, f.jobId);
+            f.skillCooldowns[readySkillIdx] = Number(readySkill.ct) || 5.0;
+            f.atkCooldown = 0.85;
+            const tpl = nearEn.isBoss
+              ? DATA.bosses.find((b) => b.id === nearEn.tplId)
+              : nearEn.isRareMob
+                ? (DATA.rareMobs || []).find((m) => m.id === nearEn.tplId)
+                : DATA.mobs.find((m) => m.id === nearEn.tplId);
+            const elemMult = getElementMultiplier(
+              eff.elem,
+              tpl && tpl.elem ? tpl.elem : "none"
+            );
+            const baseStat = eff.useDefScale ? f.def || f.atk : f.atk;
+            let totalDmg = 0;
+            for (let h = 0; h < eff.hits; h++) {
+              totalDmg += Math.max(
+                2,
+                Math.round(
+                  baseStat * eff.baseMult * elemMult - nearEn.def * 0.4
+                )
+              );
+            }
+            nearEn.hp -= totalDmg;
+            eff.statuses.forEach((stInfo) => {
+              applyStatus(nearEn, stInfo.key, stInfo.dur, stInfo.stacks);
+            });
+            const ls = eff.lifesteal + (f.traitLifesteal || 0);
+            if (ls > 0) {
+              f.hp = Math.min(
+                f.maxHp,
+                f.hp + Math.max(1, Math.round(totalDmg * ls))
+              );
+            }
+            addFloatingText(
+              nearEn.x,
+              nearEn.y - 10,
+              (elemMult > 1.05 ? "WEAK " : "") + `-${totalDmg}`,
+              elemMult > 1.05 ? "#fb923c" : "#d8b4fe"
+            );
+            pushLog(`${f.name}の「${readySkill.name}」！`);
+            cleanupDefeatedEnemies();
+          } else {
+            f.atkCooldown = 0.85;
+            const dmg = Math.max(2, Math.round(f.atk - nearEn.def * 0.4));
+            nearEn.hp -= dmg;
+            if (f.traitLifesteal > 0) {
+              f.hp = Math.min(
+                f.maxHp,
+                f.hp + Math.max(1, Math.round(dmg * f.traitLifesteal))
+              );
+            }
+            addFloatingText(nearEn.x, nearEn.y - 10, `-${dmg}`, "#c4b5fd");
+            cleanupDefeatedEnemies();
+          }
         }
       }
     });
@@ -1979,32 +2508,215 @@
         pushLog(`⚠ ${en.name}が発狂した！ 攻撃力と速度が上昇！`);
       }
 
+      // 雑魚固有パッシブ：氷晶スケルトン軽減盾（HP50%以下で1回のみ）
+      if (
+        en.tplId === "mob_ice_02" &&
+        !en.shieldUsed &&
+        en.hp / Math.max(1, en.maxHp) <= 0.5
+      ) {
+        en.shieldUsed = true;
+        en.shieldTimer = 6.0;
+        addFloatingText(en.x, en.y - 18, "氷盾！", "#38bdf8");
+      }
+      if (en.shieldTimer > 0) en.shieldTimer = Math.max(0, en.shieldTimer - dt);
+
+      // 雑魚固有パッシブ：黒曜ヘルハウンド（HP30%以下でATK+25%）
+      if (
+        en.tplId === "mob_lava_02" &&
+        !en.enraged &&
+        en.hp / Math.max(1, en.maxHp) <= 0.3
+      ) {
+        en.enraged = true;
+        en.atk = Math.round(en.atk * 1.25);
+        addFloatingText(en.x, en.y - 18, "激昂！", "#f97316");
+      }
+
+      // ボス・ガーディアン：赤い攻撃予兆（テレグラフ）カウントダウン
+      if (en.telegraph) {
+        en.telegraph.time -= dt;
+        if (en.telegraph.time <= 0) {
+          const tg = en.telegraph;
+          en.telegraph = null;
+          spawnBurst(tg.x, tg.y, "#ff4d6d", 22);
+          const dbg = STATE.getDebugFlags ? STATE.getDebugFlags() : {};
+          const pDist = Math.hypot(playerEnt.x - tg.x, playerEnt.y - tg.y);
+          if (
+            pDist <= tg.radius &&
+            playerEnt.hp > 0 &&
+            !dbg.invincible &&
+            (playerEnt.invulnTimer || 0) <= 0
+          ) {
+            const tgDmg = Math.max(
+              1,
+              Math.round(en.atk * tg.mult - playerEnt.def * 0.5)
+            );
+            playerEnt.hp = Math.max(0, playerEnt.hp - tgDmg);
+            st.player.hp = playerEnt.hp;
+            addFloatingText(
+              playerEnt.x,
+              playerEnt.y - 16,
+              `-${tgDmg}!`,
+              "#ff4d6d"
+            );
+            pushLog(`⚠ ${en.name}の「${tg.name}」が直撃！（-${tgDmg}）`);
+          }
+          followerEnts.forEach((f) => {
+            if (
+              f.hp > 0 &&
+              Math.hypot(f.x - tg.x, f.y - tg.y) <= tg.radius &&
+              !dbg.invincible
+            ) {
+              const fDmg = Math.max(
+                1,
+                Math.round((en.atk * tg.mult - playerEnt.def * 0.5) * 0.65)
+              );
+              f.hp = Math.max(0, f.hp - fDmg);
+            }
+          });
+          const anyFollowerAlive = followerEnts.some((f) => f.hp > 0);
+          if (playerEnt.hp <= 0 && !anyFollowerAlive) {
+            handlePlayerDefeated();
+          }
+        }
+        return;
+      }
+
+      // 砂塵ハイエナ：生存中の後衛英霊を優先ターゲット
+      let targetEnt = playerEnt;
+      if (en.tplId === "mob_waste_01") {
+        const backAlly = followerEnts.find(
+          (f) =>
+            f.hp > 0 &&
+            ["pyro", "frost", "priest", "weaver", "summoner"].includes(f.jobId)
+        );
+        if (backAlly) targetEnt = backAlly;
+      }
+
       const slowMult =
         en.statuses && en.statuses.slow ? (en.isBoss ? 0.85 : 0.75) : 1.0;
       en.atkCooldown = Math.max(0, en.atkCooldown - dt * slowMult);
-      const dist = Math.hypot(playerEnt.x - en.x, playerEnt.y - en.y);
+      const dist = Math.hypot(targetEnt.x - en.x, targetEnt.y - en.y);
       if (dist < 260) {
-        const ewp = findNextWaypoint(en.x, en.y, playerEnt.x, playerEnt.y);
+        const eTpl = en.isBoss
+          ? DATA.bosses.find((b) => b.id === en.tplId)
+          : en.isRareMob
+            ? (DATA.rareMobs || []).find((m) => m.id === en.tplId)
+            : DATA.mobs.find((m) => m.id === en.tplId);
+
+        // 予兆技を持つボス／深淵のガーディアンは一定確率で赤い予兆サークルを開始
+        if (
+          eTpl &&
+          Array.isArray(eTpl.skills) &&
+          en.atkCooldown <= 0 &&
+          dist < 140
+        ) {
+          const tgSkill = eTpl.skills.find((s) => s.telegraph);
+          if (tgSkill && Math.random() < (en.isBoss ? 0.35 : 0.25)) {
+            const mPct = String(tgSkill.desc || "").match(/ATK(\d+)%/);
+            en.telegraph = {
+              name: tgSkill.name,
+              x: en.x,
+              y: en.y,
+              radius: en.isBoss ? 92 : 68,
+              total: Number(tgSkill.telegraph) || 1.5,
+              time: Number(tgSkill.telegraph) || 1.5,
+              mult: mPct ? Number(mPct[1]) / 100 : 1.8
+            };
+            en.atkCooldown = en.isBoss ? 3.2 : 3.6;
+            pushLog(`⚠ ${en.name}が「${tgSkill.name}」の構え！（赤範囲注意）`);
+            return;
+          }
+        }
+
+        const ewp = findNextWaypoint(en.x, en.y, targetEnt.x, targetEnt.y);
         const ang = Math.atan2(ewp.y - en.y, ewp.x - en.x);
-        if (dist > playerEnt.radius + en.radius + 6) {
+        if (dist > targetEnt.radius + en.radius + 6) {
           tryMoveWithDetour(en, ang, 76 * en.spd * dt);
         } else if (en.atkCooldown <= 0) {
           en.atkCooldown = en.isBoss ? 1.15 : 1.35;
           const dbg = STATE.getDebugFlags ? STATE.getDebugFlags() : {};
-          const dmg =
+          const pDefBuff =
+            playerEnt.buffs && playerEnt.buffs.defUp
+              ? 1 + playerEnt.buffs.defUp.value
+              : 1.0;
+          const pDmgCut =
+            (playerEnt.buffs && playerEnt.buffs.dmgCut
+              ? playerEnt.buffs.dmgCut.value
+              : 0) +
+            ((st.player.jobTier || 1) >= 2 && st.player.jobId === "aegis"
+              ? 0.15
+              : 0);
+          let rawDmg =
             dbg.invincible || (playerEnt.invulnTimer || 0) > 0
               ? 0
-              : Math.max(1, Math.round(en.atk - playerEnt.def * 0.55));
+              : Math.max(
+                  1,
+                  Math.round(
+                    (en.atk - playerEnt.def * pDefBuff * 0.55) *
+                      Math.max(0.25, 1 - pDmgCut)
+                  )
+                );
 
-          if (playerEnt.hp > 0 && dmg > 0) {
-            playerEnt.hp = Math.max(0, playerEnt.hp - dmg);
+          // 結界（シールド）吸収
+          if (playerEnt.hp > 0 && rawDmg > 0 && (playerEnt.shield || 0) > 0) {
+            const blocked = Math.min(playerEnt.shield, rawDmg);
+            playerEnt.shield -= blocked;
+            rawDmg -= blocked;
+            if (blocked > 0) {
+              addFloatingText(
+                playerEnt.x,
+                playerEnt.y - 26,
+                `BLOCK ${blocked}`,
+                "#38bdf8"
+              );
+            }
+          }
+
+          if (playerEnt.hp > 0 && rawDmg > 0) {
+            playerEnt.hp = Math.max(0, playerEnt.hp - rawDmg);
             st.player.hp = playerEnt.hp;
             addFloatingText(
               playerEnt.x,
               playerEnt.y - 14,
-              `-${dmg}`,
+              `-${rawDmg}`,
               "#ff6b6b"
             );
+
+            // 反撃（アイギス3次パッシブ／反撃バフ）
+            const cPct =
+              (playerEnt.buffs && playerEnt.buffs.counter
+                ? playerEnt.buffs.counter.value
+                : 0) +
+              ((st.player.jobTier || 1) >= 3 && st.player.jobId === "aegis"
+                ? 0.8
+                : 0);
+            if (cPct > 0) {
+              const cDmg = Math.max(1, Math.round(playerEnt.def * cPct));
+              en.hp -= cDmg;
+              addFloatingText(en.x, en.y - 14, `反撃-${cDmg}`, "#fde047");
+            }
+
+            // 敵からの状態異常・デバフ付与
+            if (en.tplId === "mob_mystic_01") {
+              playerEnt.mp = Math.max(0, playerEnt.mp - 10);
+              st.player.mp = playerEnt.mp;
+              addFloatingText(
+                playerEnt.x,
+                playerEnt.y - 26,
+                "MP-10",
+                "#60a5fa"
+              );
+            } else if (en.tplId === "mob_grass_02" && Math.random() < 0.25) {
+              applyAllyStatus(playerEnt, "defBreak", 5.0);
+            } else if (en.tplId === "mob_ice_01" && Math.random() < 0.25) {
+              applyAllyStatus(playerEnt, "slow", 5.0);
+            } else if (
+              (en.tplId === "mob_lava_01" && Math.random() < 0.35) ||
+              (en.tplId === "mob_lava_02" && Math.random() < 0.3)
+            ) {
+              applyAllyStatus(playerEnt, "burn", 6.0);
+            }
+
             if (playerEnt.hp === 0) {
               pushLog(
                 `${st.player.name}がダウンした！ 仲間の英霊が戦い続けている……`
@@ -2017,9 +2729,9 @@
             if (
               f.hp > 0 &&
               Math.hypot(f.x - en.x, f.y - en.y) < 54 &&
-              dmg > 0
+              rawDmg > 0
             ) {
-              const fDmg = Math.max(1, Math.round(dmg * 0.65));
+              const fDmg = Math.max(1, Math.round(rawDmg * 0.65));
               f.hp = Math.max(0, f.hp - fDmg);
               if (f.hp === 0) {
                 pushLog(`${f.name}が戦闘不能になった！`);
@@ -2571,6 +3283,23 @@
     ctx.restore();
   }
 
+  // キャラの前方（ターゲット方向）に透過のシェブロン矢印「>」を描画
+  function drawTargetChevron(x, y, angle, dist, size, color) {
+    ctx.save();
+    ctx.translate(x + Math.cos(angle) * dist, y + Math.sin(angle) * dist);
+    ctx.rotate(angle);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2.2;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.beginPath();
+    ctx.moveTo(-size * 0.5, -size * 0.7);
+    ctx.lineTo(size * 0.5, 0);
+    ctx.lineTo(-size * 0.5, size * 0.7);
+    ctx.stroke();
+    ctx.restore();
+  }
+
   function renderCanvas() {
     if (!canvas || !ctx) return;
     const st = STATE.get();
@@ -2593,8 +3322,42 @@
 
     const viewW = rect.width / zoom;
     const viewH = rect.height / zoom;
-    camera.x = playerEnt.x - viewW / 2;
-    camera.y = playerEnt.y - viewH / 2;
+    // ワイド陣形カメラ：主人公を中央固定せず、陣形全体と敵が収まる広い範囲を滑らかに追従
+    let targetX = playerEnt.x;
+    let targetY = playerEnt.y;
+    const aliveEnForCam = floorData.enemies.filter((e) => e.hp > 0);
+    if (aliveEnForCam.length > 0) {
+      let nearest = aliveEnForCam[0];
+      let bestD = Math.hypot(nearest.x - playerEnt.x, nearest.y - playerEnt.y);
+      for (let i = 1; i < aliveEnForCam.length; i++) {
+        const d = Math.hypot(
+          aliveEnForCam[i].x - playerEnt.x,
+          aliveEnForCam[i].y - playerEnt.y
+        );
+        if (d < bestD) {
+          bestD = d;
+          nearest = aliveEnForCam[i];
+        }
+      }
+      // 敵が視界内（320px以内）にいれば「主人公と敵の中間あたり」を戦場中心にする
+      if (bestD < 320) {
+        targetX = (playerEnt.x + nearest.x) * 0.5;
+        targetY = (playerEnt.y + nearest.y) * 0.5;
+      }
+    }
+
+    const desiredCamX = targetX - viewW / 2;
+    const desiredCamY = targetY - viewH / 2;
+    if (!Number.isFinite(camera.x) || !Number.isFinite(camera.y)) {
+      camera.x = desiredCamX;
+      camera.y = desiredCamY;
+    } else {
+      // 常時スムーズ追従（ぴょんぴょん跳ねるのを防止）
+      const dx = desiredCamX - camera.x;
+      const dy = desiredCamY - camera.y;
+      camera.x += dx * 0.06;
+      camera.y += dy * 0.06;
+    }
 
     ctx.save();
     ctx.scale(zoom, zoom);
@@ -2770,6 +3533,32 @@
         ctx.arc(f.x, f.y, f.radius, 0, Math.PI * 2);
         ctx.fill();
       }
+      // 英霊の向き・ターゲット矢印（最寄りの生存敵がいればその方向）
+      let fAng = f.facingAngle ?? (playerEnt.facingAngle || 0);
+      const aliveEnF = floorData.enemies.filter((e) => e.hp > 0);
+      if (aliveEnF.length > 0) {
+        let best = aliveEnF[0];
+        let bestD = Math.hypot(best.x - f.x, best.y - f.y);
+        for (let i = 1; i < aliveEnF.length; i++) {
+          const d = Math.hypot(aliveEnF[i].x - f.x, aliveEnF[i].y - f.y);
+          if (d < bestD) {
+            bestD = d;
+            best = aliveEnF[i];
+          }
+        }
+        if (bestD < 260) {
+          fAng = Math.atan2(best.y - f.y, best.x - f.x);
+        }
+      }
+      drawTargetChevron(
+        f.x,
+        f.y,
+        fAng,
+        (f.radius || 10) + 6,
+        5,
+        "rgba(248, 113, 113, 0.58)"
+      );
+
       ctx.fillStyle = "#fff";
       ctx.font = "9px sans-serif";
       ctx.textAlign = "center";
@@ -2812,15 +3601,15 @@
       ctx.stroke();
     }
 
-    ctx.beginPath();
-    ctx.moveTo(playerEnt.x, playerEnt.y);
-    ctx.lineTo(
-      playerEnt.x + Math.cos(playerEnt.facingAngle) * 20,
-      playerEnt.y + Math.sin(playerEnt.facingAngle) * 20
+    // 主人公の向き・ターゲット矢印（透過の赤）
+    drawTargetChevron(
+      playerEnt.x,
+      playerEnt.y,
+      playerEnt.facingAngle || 0,
+      playerEnt.radius + 7,
+      6,
+      "rgba(248, 113, 113, 0.72)"
     );
-    ctx.strokeStyle = "#fde047";
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
 
     ctx.fillStyle = "#fff";
     ctx.font = "bold 10px sans-serif";
@@ -2837,6 +3626,29 @@
 
       const enImg = tpl ? getDungeonImage(tpl.img) : null;
       const size = en.isBoss ? 104 : 32;
+
+      // 赤い攻撃予兆（テレグラフ）サークル描画
+      if (en.telegraph && en.telegraph.time > 0) {
+        const tg = en.telegraph;
+        const prog = Math.max(
+          0,
+          Math.min(1, 1 - tg.time / Math.max(0.1, tg.total))
+        );
+        ctx.save();
+        ctx.fillStyle = "rgba(225, 29, 72, 0.20)";
+        ctx.strokeStyle = "rgba(255, 77, 109, 0.92)";
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.arc(tg.x, tg.y, tg.radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = "rgba(255, 77, 109, 0.35)";
+        ctx.beginPath();
+        ctx.arc(tg.x, tg.y, tg.radius * prog, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
 
       if (en.isBoss) {
         drawBossDarkAura(en.x, en.y, timeSec);
@@ -2939,6 +3751,26 @@
         ctx.stroke();
         ctx.restore();
       }
+      // 敵（ボス・雑魚・レアモブ）の向き・ターゲット矢印
+      let eTarget = playerEnt;
+      if (en.tplId === "mob_waste_01") {
+        const backAlly = followerEnts.find(
+          (f) =>
+            f.hp > 0 &&
+            ["pyro", "frost", "priest", "weaver", "summoner"].includes(f.jobId)
+        );
+        if (backAlly) eTarget = backAlly;
+      }
+      const eAng = Math.atan2(eTarget.y - en.y, eTarget.x - en.x);
+      drawTargetChevron(
+        en.x,
+        en.y,
+        eAng,
+        en.radius + (en.isBoss ? 8 : 6),
+        en.isBoss ? 7.5 : 5,
+        en.isBoss ? "rgba(255, 77, 109, 0.78)" : "rgba(251, 146, 60, 0.6)"
+      );
+
       drawStatusBadges(en, en.x, barY - 8);
     });
 

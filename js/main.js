@@ -290,6 +290,58 @@
       : `第${st.progress.chapter}章 B${st.progress.floor}F`;
 
     const campImg = document.getElementById("camp-bg-img");
+    // クリア階層再挑戦プルダウンUI（重なり防止のため独立行としてボタン領域の外側直上に配置）
+    const enterBtn = document.getElementById("btn-enter-dungeon");
+    if (enterBtn && enterBtn.parentElement) {
+      const parent = enterBtn.parentElement;
+      let wrap = document.getElementById("top-floor-select-wrap");
+      if (!wrap) {
+        wrap = document.createElement("div");
+        wrap.id = "top-floor-select-wrap";
+        wrap.style.cssText =
+          "position:relative;z-index:8;display:flex;align-items:center;justify-content:center;gap:6px;margin:0 auto 14px;width:100%;";
+        wrap.innerHTML = `
+          <label for="top-floor-select" style="font-size:11px;color:#e4be6a;font-weight:700;white-space:nowrap;">開始階層</label>
+          <select id="top-floor-select" class="input-abyss" style="width:auto;min-width:140px;padding:4px 8px;font-size:11.5px;"></select>
+        `;
+        parent.insertAdjacentElement("beforebegin", wrap);
+        const selEl = document.getElementById("top-floor-select");
+        selEl?.addEventListener("change", () => {
+          const nextFloor = Math.max(1, Number(selEl.value) || 1);
+          const nextCh = Math.min(
+            CFG.maxChapter,
+            Math.floor((nextFloor - 1) / 10) + 1
+          );
+          st.progress.floor = nextFloor;
+          st.progress.chapter = nextCh;
+          STATE.saveGame();
+          document.getElementById("top-current-floor").textContent = st.progress
+            .cleared
+            ? `ENDLESS B${st.progress.floor}F`
+            : `第${st.progress.chapter}章 B${st.progress.floor}F`;
+        });
+      }
+      const selEl = document.getElementById("top-floor-select");
+      if (selEl) {
+        const maxF = Math.max(
+          1,
+          Number(st.progress.maxFloor) || Number(st.progress.floor) || 1
+        );
+        const curF = Math.max(
+          1,
+          Math.min(maxF, Number(st.progress.floor) || 1)
+        );
+        const options = [];
+        for (let f = 1; f <= maxF; f++) {
+          const ch = Math.min(CFG.maxChapter, Math.floor((f - 1) / 10) + 1);
+          options.push(
+            `<option value="${f}" ${f === curF ? "selected" : ""}>第${ch}章 B${f}F${f === maxF ? "（最高）" : ""}</option>`
+          );
+        }
+        selEl.innerHTML = options.join("");
+      }
+    }
+
     const campHint = document.getElementById("camp-bg-hint");
     if (campImg) {
       campImg.onload = () => {
