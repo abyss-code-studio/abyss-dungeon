@@ -16,6 +16,7 @@
   let storyOnComplete = null;
   let isEndrollMode = false;
   let splashTimer = null;
+  let splashTransitioning = false;
   let adminTapCount = 0;
   let activePartySlot = 0;
   let activeEquipTarget = "player";
@@ -163,6 +164,9 @@
   }
 
   function showScreen(screenId) {
+    if (screenId === "screen-splash") {
+      splashTransitioning = false;
+    }
     document.querySelectorAll(".screen").forEach((sec) => {
       sec.classList.toggle("active", sec.id === screenId);
     });
@@ -182,12 +186,13 @@
   }
 
   function startSplashSequence() {
+    splashTransitioning = false;
     showScreen("screen-splash");
     if (SOUND) SOUND.playBgm("title");
-    if (splashTimer) clearTimeout(splashTimer);
-    splashTimer = setTimeout(() => {
-      showScreen("screen-title");
-    }, 2200);
+    if (splashTimer) {
+      clearTimeout(splashTimer);
+      splashTimer = null;
+    }
   }
 
   function updateTitleButtons() {
@@ -4362,10 +4367,13 @@
     window.addEventListener("keydown", unlockOnce, { passive: true });
 
     document.getElementById("screen-splash")?.addEventListener("click", () => {
+      if (splashTransitioning) return;
+      splashTransitioning = true;
       if (splashTimer) {
         clearTimeout(splashTimer);
         splashTimer = null;
       }
+      if (SOUND) SOUND.playSe("click");
       showScreen("screen-title");
     });
 
