@@ -3676,8 +3676,8 @@
       const cardsHtml = list
         .map(
           (r) => `
-      <div class="spirit-tile">
-        ${renderSpiritShowcaseHtml(r.spirit, "tile-showcase")}
+      <div class="spirit-tile" data-gacha-sp-id="${escapeHtml(r.spirit.id)}" style="cursor:pointer;">
+        ${renderSpiritShowcaseNoZoom(r.spirit, "tile-showcase")}
         <div style="font-size:11px;font-weight:700;margin-top:4px;">${escapeHtml(r.spirit.name)}</div>
         <div style="font-size:9px;color:${r.isNew ? "#4ade80" : r.overflowStones > 0 ? "#67d4ff" : "#fde68a"};">${r.isNew ? "NEW!" : r.overflowStones > 0 ? `10凸済 石+${r.overflowStones}` : "かぶり +1"}</div>
       </div>`
@@ -3689,6 +3689,7 @@
         <div style="font-size:11px;color:#f4cf72;letter-spacing:0.18em;font-weight:800;">SUMMON RESULT</div>
         <h3 style="font-size:18px;color:#fff;margin-top:4px;">${escapeHtml(batchRes.bannerTitle || "召喚結果")}</h3>
         <div style="font-size:11px;color:#cbd5e1;margin-top:2px;">${escapeHtml(batchRes.bannerSub || "")}</div>
+        <div style="font-size:10px;color:#94a3b8;margin-top:4px;">※キャラをタップで詳細を確認できます</div>
       </div>
       <div style="flex:1;overflow-y:auto;margin:12px 0;padding:4px 0;">
         <div class="${list.length === 1 ? "" : "spirit-grid"}" style="${list.length === 1 ? "max-width:200px;margin:18px auto;" : ""}">
@@ -3698,9 +3699,113 @@
       <button type="button" id="btn-gacha-result-back" class="btn-primary-abyss">タップして英霊の義へ戻る</button>
     `;
       document.body.appendChild(ov);
+
+      // 獲得英霊カードタップで詳細ポップアップを表示（全ステータス・プロフィール・パッシブ・全スキル詳細）
+      ov.querySelectorAll("[data-gacha-sp-id]").forEach((tile) => {
+        tile.addEventListener("click", () => {
+          const spId = tile.dataset.gachaSpId;
+          const sp = (DATA.spirits || []).find((s) => s.id === spId);
+          if (!sp) return;
+          const st = STATE.get();
+          const owned = Boolean(st.spiritsOwned && st.spiritsOwned[spId]);
+          const sv = owned
+            ? STATE.getSpiritComputedStats(spId)
+            : {
+                spirit: sp,
+                own: { lb: 0, count: 1 },
+                level: 1,
+                maxHp: "-",
+                maxMp: "-",
+                atk: "-",
+                def: "-",
+                job: STATE.getJob(sp.jobId)
+              };
+          const maxLb = CFG.gacha.maxLimitBreak || 10;
+          const curLb = sv.own.lb || 0;
+          const jobObj = sv.job || STATE.getJob(sp.jobId);
+          const tiers = (DATA.jobTiers && DATA.jobTiers[sp.jobId]) || {};
+          const spTier = sp.star >= 4 ? 3 : sp.star === 3 ? 2 : 1;
+          const jobName =
+            (tiers[spTier] && tiers[spTier].name) ||
+            (jobObj ? jobObj.name : "-");
+
+          const skillsHtml = (sp.skills || [])
+            .map((sk) => {
+              const learned = sv.level >= (sk.lv || 1);
+              return `
+                <div style="padding:6px 4px;border-bottom:1px solid rgba(255,255,255,0.08);opacity:${learned ? "1" : "0.65"};">
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                    <strong style="font-size:11.5px;color:${learned ? "#fff" : "#94a3b8"};">${escapeHtml(sk.name)}</strong>
+                    <span style="font-size:10px;color:${learned ? "#4ade80" : "#94a3b8"};font-weight:700;">${learned ? "習得済" : `Lv.${sk.lv}`}</span>
+                  </div>
+                  <div style="margin:3px 0;">${getSkillMetaBadges(sk, sp.jobId)}</div>
+                  <div style="font-size:10px;color:#fde68a;">${getSkillPowerText(sk)}</div>
+                  ${sk.desc ? `<div style="font-size:10.5px;color:#cbd5e1;margin-top:2px;line-height:1.4;">${escapeHtml(sk.desc)}</div>` : ""}
+                </div>`;
+            })
+            .join("");
+
+          let det = document.getElementById("gacha-spirit-detail-ov");
+          if (det) det.remove();
+          det = document.createElement("div");
+          det.id = "gacha-spirit-detail-ov";
+          det.style.cssText =
+            "position:fixed;inset:0;z-index:9999;background:rgba(4,6,14,0.88);display:flex;align-items:center;justify-content:center;padding:14px;";
+
+          det.innerHTML = `
+          <div class="card-dark" style="width:100%;max-width:440px;max-height:86dvh;overflow-y:auto;border:1.5px solid rgba(244,207,114,0.65);display:flex;flex-direction:column;gap:10px;padding:14px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <div>
+                <span style="color:#f4cf72;font-weight:800;font-size:12px;">${"★".repeat(sp.star || 1)}</span>
+                <strong style="font-size:16px;color:#fff;margin-left:4px;">${escapeHtml(sp.name)}</strong>
+                <span class="lv-tag" style="margin-left:4px;">+${curLb}/${maxLb}凸</span>
+              </div>
+              <button type="button" id="btn-gacha-det-close" class="btn-close-x" style="width:28px;height:28px;">✕</button>
+            </div>
+            <div style="text-align:center;">
+              ${renderSpiritShowcaseHtml(sp, "detail-showcase")}
+              <div style="font-size:11px;color:#f4cf72;margin-top:8px;">職業：${escapeHtml(jobName)}（${escapeHtml(jobObj ? jobObj.role : "-")}） / Lv.${sv.level}</div>
+              <div style="font-size:11px;color:#cbd5e1;margin-top:3px;">
+                性別：${escapeHtml(sp.gender)} / 身長：${escapeHtml(sp.height)} / 体重：${escapeHtml(sp.weight)}<br>
+                好きなもの：${escapeHtml(sp.favorite)}
+              </div>
+              <div style="font-size:11px;color:#e4be6a;margin-top:4px;">HP:${sv.maxHp} / MP:${sv.maxMp} / 攻:${sv.atk} / 防:${sv.def}</div>
+            </div>
+            <div class="card-dark" style="border-color:rgba(165,180,252,0.4);">
+              <div class="field-label" style="color:#a5b4fc;margin-bottom:4px;">▼ パッシブ特性（常時発動）</div>
+              <div style="font-size:11px;color:#f8fafc;line-height:1.45;">${escapeHtml(sp.trait || "なし")}</div>
+            </div>
+            <div class="card-dark">
+              <div class="field-label">プロフィール・物語</div>
+              <p style="font-size:11px;line-height:1.55;color:#cbd5e1;">${escapeHtml(sp.bio || "")}</p>
+              ${sp.storySetting ? `<p style="font-size:11px;line-height:1.55;color:#94a3b8;margin-top:6px;">${escapeHtml(sp.storySetting)}</p>` : ""}
+            </div>
+            <div class="card-dark">
+              <div class="field-label">習得スキル・魔法（属性・状態異常・数値）</div>
+              ${skillsHtml || '<div style="font-size:11px;color:#94a3b8;">スキル情報がありません。</div>'}
+            </div>
+            <button type="button" id="btn-gacha-det-ok" class="btn-secondary-abyss" style="min-height:38px;">結果画面へ戻る</button>
+          </div>
+        `;
+          document.body.appendChild(det);
+
+          const closeDet = () => det.remove();
+          det.addEventListener("click", (e) => {
+            if (e.target === det) closeDet();
+          });
+          document
+            .getElementById("btn-gacha-det-close")
+            ?.addEventListener("click", closeDet);
+          document
+            .getElementById("btn-gacha-det-ok")
+            ?.addEventListener("click", closeDet);
+        });
+      });
+
       document
         .getElementById("btn-gacha-result-back")
         ?.addEventListener("click", () => {
+          document.getElementById("gacha-spirit-detail-ov")?.remove();
           ov.remove();
           if (typeof onReturn === "function") onReturn();
         });

@@ -3541,14 +3541,14 @@ body {
   position: relative !important;
   z-index: 2 !important;
   margin: 0 !important;
-  transform: translateY(-16px) !important;
+  transform: translateY(clamp(-16px, calc(-2.5dvh + 9px), -4px)) !important;
 }
 
 .dive-cta-box {
   position: relative !important;
   z-index: 5 !important;
   margin: 0 !important;
-  transform: translateY(66px) !important;
+  transform: translateY(clamp(10px, calc(12dvh - 54px), 66px)) !important;
 }
 
 /* 3. 深淵ボタン上部の「現在の到達階層」とプルダウンを画像のダーク枠内へ完全収容 */
@@ -3576,4 +3576,151 @@ body {
   line-height: 1.2 !important;
   text-overflow: ellipsis !important;
   white-space: nowrap !important;
+}
+/* ==================== 英霊枠・図鑑サイズ・小さいモニター＆スマホ比率調整 ==================== */
+/* 1. 拡大ビューワー（ライトボックス）：引き延ばしを防ぎつつ大きく表示 */
+.lightbox-stage {
+  padding: 16px 14px !important;
+}
+.lightbox-stage .layered-char-box,
+.lightbox-stage .spirit-showcase-box {
+  width: auto !important;
+  height: 100% !important;
+  max-height: 76dvh !important;
+  max-width: 86vw !important;
+  aspect-ratio: 3 / 4 !important;
+}
+
+/* 2. 図鑑・編成・ガチャの小カード：二重枠（赤枠）を消し、装飾フレームを枠いっぱいに配置して英霊を窓内へ収める */
+.spirit-showcase-box.mini-showcase {
+  width: 110px !important;
+}
+.spirit-showcase-box.mini-showcase,
+.spirit-showcase-box.pt-showcase,
+.spirit-showcase-box.tile-showcase {
+  overflow: visible !important;
+  aspect-ratio: 3 / 4 !important;
+  align-self: center !important;
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.spirit-showcase-box.mini-showcase::before,
+.spirit-showcase-box.pt-showcase::before,
+.spirit-showcase-box.tile-showcase::before {
+  inset: -6% !important;
+}
+.spirit-showcase-box.mini-showcase > .spirit-layer-bg,
+.spirit-showcase-box.mini-showcase > .spirit-layer-fx,
+.spirit-showcase-box.mini-showcase > .spirit-layer-fx-img,
+.spirit-showcase-box.mini-showcase > .spirit-layer-portrait,
+.spirit-showcase-box.pt-showcase > .spirit-layer-bg,
+.spirit-showcase-box.pt-showcase > .spirit-layer-fx,
+.spirit-showcase-box.pt-showcase > .spirit-layer-fx-img,
+.spirit-showcase-box.pt-showcase > .spirit-layer-portrait,
+.spirit-showcase-box.tile-showcase > .spirit-layer-bg,
+.spirit-showcase-box.tile-showcase > .spirit-layer-fx,
+.spirit-showcase-box.tile-showcase > .spirit-layer-fx-img,
+.spirit-showcase-box.tile-showcase > .spirit-layer-portrait {
+  inset: 11% !important;
+  width: 78% !important;
+  height: 78% !important;
+  border-radius: 4px !important;
+}
+.spirit-showcase-box.mini-showcase .spirit-rarity-tag,
+.spirit-showcase-box.pt-showcase .spirit-rarity-tag,
+.spirit-showcase-box.tile-showcase .spirit-rarity-tag {
+  top: 12% !important;
+  left: 12% !important;
+  z-index: 7 !important;
+}
+
+/* 4. スマホ画面（幅480px以下）：上部バー折り返し＋ホームの迫力を維持して被り解消 */
+@media (max-width: 480px) {
+  .top-status-bar {
+    padding: 6px 8px !important;
+  }
+  .top-status-bar .status-main-row {
+    flex-wrap: wrap !important;
+    row-gap: 4px !important;
+    column-gap: 6px !important;
+  }
+  .top-status-bar .hero-meta {
+    flex: 1 1 calc(100% - 68px) !important;
+    min-width: 0 !important;
+    order: 1;
+  }
+  .top-status-bar .hero-name-line {
+    display: flex !important;
+    align-items: center !important;
+    gap: 5px !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+  }
+  .top-status-bar .hero-name-line strong {
+    flex-shrink: 0 !important;
+    font-size: 13px !important;
+  }
+  .top-status-bar .hero-job-line {
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+    font-size: 10px !important;
+  }
+  .top-status-bar .status-main-row > div:last-child {
+    order: 2;
+  }
+  .top-status-bar .currency-chips-group {
+    order: 3;
+    flex: 1 0 100% !important;
+    justify-content: space-between !important;
+    gap: 4px !important;
+  }
+  .top-status-bar .curr-chip {
+    flex: 1 1 auto !important;
+    justify-content: center !important;
+    font-size: 10px !important;
+    padding: 2px 4px !important;
+  }
+
+  .camp-center {
+    --hero-card-h: clamp(230px, 45dvh, 420px) !important;
+    --hero-card-w: min(76vw, calc(var(--hero-card-h) * 0.75)) !important;
+    justify-content: space-evenly !important;
+    padding: 8px 0 4px !important;
+  }
+  .camp-hero-showcase {
+    transform: translateY(-6px) !important;
+    margin: 0 !important;
+  }
+  .hero-stand-featured::before {
+    inset: -12% !important;
+  }
+  .dive-cta-box {
+    width: min(90vw, 360px) !important;
+    transform: translateY(8px) !important;
+    margin: 0 !important;
+  }
+  .btn-dive-abyss {
+    transform: scale(1.15) !important;
+  }
+  .btn-dive-abyss:active {
+    transform: scale(1.1) !important;
+  }
+  .btn-dive-abyss.art-loaded .dive-top-slot-text {
+    top: 14% !important;
+    left: 16% !important;
+    right: 16% !important;
+    font-size: 9px !important;
+  }
+  #top-floor-select {
+    font-size: 9px !important;
+    max-width: 120px !important;
+  }
+  .feature-hero-stage {
+    height: 36% !important;
+    min-height: 190px !important;
+    max-height: 280px !important;
+  }
 }
