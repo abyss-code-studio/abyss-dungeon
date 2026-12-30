@@ -17,6 +17,11 @@
     wall_ice: "assets/img/wall_ice.webp",
     wall_lava: "assets/img/wall_lava.webp",
     wall_mystic: "assets/img/wall_mystic.webp",
+    wall_grass_top: "assets/img/wall_grass_top.webp",
+    wall_waste_top: "assets/img/wall_waste_top.webp",
+    wall_ice_top: "assets/img/wall_ice_top.webp",
+    wall_lava_top: "assets/img/wall_lava_top.webp",
+    wall_mystic_top: "assets/img/wall_mystic_top.webp",
     floor_grass: "assets/img/floor_grass.webp",
     floor_waste: "assets/img/floor_waste.webp",
     floor_ice: "assets/img/floor_ice.webp",
@@ -48,15 +53,48 @@
     Object.keys(D25_FILES).forEach((k) => {
       const img = new Image();
       img.decoding = "async";
+      img.crossOrigin = "anonymous";
       img.src = D25_FILES[k];
       D25_IMGS[k] = img;
     });
   }
+
   preloadD25Images();
 
   function getD25Img(key) {
     const img = D25_IMGS[key];
     return img && img.complete && img.naturalWidth > 0 ? img : null;
+  }
+
+  const TRANSPARENT_BLACK_CACHE = {};
+  function getKeyedImg(key, threshold = 26) {
+    if (TRANSPARENT_BLACK_CACHE[key]) return TRANSPARENT_BLACK_CACHE[key];
+    const srcImg = getD25Img(key);
+    if (!srcImg) return null;
+    try {
+      const c = document.createElement("canvas");
+      c.width = srcImg.naturalWidth;
+      c.height = srcImg.naturalHeight;
+      const g = c.getContext("2d");
+      g.drawImage(srcImg, 0, 0);
+      const id = g.getImageData(0, 0, c.width, c.height);
+      const d = id.data;
+      for (let i = 0; i < d.length; i += 4) {
+        const maxRGB = Math.max(d[i], d[i + 1], d[i + 2]);
+        if (maxRGB <= threshold) {
+          d[i + 3] = 0;
+        } else if (maxRGB < threshold * 2.4) {
+          d[i + 3] = Math.round(
+            d[i + 3] * ((maxRGB - threshold) / (threshold * 1.4))
+          );
+        }
+      }
+      g.putImageData(id, 0, 0);
+      TRANSPARENT_BLACK_CACHE[key] = c;
+      return c;
+    } catch (_) {
+      return srcImg;
+    }
   }
 
   function tileHash(tx, ty) {
@@ -3510,39 +3548,24 @@
     ctx.restore();
   }
 
-  // バイオーム別の隙間ゼロ2.5D立体壁描画（浮き・ズレ完全解消）
+  // バイオーム別の立体壁描画（天面分離・床接面のみ壁縁描画）
   function drawBiomeWallTile(px, py, x, y, biomeId, timeSec) {
     const bKey = biomeId || "grass";
     const hasFloorBelow = y + 1 < MAP_H && floorData.tiles[y + 1][x] !== 0;
-    const pal = {
-      grass: {
-        top: "#1e2e26",
-        front: "#121c17",
-        edge: "rgba(74,222,128,0.28)"
-      },
-      waste: { top: "#352418", front: "#21150d", edge: "rgba(217,119,6,0.3)" },
-      ice: { top: "#1a2d44", front: "#0f1c2b", edge: "rgba(125,211,252,0.38)" },
-      lava: { top: "#2b1717", front: "#180c0c", edge: "rgba(249,115,22,0.42)" },
-      mystic: {
-        top: "#241b3c",
-        front: "#150f24",
-        edge: "rgba(192,132,252,0.38)"
-      }
-    }[bKey] || {
-      top: "#1f2436",
-      front: "#121521",
-      edge: "rgba(148,163,184,0.25)"
-    };
+    const topImg = getD25Img("wall_" + bKey + "_top");
+    const frontImg = getD25Img("wall_" + bKey);
 
-    ctx.fillStyle = pal.top;
-    ctx.fillRect(px, py, TILE + 0.5, TILE + 0.5);
-    if (hasFloorBelow) {
-      ctx.fillStyle = pal.front;
-      ctx.fillRect(px, py + TILE - 10, TILE + 0.5, 10.5);
-      ctx.fillStyle = pal.edge;
-      ctx.fillRect(px, py + TILE - 11, TILE + 0.5, 1.5);
-      ctx.fillStyle = "rgba(0,0,0,0.4)";
-      ctx.fillRect(px, py + TILE, TILE + 0.5, 7);
+    if (topImg) {
+      ctx.drawImage(topImg, px, py, TILE + 0.5, TILE + 0.5);
+    } else {
+      ctx.fillStyle = "#0b0e17";
+      ctx.fillRect(px, py, TILE + 0.5, TILE + 0.5);
+    }
+
+    if (hasFloorBelow && frontImg) {
+      ctx.drawImage(frontImg, px, py, TILE + 0.5, TILE + 0.5);
+      ctx.fillStyle = "rgba(0,0,0,0.35)";
+      ctx.fillRect(px, py + TILE - 4, TILE + 0.5, 4.5);
     }
   }
 
@@ -3608,29 +3631,38 @@
     ctx.restore();
   }
 
-  // 魔紋入り赤い攻撃予兆サークル（fx_telegraph_circle.webp）
+  // 魔紋入り赤い攻撃予兆サークル（画像黒枠を完全排除した軽量ベクター描画）
   function drawTelegraphCircle(x, y, radius, prog, timeSec) {
-    const img = getD25Img("telegraph");
+    const p = Math.max(0, Math.min(1, prog));
     ctx.save();
     ctx.translate(x, y);
-    if (img) {
-      ctx.rotate(timeSec * 1.4);
-      ctx.globalAlpha = 0.45 + prog * 0.45;
-      ctx.drawImage(img, -radius, -radius, radius * 2, radius * 2);
-      ctx.globalAlpha = 0.32;
-      ctx.fillStyle = "#ff2a55";
-      ctx.beginPath();
-      ctx.arc(0, 0, radius * Math.min(1, prog), 0, Math.PI * 2);
-      ctx.fill();
-    } else {
-      ctx.fillStyle = "rgba(225, 29, 72, 0.20)";
-      ctx.strokeStyle = "rgba(255, 77, 109, 0.92)";
-      ctx.lineWidth = 2.2;
-      ctx.beginPath();
-      ctx.arc(0, 0, radius, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-    }
+
+    ctx.fillStyle = "rgba(225, 29, 72, 0.14)";
+    ctx.beginPath();
+    ctx.arc(0, 0, radius, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = `rgba(255, 42, 85, ${0.18 + p * 0.24})`;
+    ctx.beginPath();
+    ctx.arc(0, 0, radius * p, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = "rgba(255, 77, 109, 0.92)";
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.arc(0, 0, radius, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.save();
+    ctx.rotate(timeSec * 1.1);
+    ctx.strokeStyle = "rgba(254, 205, 211, 0.58)";
+    ctx.lineWidth = 1.4;
+    ctx.setLineDash([10, 8]);
+    ctx.beginPath();
+    ctx.arc(0, 0, radius * 0.72, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+
     ctx.restore();
   }
 
@@ -4197,8 +4229,8 @@
     });
 
     floorData.projectiles.forEach((p) => {
-      const glow = getD25Img("texGlow");
-      const star = getD25Img("texStar");
+      const glow = getKeyedImg("texGlow", 32) || getD25Img("texGlow");
+      const star = getKeyedImg("texStar", 32) || getD25Img("texStar");
       ctx.save();
       ctx.globalCompositeOperation = "lighter";
       if (glow) {
@@ -4210,7 +4242,7 @@
       ctx.restore();
     });
 
-    const glowTex = getD25Img("texGlow");
+    const glowTex = getKeyedImg("texGlow", 32) || getD25Img("texGlow");
     floorData.particles.forEach((pt) => {
       if (glowTex) {
         ctx.save();
@@ -4229,13 +4261,13 @@
     });
 
     ctx.restore();
-    drawFogOverlay(rect.width, rect.height, timeSec);
+    if (dpr <= 1.5) {
+      drawFogOverlay(rect.width, rect.height, timeSec);
+    }
     drawBiomeAmbientParticles(rect.width, rect.height, biome.id, timeSec);
     ctx.restore();
 
     renderMinimap();
-
-    updateHudDom();
   }
 
   function renderMinimap() {
@@ -4698,6 +4730,10 @@
     }
 
     renderCanvas();
+    if (!loop._lastHud || now - loop._lastHud >= 150) {
+      loop._lastHud = now;
+      updateHudDom();
+    }
     rafId = requestAnimationFrame(loop);
   }
 
