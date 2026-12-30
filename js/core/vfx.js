@@ -1,20 +1,33 @@
 /* =========================================================
-   abyss -深淵のダンジョン- 共通 PixiJS VFX エンジン
-   ※全画面のガチャ・鍛冶・商店・ホーム・ボタン演出をGPUで高速描画
+   abyss -深淵のダンジョン- 共通 PixiJS VFX エンジン (v2: Sprite合成版)
+   ※fx_tex_*.webp 12枚を tint + BLEND_MODES.ADD でGPU高速合成
 ========================================================= */
 (function () {
   let app = null;
   let rootLayer = null;
   let ambientLayer = null;
+  let groundLayer = null;
   let fxLayer = null;
   let initialized = false;
 
-  const particles = [];
-  const rings = [];
-  const beams = [];
+  const textures = {};
+  const TEX_FILES = {
+    glow: "assets/img/fx_tex_glow.webp",
+    slashCrescent: "assets/img/fx_tex_slash_crescent.webp",
+    slashHeavy: "assets/img/fx_tex_slash_heavy.webp",
+    impactStar: "assets/img/fx_tex_impact_star.webp",
+    magicCircle: "assets/img/fx_tex_magic_circle.webp",
+    ringShock: "assets/img/fx_tex_ring_shock.webp",
+    smokePuff: "assets/img/fx_tex_smoke_puff.webp",
+    flameLick: "assets/img/fx_tex_flame_lick.webp",
+    iceShard: "assets/img/fx_tex_ice_shard.webp",
+    lightning: "assets/img/fx_tex_lightning.webp",
+    pillarBeam: "assets/img/fx_tex_pillar_beam.webp",
+    crackGround: "assets/img/fx_tex_crack_ground.webp"
+  };
+
+  const spritesFx = [];
   const ambientDots = [];
-  const auraOrbs = [];
-  let titleTime = 0;
   let flashOverlay = null;
   let flashAlpha = 0;
   let flashColor = 0xffffff;
@@ -25,6 +38,111 @@
     return (
       typeof window.PIXI !== "undefined" && Boolean(window.PIXI.Application)
     );
+  }
+
+  // 完全透過の柔らかい円形グローテクスチャをメモリ生成（四角いブロック防止）
+  function createSoftDotTexture(size, innerAlpha, outerAlpha) {
+    const c = document.createElement("canvas");
+    c.width = size;
+    c.height = size;
+    const g = c.getContext("2d");
+    const r = size / 2;
+    const grad = g.createRadialGradient(r, r, 0, r, r, r);
+    grad.addColorStop(0, `rgba(255,255,255,${innerAlpha})`);
+    grad.addColorStop(0.35, `rgba(255,255,255,${innerAlpha * 0.65})`);
+    grad.addColorStop(0.7, `rgba(255,255,255,${outerAlpha})`);
+    grad.addColorStop(1, "rgba(255,255,255,0)");
+    g.fillStyle = grad;
+    g.fillRect(0, 0, size, size);
+    return window.PIXI.Texture.from(c);
+  }
+
+  function createSoftRingTexture(size) {
+    const c = document.createElement("canvas");
+    c.width = size;
+    c.height = size;
+    const g = c.getContext("2d");
+    const r = size / 2;
+    g.strokeStyle = "rgba(255,255,255,0.9)";
+    g.lineWidth = Math.max(2, size * 0.06);
+    g.beginPath();
+    g.arc(r, r, r * 0.78, 0, Math.PI * 2);
+    g.stroke();
+    return window.PIXI.Texture.from(c);
+  }
+
+  // 画像の暗い背景（黒〜グレーの四角）を自動で完全透過に変換してTexture化
+  function loadChromaAlphaTexture(url) {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    const placeholder = createSoftDotTexture(64, 0.0, 0.0);
+    const holder = { tex: placeholder };
+
+    img.onload = () => {
+      try {
+        const c = document.createElement("canvas");
+        c.width = img.naturalWidth || img.width;
+        c.height = img.naturalHeight || img.height;
+        const g = c.getContext("2d");
+        g.drawImage(img, 0, 0);
+        const imData = g.getImageData(0, 0, c.width, c.height);
+        const d = imData.data;
+        for (let i = 0; i < d.length; i += 4) {
+          const lum = Math.max(d[i], d[i + 1], d[i + 2]);
+          if (lum < 28) {
+            d[i + 3] = 0; // 暗い背景は完全透明に
+          } else if (lum < 72) {
+            // 境界はなめらかにフェード
+            d[i + 3] = Math.round(((lum - 28) / 44) * d[i + 3]);
+          }
+        }
+        g.putImageData(imData, 0, 0);
+        holder.tex = window.PIXI.Texture.from(c);
+      } catch (e) {
+        holder.tex = window.PIXI.Texture.from(img);
+      }
+    };
+    img.src = url;
+    return holder;
+  }
+
+  function preloadTextures() {
+    if (!canUsePixi()) return;
+    Object.keys(TEX_FILES).forEach((key) => {
+      try {
+        const holder = loadChromaAlphaTexture(TEX_FILES[key]);
+        textures[key] = holder;
+      } catch (e) {
+        textures[key] = { tex: window.PIXI.Texture.WHITE };
+      }
+    });
+    // 四角い黒枠が出ない完全透過の丸・リング・煙テクスチャで上書き
+    try {
+      textures.glow = { tex: createSoftDotTexture(64, 1.0, 0.15) };
+      textures.smokePuff = { tex: createSoftDotTexture(96, 0.42, 0.06) };
+      textures.ringShock = { tex: createSoftRingTexture(128) };
+      textures.impactStar = { tex: createSoftDotTexture(96, 0.95, 0.12) };
+    } catch (e) {}
+  }
+
+  function getTex(key) {
+    const entry = textures[key];
+    if (!entry) return window.PIXI.Texture.WHITE;
+    return entry.tex ? entry.tex : entry;
+  }
+
+  function makeSprite(key, x, y, color, alpha, scale, blendAdd) {
+    const sp = new window.PIXI.Sprite(getTex(key));
+    sp.anchor.set(0.5);
+    sp.x = x;
+    sp.y = y;
+    sp.tint = color ?? 0xffffff;
+    sp.alpha = alpha ?? 1;
+    if (scale !== undefined) sp.scale.set(scale);
+    if (blendAdd !== false) {
+      sp.blendMode = window.PIXI.BLEND_MODES.ADD;
+    }
+    return sp;
   }
 
   function init() {
@@ -49,21 +167,23 @@
         "position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:85;";
       shell.appendChild(view);
 
+      preloadTextures();
+
       rootLayer = new window.PIXI.Container();
       ambientLayer = new window.PIXI.Container();
+      groundLayer = new window.PIXI.Container();
       fxLayer = new window.PIXI.Container();
       flashOverlay = new window.PIXI.Graphics();
 
       rootLayer.addChild(ambientLayer);
+      rootLayer.addChild(groundLayer);
       rootLayer.addChild(fxLayer);
       rootLayer.addChild(flashOverlay);
       app.stage.addChild(rootLayer);
 
-      createAmbientParticles(28);
-      createAbyssAuraOrbs();
+      createAmbientParticles(26);
 
       window.addEventListener("resize", handleResize);
-
       app.ticker.add(update);
       initialized = true;
     } catch (err) {
@@ -83,140 +203,268 @@
     const w = app.screen.width || 390;
     const h = app.screen.height || 844;
     for (let i = 0; i < count; i++) {
-      const g = new window.PIXI.Graphics();
       const color = i % 3 === 0 ? 0xf4cf72 : i % 3 === 1 ? 0xa78bfa : 0x7dd3fc;
-      const r = 1.2 + Math.random() * 2.2;
-      g.beginFill(color, 0.35 + Math.random() * 0.35);
-      g.drawCircle(0, 0, r);
-      g.endFill();
-      g.x = Math.random() * w;
-      g.y = Math.random() * h;
-      g.blendMode = window.PIXI.BLEND_MODES.ADD;
-      ambientLayer.addChild(g);
+      const isSmoke = i % 7 === 0;
+      const sp = makeSprite(
+        isSmoke ? "smokePuff" : "glow",
+        Math.random() * w,
+        Math.random() * h,
+        color,
+        isSmoke ? 0.14 : 0.32 + Math.random() * 0.35,
+        isSmoke ? 0.38 + Math.random() * 0.25 : 0.06 + Math.random() * 0.09,
+        true
+      );
+      ambientLayer.addChild(sp);
       ambientDots.push({
-        g,
+        sp,
         vx: (Math.random() - 0.5) * 10,
-        vy: -12 - Math.random() * 18,
-        phase: Math.random() * Math.PI * 2
+        vy: isSmoke ? -6 - Math.random() * 10 : -14 - Math.random() * 20,
+        phase: Math.random() * Math.PI * 2,
+        baseAlpha: sp.alpha
       });
     }
   }
 
-  function createAbyssAuraOrbs() {
-    if (!ambientLayer || !canUsePixi()) return;
-    const w = app.screen.width || 390;
-    const h = app.screen.height || 844;
-    const specs = [
-      { color: 0x7c3aed, r: 150, alpha: 0.14, speed: 0.45, oy: 0.34 },
-      { color: 0x4f46e5, r: 130, alpha: 0.12, speed: -0.38, oy: 0.52 },
-      { color: 0xf4cf72, r: 95, alpha: 0.08, speed: 0.62, oy: 0.42 },
-      { color: 0xe11d48, r: 110, alpha: 0.09, speed: -0.52, oy: 0.72 }
-    ];
-    specs.forEach((sp, i) => {
-      const g = new window.PIXI.Graphics();
-      g.beginFill(sp.color, sp.alpha);
-      g.drawCircle(0, 0, sp.r);
-      g.endFill();
-      g.beginFill(sp.color, sp.alpha * 0.6);
-      g.drawCircle(0, 0, sp.r * 0.55);
-      g.endFill();
-      g.x = w * 0.5;
-      g.y = h * sp.oy;
-      g.blendMode = window.PIXI.BLEND_MODES.ADD;
-      ambientLayer.addChildAt(g, 0);
-      auraOrbs.push({
-        g,
-        baseX: w * 0.5,
-        baseY: h * sp.oy,
-        oyRatio: sp.oy,
-        speed: sp.speed,
-        phase: i * 1.6
-      });
+  function addAnimSprite(layer, sp, opts) {
+    layer.addChild(sp);
+    spritesFx.push({
+      layer,
+      sp,
+      life: 0,
+      maxLife: opts.duration ?? 0.45,
+      vx: opts.vx ?? 0,
+      vy: opts.vy ?? 0,
+      gravity: opts.gravity ?? 0,
+      rotSpeed: opts.rotSpeed ?? 0,
+      startScaleX: opts.startScaleX ?? sp.scale.x,
+      startScaleY: opts.startScaleY ?? sp.scale.y,
+      endScaleX: opts.endScaleX ?? sp.scale.x,
+      endScaleY: opts.endScaleY ?? sp.scale.y,
+      startAlpha: opts.startAlpha ?? sp.alpha,
+      endAlpha: opts.endAlpha ?? 0,
+      easeOut: opts.easeOut !== false
     });
   }
 
-  function playJobSwitchFx(jobId) {
-    if (!initialized) init();
-    if (!app) return;
-    const colorMap = {
-      pyro: 0xf97316,
-      frost: 0x38bdf8,
-      priest: 0xfef08a,
-      aegis: 0xfacc15,
-      reaper: 0xa855f7,
-      weaver: 0x9333ea
-    };
-    const color = colorMap[jobId] || 0x7dd3fc;
-    const cx = app.screen.width * 0.25;
-    const cy = app.screen.height * 0.48;
-    spawnRing(cx, cy, color, 10, 96, 0.38);
-    spawnBurst(cx, cy, color, 18, 50, 180, 3.0);
-  }
-
-  function spawnBurst(x, y, color, count, speedMin, speedMax, size) {
+  // 汎用バースト粒子（炎・氷・光球・煙）
+  function spawnBurst(
+    x,
+    y,
+    color,
+    count,
+    speedMin,
+    speedMax,
+    sizeScale,
+    texKey
+  ) {
     if (!initialized) init();
     if (!fxLayer) return;
     const c = color ?? 0xf4cf72;
-    const n = count ?? 18;
-    const sMin = speedMin ?? 60;
-    const sMax = speedMax ?? 220;
-    const rBase = size ?? 3.2;
+    const n = count ?? 16;
+    const sMin = speedMin ?? 55;
+    const sMax = speedMax ?? 210;
+    const baseS = sizeScale ? Math.min(0.45, sizeScale * 0.055) : 0.14;
+    const key = texKey || "glow";
 
     for (let i = 0; i < n; i++) {
-      const g = new window.PIXI.Graphics();
-      const r = rBase * (0.6 + Math.random() * 0.8);
-      g.beginFill(c, 0.95);
-      g.drawCircle(0, 0, r);
-      g.endFill();
-      g.x = x;
-      g.y = y;
-      g.blendMode = window.PIXI.BLEND_MODES.ADD;
-      fxLayer.addChild(g);
-
-      const ang = (Math.PI * 2 * i) / n + (Math.random() - 0.5) * 0.4;
+      const ang = (Math.PI * 2 * i) / n + (Math.random() - 0.5) * 0.45;
       const spd = sMin + Math.random() * (sMax - sMin);
-      particles.push({
-        g,
+      const sc = baseS * (0.6 + Math.random() * 0.85);
+      const sp = makeSprite(key, x, y, c, 0.92, sc, true);
+      sp.rotation = ang;
+      addAnimSprite(fxLayer, sp, {
         vx: Math.cos(ang) * spd,
         vy: Math.sin(ang) * spd,
-        gravity: 90,
-        life: 0,
-        maxLife: 0.45 + Math.random() * 0.35
+        gravity: key === "smokePuff" ? -35 : 85,
+        rotSpeed: key === "iceShard" ? (Math.random() - 0.5) * 10 : 0,
+        startScaleX: sc,
+        startScaleY: sc,
+        endScaleX: key === "smokePuff" ? sc * 1.9 : sc * 0.25,
+        endScaleY: key === "smokePuff" ? sc * 1.9 : sc * 0.25,
+        duration: (key === "smokePuff" ? 0.55 : 0.36) + Math.random() * 0.28
       });
     }
   }
 
+  // 衝撃波リング（fx_tex_ring_shock.webp）
   function spawnRing(x, y, color, startR, endR, duration) {
     if (!initialized) init();
     if (!fxLayer) return;
-    const g = new window.PIXI.Graphics();
-    g.x = x;
-    g.y = y;
-    g.blendMode = window.PIXI.BLEND_MODES.ADD;
-    fxLayer.addChild(g);
-    rings.push({
-      g,
-      color: color ?? 0xf4cf72,
-      startR: startR ?? 8,
-      endR: endR ?? 90,
-      life: 0,
-      maxLife: duration ?? 0.45
+    const s0 = Math.max(0.05, (startR ?? 8) / 110);
+    const s1 = Math.max(0.15, (endR ?? 90) / 110);
+    const sp = makeSprite("ringShock", x, y, color ?? 0xf4cf72, 0.95, s0, true);
+    sp.rotation = Math.random() * Math.PI * 2;
+    addAnimSprite(fxLayer, sp, {
+      startScaleX: s0,
+      startScaleY: s0,
+      endScaleX: s1,
+      endScaleY: s1,
+      rotSpeed: 0.8,
+      duration: duration ?? 0.42
     });
   }
 
+  // 光柱（fx_tex_pillar_beam.webp）
   function spawnLightBeam(x, color, width, duration) {
     if (!initialized) init();
     if (!fxLayer || !app) return;
-    const g = new window.PIXI.Graphics();
-    g.blendMode = window.PIXI.BLEND_MODES.ADD;
-    fxLayer.addChild(g);
-    beams.push({
-      g,
+    const h = app.screen.height || 844;
+    const wScale = Math.max(0.25, (width ?? 110) / 140);
+    const sp = makeSprite(
+      "pillarBeam",
       x,
-      color: color ?? 0xf4cf72,
-      width: width ?? 110,
-      life: 0,
-      maxLife: duration ?? 0.65
+      h * 0.45,
+      color ?? 0xf4cf72,
+      0.9,
+      1,
+      true
+    );
+    sp.height = h * 1.08;
+    addAnimSprite(fxLayer, sp, {
+      startScaleX: wScale,
+      startScaleY: sp.scale.y,
+      endScaleX: wScale * 0.35,
+      endScaleY: sp.scale.y,
+      duration: duration ?? 0.68
+    });
+  }
+
+  // 斬撃軌跡（三日月 / 重撃）
+  function spawnSlash(x, y, color, scale, isHeavy, angle) {
+    if (!initialized) init();
+    if (!fxLayer) return;
+    const key = isHeavy ? "slashHeavy" : "slashCrescent";
+    const sc = scale ?? 0.72;
+    const sp = makeSprite(key, x, y, color ?? 0xffffff, 1, sc, true);
+    sp.rotation = angle !== undefined ? angle : (Math.random() - 0.5) * 1.6;
+    addAnimSprite(fxLayer, sp, {
+      startScaleX: sc * 0.75,
+      startScaleY: sc * 0.75,
+      endScaleX: sc * 1.25,
+      endScaleY: sc * 1.15,
+      rotSpeed: isHeavy ? 0.6 : 1.8,
+      duration: isHeavy ? 0.32 : 0.24
+    });
+  }
+
+  // 閃光フレア（十字〜八芒）
+  function spawnImpactStar(x, y, color, scale, duration) {
+    if (!initialized) init();
+    if (!fxLayer) return;
+    const sc = scale ?? 0.58;
+    const sp = makeSprite(
+      "impactStar",
+      x,
+      y,
+      color ?? 0xffffff,
+      1,
+      sc * 0.5,
+      true
+    );
+    sp.rotation = Math.random() * Math.PI * 0.5;
+    addAnimSprite(fxLayer, sp, {
+      startScaleX: sc * 0.5,
+      startScaleY: sc * 0.5,
+      endScaleX: sc * 1.28,
+      endScaleY: sc * 1.28,
+      rotSpeed: 1.2,
+      duration: duration ?? 0.26
+    });
+  }
+
+  // 魔法陣（fx_tex_magic_circle.webp）
+  function spawnMagicCircle(x, y, color, radius, duration) {
+    if (!initialized) init();
+    if (!groundLayer) return;
+    const sc = Math.max(0.25, (radius ?? 80) / 115);
+    const sp = makeSprite(
+      "magicCircle",
+      x,
+      y,
+      color ?? 0xf4cf72,
+      0.9,
+      sc * 0.6,
+      true
+    );
+    addAnimSprite(groundLayer, sp, {
+      startScaleX: sc * 0.6,
+      startScaleY: sc * 0.6,
+      endScaleX: sc * 1.1,
+      endScaleY: sc * 1.1,
+      rotSpeed: 1.9,
+      duration: duration ?? 0.75
+    });
+  }
+
+  // 稲妻（fx_tex_lightning.webp）
+  function spawnLightning(x, y, color, scale, duration) {
+    if (!initialized) init();
+    if (!fxLayer) return;
+    const sc = scale ?? 0.85;
+    const sp = makeSprite(
+      "lightning",
+      x,
+      y - 40,
+      color ?? 0x7dd3fc,
+      1,
+      sc,
+      true
+    );
+    sp.rotation = (Math.random() - 0.5) * 0.4;
+    addAnimSprite(fxLayer, sp, {
+      startScaleX: sc * 0.9,
+      startScaleY: sc,
+      endScaleX: sc * 1.15,
+      endScaleY: sc * 1.05,
+      duration: duration ?? 0.24
+    });
+  }
+
+  // 炎の舌（fx_tex_flame_lick.webp）
+  function spawnFlamePillar(x, y, color, scale, duration) {
+    if (!initialized) init();
+    if (!fxLayer) return;
+    const sc = scale ?? 0.72;
+    const sp = makeSprite(
+      "flameLick",
+      x,
+      y - 14,
+      color ?? 0xf97316,
+      0.95,
+      sc * 0.6,
+      true
+    );
+    addAnimSprite(fxLayer, sp, {
+      vy: -42,
+      startScaleX: sc * 0.7,
+      startScaleY: sc * 0.55,
+      endScaleX: sc * 1.05,
+      endScaleY: sc * 1.35,
+      duration: duration ?? 0.44
+    });
+  }
+
+  // 地面ひび割れ（fx_tex_crack_ground.webp）
+  function spawnGroundCrack(x, y, color, scale, duration) {
+    if (!initialized) init();
+    if (!groundLayer) return;
+    const sc = scale ?? 0.85;
+    const sp = makeSprite(
+      "crackGround",
+      x,
+      y,
+      color ?? 0xffffff,
+      0.85,
+      sc,
+      true
+    );
+    sp.rotation = Math.random() * Math.PI * 2;
+    addAnimSprite(groundLayer, sp, {
+      startScaleX: sc * 0.85,
+      startScaleY: sc * 0.85,
+      endScaleX: sc * 1.0,
+      endScaleY: sc * 1.0,
+      duration: duration ?? 1.2
     });
   }
 
@@ -230,6 +478,7 @@
     shakePower = Math.max(shakePower, power ?? 8);
     shakeTime = Math.max(shakeTime, duration ?? 0.25);
   }
+
   function update(delta) {
     const dt = Math.min(0.05, delta / 60);
     const w = app.screen.width || 390;
@@ -250,81 +499,44 @@
     );
 
     if (ambientLayer.visible) {
-      for (const orb of auraOrbs) {
-        orb.g.visible = false;
-      }
       for (const dot of ambientDots) {
-        dot.phase += dt * 2.2;
-        dot.g.x += dot.vx * dt + Math.sin(dot.phase) * 0.25;
-        dot.g.y += dot.vy * dt;
-        dot.g.alpha = 0.25 + (Math.sin(dot.phase) * 0.5 + 0.5) * 0.55;
-        if (dot.g.y < -10) {
-          dot.g.y = h + 10;
-          dot.g.x = Math.random() * w;
+        dot.phase += dt * 2.1;
+        dot.sp.x += dot.vx * dt + Math.sin(dot.phase) * 0.28;
+        dot.sp.y += dot.vy * dt;
+        dot.sp.alpha = dot.baseAlpha * (0.55 + Math.sin(dot.phase) * 0.45);
+        if (dot.sp.y < -30) {
+          dot.sp.y = h + 30;
+          dot.sp.x = Math.random() * w;
         }
-        if (dot.g.x < -10) dot.g.x = w + 10;
-        if (dot.g.x > w + 10) dot.g.x = -10;
+        if (dot.sp.x < -30) dot.sp.x = w + 30;
+        if (dot.sp.x > w + 30) dot.sp.x = -30;
       }
     }
 
-    // 2. バースト粒子
-    for (let i = particles.length - 1; i >= 0; i--) {
-      const p = particles[i];
-      p.life += dt;
-      const t = p.life / p.maxLife;
-      if (t >= 1) {
-        fxLayer.removeChild(p.g);
-        p.g.destroy();
-        particles.splice(i, 1);
+    // 2. 全スプライトFXアニメーション更新
+    for (let i = spritesFx.length - 1; i >= 0; i--) {
+      const fx = spritesFx[i];
+      fx.life += dt;
+      const rawT = fx.life / fx.maxLife;
+      if (rawT >= 1) {
+        fx.layer.removeChild(fx.sp);
+        fx.sp.destroy();
+        spritesFx.splice(i, 1);
         continue;
       }
-      p.vy += p.gravity * dt;
-      p.g.x += p.vx * dt;
-      p.g.y += p.vy * dt;
-      p.g.alpha = 1 - t;
-      p.g.scale.set(1 - t * 0.6);
+      const t = fx.easeOut ? 1 - Math.pow(1 - rawT, 3) : rawT;
+      fx.vy += fx.gravity * dt;
+      fx.sp.x += fx.vx * dt;
+      fx.sp.y += fx.vy * dt;
+      fx.sp.rotation += fx.rotSpeed * dt;
+      fx.sp.scale.set(
+        fx.startScaleX + (fx.endScaleX - fx.startScaleX) * t,
+        fx.startScaleY + (fx.endScaleY - fx.startScaleY) * t
+      );
+      fx.sp.alpha = fx.startAlpha + (fx.endAlpha - fx.startAlpha) * rawT;
     }
 
-    // 3. 衝撃波リング
-    for (let i = rings.length - 1; i >= 0; i--) {
-      const r = rings[i];
-      r.life += dt;
-      const t = r.life / r.maxLife;
-      if (t >= 1) {
-        fxLayer.removeChild(r.g);
-        r.g.destroy();
-        rings.splice(i, 1);
-        continue;
-      }
-      const ease = 1 - Math.pow(1 - t, 3);
-      const rad = r.startR + (r.endR - r.startR) * ease;
-      r.g.clear();
-      r.g.lineStyle(Math.max(1, 5 * (1 - t)), r.color, 1 - t);
-      r.g.drawCircle(0, 0, rad);
-    }
-
-    // 4. 光柱（ガチャ・鍛冶成功用）
-    for (let i = beams.length - 1; i >= 0; i--) {
-      const b = beams[i];
-      b.life += dt;
-      const t = b.life / b.maxLife;
-      if (t >= 1) {
-        fxLayer.removeChild(b.g);
-        b.g.destroy();
-        beams.splice(i, 1);
-        continue;
-      }
-      const curW = b.width * (1 - t * 0.45);
-      b.g.clear();
-      b.g.beginFill(b.color, (1 - t) * 0.55);
-      b.g.drawRect(b.x - curW / 2, 0, curW, h);
-      b.g.endFill();
-      b.g.beginFill(0xffffff, (1 - t) * 0.45);
-      b.g.drawRect(b.x - curW * 0.22, 0, curW * 0.44, h);
-      b.g.endFill();
-    }
-
-    // 5. 画面フラッシュ
+    // 3. 画面フラッシュ
     if (flashAlpha > 0.01) {
       flashOverlay.clear();
       flashOverlay.beginFill(flashColor, flashAlpha);
@@ -336,7 +548,7 @@
       flashOverlay.clear();
     }
 
-    // 6. 画面シェイク（app-shell全体を小刻みに揺らす）
+    // 4. 画面シェイク
     const shell = document.getElementById("app-shell");
     if (shell) {
       if (shakeTime > 0) {
@@ -351,70 +563,94 @@
     }
   }
 
-  // ガチャ（英霊の義）召喚演出
+  function playJobSwitchFx(jobId) {
+    if (!initialized) init();
+    if (!app) return;
+    const colorMap = {
+      pyro: 0xf97316,
+      frost: 0x38bdf8,
+      priest: 0xfef08a,
+      aegis: 0xfacc15,
+      reaper: 0xa855f7,
+      weaver: 0x9333ea
+    };
+    const color = colorMap[jobId] || 0x7dd3fc;
+    const cx = app.screen.width * 0.25;
+    const cy = app.screen.height * 0.48;
+    spawnMagicCircle(cx, cy, color, 88, 0.58);
+    spawnImpactStar(cx, cy, color, 0.55, 0.34);
+    spawnBurst(cx, cy, color, 14, 50, 175, 2.5, "glow");
+  }
+
   function playGachaSummon(maxStar) {
     if (!initialized) init();
     if (!app) return;
     const cx = app.screen.width * 0.5;
     const cy = app.screen.height * 0.44;
-    const palette = {
-      1: 0x94a3b8,
-      2: 0x60a5fa,
-      3: 0xf4cf72,
-      4: 0xff2a55
-    };
+    const palette = { 1: 0x94a3b8, 2: 0x60a5fa, 3: 0xf4cf72, 4: 0xff2a55 };
     const color = palette[maxStar] || 0xf4cf72;
     spawnLightBeam(
       cx,
       color,
-      maxStar >= 4 ? 190 : maxStar === 3 ? 130 : 80,
-      0.85
+      maxStar >= 4 ? 220 : maxStar === 3 ? 150 : 95,
+      0.9
     );
-    spawnRing(cx, cy, color, 16, maxStar >= 4 ? 220 : 140, 0.55);
+    spawnMagicCircle(cx, cy, color, maxStar >= 4 ? 160 : 120, 0.95);
+    spawnRing(cx, cy, color, 16, maxStar >= 4 ? 240 : 150, 0.58);
+    spawnImpactStar(
+      cx,
+      cy,
+      maxStar >= 4 ? 0xfef08a : color,
+      maxStar >= 4 ? 1.1 : 0.72,
+      0.5
+    );
     spawnBurst(
       cx,
       cy,
       color,
-      maxStar >= 4 ? 46 : maxStar === 3 ? 28 : 16,
+      maxStar >= 4 ? 34 : maxStar === 3 ? 22 : 12,
       80,
-      320,
-      4
+      310,
+      3.2,
+      "glow"
     );
-    flash(color, maxStar >= 4 ? 0.72 : maxStar === 3 ? 0.45 : 0.25);
+    if (maxStar >= 4) {
+      spawnLightning(cx, cy, 0xfef08a, 1.0, 0.32);
+    }
+    flash(color, maxStar >= 4 ? 0.68 : maxStar === 3 ? 0.42 : 0.22);
     if (maxStar >= 3) shake(maxStar >= 4 ? 12 : 6, maxStar >= 4 ? 0.42 : 0.22);
   }
 
-  // 鍛冶演出（成功／失敗）
   function playForgeResult(isSuccess) {
     if (!initialized) init();
     if (!app) return;
     const cx = app.screen.width * 0.5;
     const cy = app.screen.height * 0.46;
     if (isSuccess) {
-      spawnLightBeam(cx, 0xfde047, 120, 0.65);
-      spawnRing(cx, cy, 0xf4cf72, 12, 150, 0.45);
-      spawnBurst(cx, cy, 0xfde047, 32, 90, 280, 3.8);
-      flash(0xfef08a, 0.42);
+      spawnLightBeam(cx, 0xfde047, 135, 0.65);
+      spawnMagicCircle(cx, cy, 0xf4cf72, 115, 0.65);
+      spawnImpactStar(cx, cy, 0xfef08a, 0.92, 0.42);
+      spawnBurst(cx, cy, 0xfde047, 26, 85, 260, 3.2, "glow");
+      flash(0xfef08a, 0.4);
       shake(6, 0.2);
     } else {
-      spawnRing(cx, cy, 0xff4d6d, 10, 120, 0.4);
-      spawnBurst(cx, cy, 0x94a3b8, 22, 60, 200, 3.0);
-      flash(0x7f1d1d, 0.45);
+      spawnRing(cx, cy, 0xff4d6d, 10, 125, 0.42);
+      spawnBurst(cx, cy, 0x94a3b8, 18, 55, 190, 2.8, "smokePuff");
+      flash(0x7f1d1d, 0.42);
       shake(10, 0.3);
     }
   }
 
-  // 英霊商店 購入演出
   function playShopPurchase() {
     if (!initialized) init();
     if (!app) return;
     const cx = app.screen.width * 0.5;
     const cy = app.screen.height * 0.5;
-    spawnRing(cx, cy, 0xf4cf72, 10, 110, 0.4);
-    spawnBurst(cx, cy, 0xfde047, 22, 70, 210, 3.2);
+    spawnRing(cx, cy, 0xf4cf72, 10, 115, 0.4);
+    spawnImpactStar(cx, cy, 0xfef08a, 0.56, 0.3);
+    spawnBurst(cx, cy, 0xfde047, 16, 65, 195, 2.6, "glow");
   }
 
-  // 全画面UIボタンのタップ演出
   function bindButtonJuice() {
     document.addEventListener(
       "pointerdown",
@@ -434,8 +670,8 @@
           btn.classList.contains("accent") ||
           btn.id === "btn-skill-ult";
         const color = isGold ? 0xf4cf72 : 0x7dd3fc;
-        spawnRing(x, y, color, 4, 34, 0.28);
-        spawnBurst(x, y, color, 6, 30, 90, 2.0);
+        spawnRing(x, y, color, 4, 38, 0.28);
+        spawnImpactStar(x, y, color, 0.26, 0.2);
       },
       { passive: true }
     );
@@ -446,6 +682,12 @@
     spawnBurst,
     spawnRing,
     spawnLightBeam,
+    spawnSlash,
+    spawnImpactStar,
+    spawnMagicCircle,
+    spawnLightning,
+    spawnFlamePillar,
+    spawnGroundCrack,
     flash,
     shake,
     playGachaSummon,

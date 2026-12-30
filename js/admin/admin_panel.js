@@ -436,12 +436,26 @@
           </div>
         </div>
 
-        <div class="card-dark" style="display:flex;flex-direction:column;gap:8px;">
+                <div class="card-dark" style="display:flex;flex-direction:column;gap:8px;">
           <div class="field-label" style="color:#f4cf72;margin:0;">▼ 任意英霊の個別凸数設定</div>
           <select id="adm-one-spirit" class="input-abyss">${spiritOpts}</select>
           <div style="display:flex;gap:6px;align-items:center;">
             <input type="number" id="adm-one-lb" class="input-abyss" min="0" max="10" value="3" style="width:80px;" />
             <button type="button" id="adm-set-one-spirit" class="btn-secondary-abyss" style="flex:1;min-height:36px;">反映</button>
+          </div>
+        </div>
+
+        <div class="card-dark" style="display:flex;flex-direction:column;gap:6px;">
+          <div class="field-label" style="color:#f4cf72;margin:0;">▼ ガチャ演出・プレミアム強制テスト</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;">
+            <button type="button" class="btn-ghost-sm" data-adm-gacha-fx="s3">★3 虹オーロラ</button>
+            <button type="button" class="btn-primary-sm" data-adm-gacha-fx="s4">★4 虹金光柱</button>
+            <button type="button" class="btn-ghost-sm" data-adm-gacha-fx="blackout">ぷちゅーん演出</button>
+            <button type="button" class="btn-ghost-sm" data-adm-gacha-fx="shatter">画面割れ破壊</button>
+            <button type="button" class="btn-ghost-sm" data-adm-gacha-fx="freeze">フリーズ時止め</button>
+            <button type="button" class="btn-ghost-sm" data-adm-gacha-fx="dragon">骨竜降臨</button>
+            <button type="button" class="btn-ghost-sm" data-adm-gacha-fx="abyss_eye">深淵の魔眼</button>
+            <button type="button" class="btn-ghost-sm" data-adm-gacha-fx="chain">昇格・封印鎖破砕</button>
           </div>
         </div>
       `;
@@ -509,11 +523,20 @@
           <select id="adm-bgm-select" class="input-abyss">
             ${bgmKeys.map((k) => `<option value="${k}">${k}</option>`).join("")}
           </select>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
             <button type="button" id="adm-play-bgm" class="btn-primary-sm">BGM再生</button>
             <button type="button" id="adm-play-se" class="btn-ghost-sm">SEテスト(rare)</button>
           </div>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:4px;">
+            <button type="button" class="btn-ghost-sm" data-adm-se="gacha_start">開始音</button>
+            <button type="button" class="btn-ghost-sm" data-adm-se="gacha_blackout">ぷちゅーん</button>
+            <button type="button" class="btn-ghost-sm" data-adm-se="gacha_shatter">画面割れ</button>
+            <button type="button" class="btn-ghost-sm" data-adm-se="gacha_freeze">時止め鐘</button>
+            <button type="button" class="btn-ghost-sm" data-adm-se="gacha_rainbow">★3虹</button>
+            <button type="button" class="btn-ghost-sm" data-adm-se="gacha_mythic">★4虹金</button>
+          </div>
         </div>
+
 
         <div class="card-dark" style="font-size:11px;color:#cbd5e1;line-height:1.6;">
           <div class="field-label" style="color:#f4cf72;margin-bottom:4px;">▼ セーブ＆バックアップ診断</div>
@@ -935,7 +958,21 @@
         showAbyssNotice(`英霊の凸数を +${lb}凸 に設定しました。`, "Admin反映");
       });
 
+    document.querySelectorAll("[data-adm-gacha-fx]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const key = btn.dataset.admGachaFx;
+        if (typeof window.ABYSS_PLAY_GACHA_CINEMA !== "function") return;
+        closeModal();
+        if (key === "s3") window.ABYSS_PLAY_GACHA_CINEMA(3, null, null);
+        else if (key === "s4") window.ABYSS_PLAY_GACHA_CINEMA(4, null, null);
+        else if (key === "chain")
+          window.ABYSS_PLAY_GACHA_CINEMA(4, null, "chain");
+        else window.ABYSS_PLAY_GACHA_CINEMA(4, key, null);
+      });
+    });
+
     // 物語・店系
+
     document
       .getElementById("adm-unlock-all-floors")
       ?.addEventListener("click", () => {
@@ -1006,6 +1043,11 @@
     });
     document.getElementById("adm-play-se")?.addEventListener("click", () => {
       if (SOUND && SOUND.playSe) SOUND.playSe("rare");
+    });
+    document.querySelectorAll("[data-adm-se]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (SOUND && SOUND.playSe) SOUND.playSe(btn.dataset.admSe);
+      });
     });
   }
 

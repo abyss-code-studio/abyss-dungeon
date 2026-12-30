@@ -2871,3 +2871,709 @@ body {
     opacity: 0;
   }
 }
+/* ==================== Step 2-D: プロ仕様UI画像アセット反映 ==================== */
+/* タイトルロゴ＆バッジ＆ボタン */
+.title-logo-wrap {
+  width: min(92%, 400px);
+  margin: 0 auto 4px;
+}
+.title-logo-img {
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+  filter: drop-shadow(0 8px 24px rgba(0, 0, 0, 0.9));
+}
+.title-badge-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 20px;
+}
+.title-badge-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  pointer-events: none;
+  opacity: 0.9;
+}
+.btn-img-title-start {
+  background: url("../assets/img/btn_title_start.webp") center/100% 100%
+    no-repeat !important;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.65) !important;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.95);
+}
+.btn-img-title-continue {
+  background: url("../assets/img/btn_title_continue.webp") center/100% 100%
+    no-repeat !important;
+  border: none !important;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.95);
+}
+
+/* 設定・ホーム・モーダル内はおかしくならないよう通常ダークUIに統一（画像ボタンはタイトルとダンジョン内に集中） */
+.btn-primary-abyss {
+  background: linear-gradient(135deg, #7c3aed 0%, #4f46e5 100%);
+  border: 1px solid rgba(196, 181, 253, 0.4);
+}
+.btn-secondary-abyss {
+  background: rgba(228, 190, 106, 0.14);
+  border: 1px solid rgba(228, 190, 106, 0.55);
+}
+.btn-danger-abyss {
+  background: rgba(255, 77, 109, 0.18);
+  border: 1px solid rgba(255, 92, 119, 0.6);
+}
+.btn-close-x {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+}
+
+.modal-window {
+  background:
+    linear-gradient(rgba(16, 18, 32, 0.94), rgba(12, 14, 26, 0.96)),
+    url("../assets/img/panel_modal_frame.webp") center/100% 100% no-repeat;
+  border: 1.5px solid rgba(228, 190, 106, 0.55);
+}
+
+/* ナビ10種アイコン＆通貨アイコン */
+.nav-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 5px 2px;
+  font-size: 10px;
+}
+.nav-icon-img {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+  pointer-events: none;
+}
+.curr-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.curr-icon-img {
+  width: 15px;
+  height: 15px;
+  object-fit: contain;
+}
+
+/* ダンジョン戦闘ボタン＆スティック＆ボスHP枠＆カットイン装飾 */
+.btn-attack-circle {
+  background: url("../assets/img/btn_dng_attack.webp") center/contain no-repeat !important;
+  border: none !important;
+}
+.btn-skill-circle.sub {
+  background: url("../assets/img/btn_dng_skill_slot.webp") center/contain
+    no-repeat !important;
+  border: none !important;
+}
+.btn-skill-circle.ult {
+  background: url("../assets/img/btn_dng_ult.webp") center/contain no-repeat !important;
+  border: none !important;
+}
+.btn-skill-circle.ult.ready::before {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  background: url("../assets/img/btn_dng_ult_ready_ring.webp") center/contain
+    no-repeat;
+  pointer-events: none;
+  animation: ultRingSpin 3.5s linear infinite;
+}
+@keyframes ultRingSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+.btn-skill-circle.bag-btn {
+  background: url("../assets/img/btn_dng_bag.webp") center/contain no-repeat !important;
+  border: none !important;
+}
+.virtual-stick-base {
+  background: url("../assets/img/ui_stick_base.webp") center/contain no-repeat !important;
+  border: none !important;
+}
+.virtual-stick-knob {
+  background: url("../assets/img/ui_stick_knob.webp") center/contain no-repeat !important;
+}
+.dng-boss-hud {
+  background:
+    url("../assets/img/ui_boss_hp_frame.webp") center/100% 100% no-repeat,
+    rgba(24, 10, 16, 0.9);
+}
+.transition-inner {
+  position: relative;
+  padding: 22px 24px;
+}
+.transition-inner::before,
+.transition-inner::after {
+  content: "";
+  display: block;
+  width: 240px;
+  height: 18px;
+  margin: 0 auto;
+  background: url("../assets/img/ui_cutin_ribbon.webp") center/contain no-repeat;
+}
+.transition-inner::before {
+  margin-bottom: 10px;
+}
+.transition-inner::after {
+  margin-top: 10px;
+  transform: scaleY(-1);
+}
+
+/* 鍛冶専用背景 */
+.forge-bg-active .modal-body {
+  background:
+    linear-gradient(rgba(14, 12, 20, 0.84), rgba(10, 12, 22, 0.92)),
+    url("../assets/img/bg_forge_anvil.webp") center/cover no-repeat;
+}
+/* ==================== Step 2-D: 全画面ガチャ演出レイヤー ==================== */
+.gacha-cinema-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  background: #05060c;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.gacha-cinema-skip {
+  position: absolute;
+  top: max(14px, env(safe-area-inset-top));
+  right: 14px;
+  z-index: 12;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(10, 12, 22, 0.72);
+  color: #f8fafc;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.gacha-cinema-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.gacha-cinema-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+.gacha-cinema-portal {
+  position: relative;
+  z-index: 3;
+  width: min(82vw, 340px);
+  height: auto;
+  object-fit: contain;
+  animation: gachaPortalSpin 6s linear infinite;
+}
+.gacha-cinema-beam {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  mix-blend-mode: screen;
+  animation: gachaBeamPulse 0.9s ease-in-out infinite alternate;
+}
+.gacha-cinema-prem {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  animation: gachaPremPop 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.gacha-cinema-chain {
+  position: absolute;
+  inset: 0;
+  z-index: 7;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  animation: gachaChainBreak 0.65s ease-out forwards;
+}
+.gacha-cinema-caption {
+  position: absolute;
+  bottom: 14%;
+  left: 16px;
+  right: 16px;
+  z-index: 10;
+  text-align: center;
+  font-size: 20px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: #fef08a;
+  text-shadow:
+    0 2px 16px rgba(0, 0, 0, 0.95),
+    0 0 24px rgba(250, 204, 21, 0.65);
+}
+@keyframes gachaPortalSpin {
+  from {
+    transform: rotate(0deg) scale(0.95);
+  }
+  50% {
+    transform: rotate(180deg) scale(1.06);
+  }
+  to {
+    transform: rotate(360deg) scale(0.95);
+  }
+}
+@keyframes gachaBeamPulse {
+  from {
+    opacity: 0.65;
+    transform: scaleX(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scaleX(1.08);
+  }
+}
+@keyframes gachaPremPop {
+  from {
+    opacity: 0;
+    transform: scale(1.35);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes gachaChainBreak {
+  0% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.45);
+  }
+}
+/* ==================== 修正バッチ：タイトル / ガチャ縦画面 / 枠ズレ解消 ==================== */
+.title-logo-wrap {
+  width: min(98%, 500px) !important;
+  margin: 0 auto 10px !important;
+}
+.title-logo-img {
+  width: 100% !important;
+  max-height: 44dvh;
+  object-fit: contain;
+  transform: scale(1.12);
+}
+.title-actions {
+  max-width: 340px !important;
+  gap: 12px !important;
+}
+.title-left-links {
+  position: absolute;
+  left: 10px;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  z-index: 4;
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 5px;
+}
+
+.title-left-links .icon-text-link {
+  padding: 5px 9px;
+  font-size: 10px;
+  justify-content: flex-start;
+  background: rgba(12, 14, 24, 0.78);
+}
+
+/* ガチャ演出・結果画面を縦画面フレーム（#app-shell）内に固定 */
+.gacha-cinema-overlay {
+  position: fixed !important;
+  left: 50% !important;
+  top: 0 !important;
+  bottom: 0 !important;
+  right: auto !important;
+  width: 100% !important;
+  max-width: 540px !important;
+  transform: translateX(-50%) !important;
+}
+.gacha-result-overlay {
+  position: fixed;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 100%;
+  max-width: 540px;
+  transform: translateX(-50%);
+  z-index: 96;
+  background: radial-gradient(circle at 50% 25%, #241838 0%, #07080e 100%);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: max(16px, env(safe-area-inset-top)) 14px
+    max(16px, env(safe-area-inset-bottom));
+}
+
+/* 主人公・英霊カードの外周にフレーム画像を復活（内側のキャラに被らないよう外側へ拡大配置） */
+.spirit-showcase-box,
+.hero-stand-featured {
+  overflow: visible !important;
+}
+.spirit-showcase-box > img,
+.spirit-showcase-box > .spirit-layer-fx,
+.hero-stand-featured > img {
+  border-radius: 8px;
+}
+.spirit-showcase-box::before,
+.hero-stand-featured::before {
+  content: "" !important;
+  position: absolute;
+  inset: -14%;
+  z-index: 5;
+  pointer-events: none;
+  background-size: 100% 100% !important;
+  background-repeat: no-repeat !important;
+  mix-blend-mode: screen;
+}
+.rarity-fx-star1::before {
+  background-image: url("../assets/img/frame_card_star1.webp") !important;
+}
+.rarity-fx-star2::before {
+  background-image: url("../assets/img/frame_card_star2.webp") !important;
+}
+.rarity-fx-star3::before {
+  background-image: url("../assets/img/frame_card_star3.webp") !important;
+}
+.rarity-fx-star4::before {
+  background-image: url("../assets/img/frame_card_star4.webp") !important;
+}
+.hero-tier-1::before {
+  background-image: url("../assets/img/frame_card_star2.webp") !important;
+}
+.hero-tier-2::before {
+  background-image: url("../assets/img/frame_card_star3.webp") !important;
+}
+.hero-tier-3::before {
+  background-image: url("../assets/img/frame_card_star4.webp") !important;
+}
+
+.hero-tier-1 {
+  border: 2px solid rgba(96, 165, 250, 0.85) !important;
+  box-shadow:
+    0 0 18px rgba(56, 189, 248, 0.42),
+    inset 0 0 14px rgba(56, 189, 248, 0.2);
+}
+.hero-tier-2 {
+  border: 2px solid rgba(250, 204, 21, 0.92) !important;
+  box-shadow:
+    0 0 24px rgba(250, 204, 21, 0.48),
+    inset 0 0 16px rgba(192, 132, 252, 0.22);
+}
+.hero-tier-3 {
+  border: 2.5px solid rgba(255, 77, 109, 0.96) !important;
+  box-shadow:
+    0 0 28px rgba(255, 42, 85, 0.58),
+    0 0 42px rgba(250, 204, 21, 0.42),
+    inset 0 0 18px rgba(254, 240, 138, 0.28);
+}
+/* ==================== 最終調整：タイトル線消し・ロゴ拡大・フレーム最前面＆隙間・★4クリップ ==================== */
+.btn-img-title-start {
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+.title-logo-wrap {
+  width: min(98%, 520px) !important;
+  margin: 0 auto 6px !important;
+}
+.title-logo-img {
+  max-height: 50dvh !important;
+  transform: scale(1.22) !important;
+}
+.title-actions {
+  max-width: 380px !important;
+  gap: 10px !important;
+}
+
+/* ホーム画面：上部ステータスバーにかぶらないよう高さを調整し余白を確保 */
+.camp-center {
+  --hero-card-h: clamp(220px, 41dvh, 430px) !important;
+  padding-top: 14px !important;
+  padding-bottom: 6px !important;
+}
+
+/* 主人公・英霊フレームを最前面・不透過でクッキリ表示 */
+.spirit-showcase-box::before,
+.hero-stand-featured::before {
+  z-index: 6 !important;
+  mix-blend-mode: normal !important;
+  opacity: 1 !important;
+  inset: -12% !important;
+}
+
+/* ★4の金色スラッシュ光沢をカード枠内に限定（全画面にはみ出すのを防止） */
+.rarity-fx-star4::after {
+  inset: 0 !important;
+  border-radius: 10px;
+  clip-path: inset(0 round 10px);
+  overflow: hidden;
+  z-index: 4 !important;
+}
+/* ==================== 完全修正：枠内フィット / 主人公サイズ復元 / ★4光沢クリップ ==================== */
+/* 1. ホーム上部ステータスバーの高さをスッキリ整理（主人公のサイズは元の迫力を維持） */
+.top-status-bar {
+  padding: 7px 10px !important;
+}
+.top-status-bar .bars-row {
+  margin-top: 5px !important;
+}
+.top-status-bar .currency-row {
+  margin-top: 5px !important;
+}
+.camp-center {
+  --hero-card-h: clamp(250px, 49dvh, 510px) !important;
+  padding-top: 8px !important;
+  padding-bottom: 4px !important;
+}
+
+/* 2. 主人公・英霊フレームは最前面・不透過で「外周」に固定し、中の立ち絵を窓の内側へ収める */
+.spirit-showcase-box,
+.hero-stand-featured {
+  overflow: visible !important;
+}
+.spirit-showcase-box::before,
+.hero-stand-featured::before {
+  content: "" !important;
+  position: absolute !important;
+  inset: -16% !important;
+  z-index: 6 !important;
+  pointer-events: none !important;
+  background-size: 100% 100% !important;
+  background-repeat: no-repeat !important;
+  mix-blend-mode: normal !important;
+  opacity: 1 !important;
+}
+.spirit-showcase-box > .spirit-layer-bg,
+.spirit-showcase-box > .spirit-layer-fx,
+.spirit-showcase-box > .spirit-layer-fx-img,
+.spirit-showcase-box > .spirit-layer-portrait,
+.hero-stand-featured > .char-layer-bg,
+.hero-stand-featured > .char-layer-fx,
+.hero-stand-featured > .char-layer-portrait {
+  position: absolute !important;
+  inset: 7% !important;
+  width: 86% !important;
+  height: 86% !important;
+  border-radius: 6px !important;
+  object-fit: contain !important;
+}
+.spirit-showcase-box > .spirit-layer-bg,
+.hero-stand-featured > .char-layer-bg {
+  object-fit: cover !important;
+}
+
+/* 3. ★4の金色スラッシュ光沢が枠外に絶対はみ出さないよう内側窓サイズでクリップ */
+.rarity-fx-star4::after {
+  content: "" !important;
+  position: absolute !important;
+  inset: 7% !important;
+  border-radius: 6px !important;
+  clip-path: inset(0 round 6px) !important;
+  overflow: hidden !important;
+  z-index: 4 !important;
+  pointer-events: none !important;
+}
+/* ==================== 修正：上部バー極限スリム化 / 1次職フレーム調整 / ★4完全クリップ ==================== */
+/* 1. 上部ステータスバーを極限までコンパクト化（主人公・開始階層と被らないように） */
+.top-status-bar {
+  padding: 5px 9px !important;
+  border-radius: 10px !important;
+}
+.top-status-bar .status-main-row {
+  gap: 6px !important;
+  line-height: 1.15 !important;
+}
+.top-status-bar .hero-job-line {
+  font-size: 9.5px !important;
+}
+.top-status-bar .bars-row {
+  margin-top: 3px !important;
+  gap: 6px !important;
+}
+.top-status-bar .gauge-track {
+  height: 5px !important;
+}
+.top-status-bar .currency-row {
+  margin-top: 3px !important;
+}
+.top-status-bar .curr-chip {
+  font-size: 10px !important;
+  padding: 1px 5px !important;
+}
+.top-status-bar .btn-settings-circle {
+  width: 24px !important;
+  height: 24px !important;
+  font-size: 12px !important;
+}
+/* 開始階層ドロップダウンを上へ寄せつつ、主人公フレームの下端と隙間を確保 */
+#top-floor-select-wrap {
+  margin: 4px auto 8px !important;
+}
+
+/* 2. 1次職フレーム（青）だけ上下の余白バランスを2次・3次と揃える */
+.hero-tier-1::before {
+  inset: -11% -14% !important;
+}
+
+/* 3. ★4の金色スラッシュ光沢を完全に内側窓のみに閉じ込める（枠外はみ出し完全防止） */
+.rarity-fx-star4::after {
+  content: "" !important;
+  position: absolute !important;
+  inset: 7% !important;
+  width: 86% !important;
+  height: 86% !important;
+  border-radius: 6px !important;
+  clip-path: inset(0 round 6px) !important;
+  overflow: hidden !important;
+  background-size: 200% 100% !important;
+  animation: star4InnerShine 3.6s ease-in-out infinite !important;
+}
+@keyframes star4InnerShine {
+  0% {
+    background-position: -120% 0;
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.9;
+  }
+  45% {
+    background-position: 220% 0;
+    opacity: 0;
+  }
+  100% {
+    background-position: 220% 0;
+    opacity: 0;
+  }
+}
+/* ==================== 修正：1行上部バー / 深淵ボタン位置＆文字収め / タイトル1.5倍 ==================== */
+/* 1. 深淵へ潜るボタンを下へずらして主人公フレームとの被りを解消 */
+.dive-cta-box {
+  margin-top: 18px !important;
+  margin-bottom: 6px !important;
+}
+
+/* 2. ボタン上部の「現在の到達階層」とプルダウンがボタン枠からはみ出さないように収める */
+.btn-dive-abyss.art-loaded .dive-top-slot-text {
+  top: 14.5% !important;
+  left: 19% !important;
+  right: 19% !important;
+  font-size: 9px !important;
+  gap: 4px !important;
+}
+#top-floor-select {
+  font-size: 8.5px !important;
+  padding: 1px 4px !important;
+  max-width: 112px !important;
+}
+
+/* 3. タイトル画面のロゴとボタンを1.5倍に拡大 */
+.title-logo-wrap {
+  width: min(98%, 540px) !important;
+}
+.title-logo-img {
+  transform: scale(1.5) !important;
+}
+.title-actions {
+  transform: scale(1.35) !important;
+  transform-origin: center top !important;
+  margin-top: 26px !important;
+}
+/* ==================== 位置・余白・枠内収め 最終微調整 ==================== */
+/* 1. タイトル画面：ボタン幅を文字サイズに合わせて縮小＋ロゴ下に余白 */
+.title-actions {
+  width: auto !important;
+  min-width: 240px !important;
+  max-width: 280px !important;
+  margin-top: 56px !important;
+  transform: scale(1.15) !important;
+  transform-origin: center top !important;
+  gap: 10px !important;
+}
+.title-actions .btn-primary-abyss,
+.title-actions .btn-secondary-abyss {
+  width: 100% !important;
+  padding-left: 24px !important;
+  padding-right: 24px !important;
+}
+
+/* 2. ホーム画面：サイズは変えず、見た目だけ主人公を上へ・深淵ボタンを下へ確実に離す */
+.camp-center {
+  justify-content: center !important;
+  gap: 0 !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+}
+.camp-hero-showcase {
+  position: relative !important;
+  z-index: 2 !important;
+  margin: 0 !important;
+  transform: translateY(-16px) !important;
+}
+
+.dive-cta-box {
+  position: relative !important;
+  z-index: 5 !important;
+  margin: 0 !important;
+  transform: translateY(66px) !important;
+}
+
+/* 3. 深淵ボタン上部の「現在の到達階層」とプルダウンを画像のダーク枠内へ完全収容 */
+.btn-dive-abyss.art-loaded .dive-top-slot-text {
+  top: 14.5% !important;
+  left: 22% !important;
+  right: 22% !important;
+  display: flex !important;
+  justify-content: center !important;
+  align-items: center !important;
+  gap: 5px !important;
+  font-size: 8px !important;
+}
+.btn-dive-abyss.art-loaded .dive-top-slot-text .floor-sub {
+  font-size: 7.5px !important;
+  flex-shrink: 0 !important;
+}
+#top-floor-select {
+  font-size: 7.5px !important;
+  padding: 1px 12px 1px 4px !important;
+  max-width: 110px !important;
+
+  min-width: 0 !important;
+  height: auto !important;
+  line-height: 1.2 !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}

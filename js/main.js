@@ -289,6 +289,8 @@
     document.getElementById("top-gold").textContent = st.currencies.gold;
     document.getElementById("top-stones").textContent = st.currencies.stones;
     document.getElementById("top-souls").textContent = st.currencies.souls;
+    const shardEl = document.getElementById("top-shards");
+    if (shardEl) shardEl.textContent = st.currencies.abyssShards || 0;
 
     document.getElementById("top-current-floor").textContent = st.progress
       .cleared
@@ -296,23 +298,22 @@
       : `第${st.progress.chapter}章 B${st.progress.floor}F`;
 
     const campImg = document.getElementById("camp-bg-img");
-    // クリア階層再挑戦プルダウンUI（重なり防止のため独立行としてボタン領域の外側直上に配置）
-    const enterBtn = document.getElementById("btn-enter-dungeon");
-    if (enterBtn && enterBtn.parentElement) {
-      const parent = enterBtn.parentElement;
-      let wrap = document.getElementById("top-floor-select-wrap");
-      if (!wrap) {
-        wrap = document.createElement("div");
-        wrap.id = "top-floor-select-wrap";
-        wrap.style.cssText =
-          "position:relative;z-index:8;display:flex;align-items:center;justify-content:center;gap:6px;margin:0 auto 14px;width:100%;";
-        wrap.innerHTML = `
-          <label for="top-floor-select" style="font-size:11px;color:#e4be6a;font-weight:700;white-space:nowrap;">開始階層</label>
-          <select id="top-floor-select" class="input-abyss" style="width:auto;min-width:140px;padding:4px 8px;font-size:11.5px;"></select>
-        `;
-        parent.insertAdjacentElement("beforebegin", wrap);
-        const selEl = document.getElementById("top-floor-select");
-        selEl?.addEventListener("change", () => {
+    // 開始階層プルダウンを「現在の到達階層」の右側へそのまま統合（被りゼロ）
+    const floorSlotEl = document.querySelector(".dive-top-slot-text");
+    const oldWrap = document.getElementById("top-floor-select-wrap");
+    if (oldWrap) oldWrap.remove();
+    if (floorSlotEl) {
+      let selEl = document.getElementById("top-floor-select");
+      if (!selEl) {
+        const curFloorSpan = document.getElementById("top-current-floor");
+        if (curFloorSpan) curFloorSpan.style.display = "none";
+        selEl = document.createElement("select");
+        selEl.id = "top-floor-select";
+        selEl.style.cssText =
+          "pointer-events:auto;background:rgba(12,14,26,0.92);color:#f4cf72;border:1px solid rgba(244,207,114,0.55);border-radius:6px;padding:2px 6px;font-size:10px;font-weight:800;outline:none;cursor:pointer;";
+        selEl.addEventListener("click", (e) => e.stopPropagation());
+        selEl.addEventListener("change", (e) => {
+          e.stopPropagation();
           const nextFloor = Math.max(1, Number(selEl.value) || 1);
           const nextCh = Math.min(
             CFG.maxChapter,
@@ -321,31 +322,28 @@
           st.progress.floor = nextFloor;
           st.progress.chapter = nextCh;
           STATE.saveGame();
-          document.getElementById("top-current-floor").textContent = st.progress
-            .cleared
-            ? `ENDLESS B${st.progress.floor}F`
-            : `第${st.progress.chapter}章 B${st.progress.floor}F`;
+          const lbl = document.getElementById("top-current-floor");
+          if (lbl) {
+            lbl.textContent = st.progress.cleared
+              ? `ENDLESS B${st.progress.floor}F`
+              : `第${st.progress.chapter}章 B${st.progress.floor}F`;
+          }
         });
+        floorSlotEl.appendChild(selEl);
       }
-      const selEl = document.getElementById("top-floor-select");
-      if (selEl) {
-        const maxF = Math.max(
-          1,
-          Number(st.progress.maxFloor) || Number(st.progress.floor) || 1
+      const maxF = Math.max(
+        1,
+        Number(st.progress.maxFloor) || Number(st.progress.floor) || 1
+      );
+      const curF = Math.max(1, Math.min(maxF, Number(st.progress.floor) || 1));
+      const options = [];
+      for (let f = 1; f <= maxF; f++) {
+        const ch = Math.min(CFG.maxChapter, Math.floor((f - 1) / 10) + 1);
+        options.push(
+          `<option value="${f}" ${f === curF ? "selected" : ""}>第${ch}章 B${f}F${f === maxF ? "（最高）" : ""}</option>`
         );
-        const curF = Math.max(
-          1,
-          Math.min(maxF, Number(st.progress.floor) || 1)
-        );
-        const options = [];
-        for (let f = 1; f <= maxF; f++) {
-          const ch = Math.min(CFG.maxChapter, Math.floor((f - 1) / 10) + 1);
-          options.push(
-            `<option value="${f}" ${f === curF ? "selected" : ""}>第${ch}章 B${f}F${f === maxF ? "（最高）" : ""}</option>`
-          );
-        }
-        selEl.innerHTML = options.join("");
       }
+      selEl.innerHTML = options.join("");
     }
 
     const campHint = document.getElementById("camp-bg-hint");
@@ -362,7 +360,19 @@
     }
 
     const tSuffix = p.jobTier >= 3 ? "_t3" : p.jobTier === 2 ? "_t2" : "";
+    const campHeroArt = document.getElementById("camp-hero-art");
+    if (campHeroArt) {
+      campHeroArt.classList.remove("hero-tier-1", "hero-tier-2", "hero-tier-3");
+      campHeroArt.classList.add(
+        p.jobTier >= 3
+          ? "hero-tier-3"
+          : p.jobTier === 2
+            ? "hero-tier-2"
+            : "hero-tier-1"
+      );
+    }
     const heroFx = document.getElementById("camp-hero-fx");
+
     if (heroFx) {
       heroFx.src = `assets/img/fx_hero_${p.jobId}${tSuffix}.webp`;
     }
@@ -830,7 +840,10 @@
     if (DUNGEON && typeof DUNGEON.setPaused === "function") {
       DUNGEON.setPaused(false);
     }
+    const winEl = document.querySelector("#modal-backdrop .modal-window");
+    if (winEl) winEl.classList.remove("forge-bg-active");
     document.getElementById("modal-backdrop").classList.add("hidden");
+
     if (SOUND) {
       if (document.getElementById("screen-top")?.classList.contains("active")) {
         SOUND.playBgm("camp");
@@ -3075,6 +3088,7 @@
       "鍛冶（強化・分解）",
       `
       <div class="sticky-top-bar">
+
         <div class="card-dark" style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:8px 10px;border-color:rgba(103,212,255,0.4);">
           <div style="display:flex;gap:10px;flex-wrap:wrap;">
             <span>錬成石：<strong style="color:#67d4ff;font-size:13px;">${st.currencies.stones}個</strong></span>
@@ -3089,7 +3103,7 @@
       <div class="field-label" style="color:#f4cf72;margin-top:2px;">▼ ${escapeHtml(curTarget.label)} の装備中スロット</div>
       ${equippedSlotsHtml}
       <div class="field-label" style="margin-top:8px;">▼ 未装備の所持武具一覧（☆タップでお気に入り保護）</div>
-      <div class="tab-bar">
+            <div class="tab-bar">
         <button type="button" class="tab-btn ${activeForgeSort === "rarity" ? "active" : ""}" data-fg-sort="rarity">レアリティ順</button>
         <button type="button" class="tab-btn ${activeForgeSort === "enhance" ? "active" : ""}" data-fg-sort="enhance">強化値順</button>
         <button type="button" class="tab-btn ${activeForgeSort === "slot" ? "active" : ""}" data-fg-sort="slot">部位順</button>
@@ -3097,6 +3111,9 @@
       ${unequippedHtml || '<div class="card-dark" style="color:#94a3b8;">未装備の武具はありません。</div>'}
     `
     );
+    document
+      .querySelector("#modal-backdrop .modal-window")
+      ?.classList.add("forge-bg-active");
 
     document.querySelectorAll("[data-fg-target]").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -3622,24 +3639,182 @@
       ${bannerHtml}
 
 
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px;">
-        <button type="button" id="btn-gacha-1" class="btn-primary-abyss" ${st.currencies.souls >= 1 ? "" : "disabled"}>単発（魂1）</button>
-        <button type="button" id="btn-gacha-10" class="btn-secondary-abyss" ${st.currencies.souls >= 10 ? "" : "disabled"}>10連（魂10）</button>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px;">
+        <button type="button" id="btn-gacha-1" class="btn-secondary-abyss" ${st.currencies.souls >= 1 ? "" : "disabled"}>単発（魂1）</button>
+        <button type="button" id="btn-gacha-10" class="btn-primary-abyss" ${st.currencies.souls >= 10 ? "" : "disabled"}>10連（魂10）</button>
       </div>
+
       ${resultsHtml}
     `;
 
-    document.getElementById("btn-gacha-1")?.addEventListener("click", () => {
-      const res = FORGE_GACHA.runGachaBatch(1);
+    const triggerGachaWithCinema = (count) => {
+      const b1 = document.getElementById("btn-gacha-1");
+      const b10 = document.getElementById("btn-gacha-10");
+      if (b1) b1.disabled = true;
+      if (b10) b10.disabled = true;
+
+      const res = FORGE_GACHA.runGachaBatch(count);
       STATE.saveGame();
-      openGachaModal(res);
+      const maxStar = res.results.length
+        ? Math.max(...res.results.map((r) => (r.spirit && r.spirit.star) || 1))
+        : 1;
+      playGachaCinema(maxStar, null, null, () => {
+        showGachaResultScreen(res, () => {
+          openGachaModal(null);
+        });
+      });
+    };
+
+    function showGachaResultScreen(batchRes, onReturn) {
+      let ov = document.getElementById("gacha-result-overlay");
+      if (ov) ov.remove();
+      ov = document.createElement("div");
+      ov.id = "gacha-result-overlay";
+      ov.className = "gacha-result-overlay";
+
+      const list = (batchRes && batchRes.results) || [];
+      const cardsHtml = list
+        .map(
+          (r) => `
+      <div class="spirit-tile">
+        ${renderSpiritShowcaseHtml(r.spirit, "tile-showcase")}
+        <div style="font-size:11px;font-weight:700;margin-top:4px;">${escapeHtml(r.spirit.name)}</div>
+        <div style="font-size:9px;color:${r.isNew ? "#4ade80" : r.overflowStones > 0 ? "#67d4ff" : "#fde68a"};">${r.isNew ? "NEW!" : r.overflowStones > 0 ? `10凸済 石+${r.overflowStones}` : "かぶり +1"}</div>
+      </div>`
+        )
+        .join("");
+
+      ov.innerHTML = `
+      <div style="text-align:center;">
+        <div style="font-size:11px;color:#f4cf72;letter-spacing:0.18em;font-weight:800;">SUMMON RESULT</div>
+        <h3 style="font-size:18px;color:#fff;margin-top:4px;">${escapeHtml(batchRes.bannerTitle || "召喚結果")}</h3>
+        <div style="font-size:11px;color:#cbd5e1;margin-top:2px;">${escapeHtml(batchRes.bannerSub || "")}</div>
+      </div>
+      <div style="flex:1;overflow-y:auto;margin:12px 0;padding:4px 0;">
+        <div class="${list.length === 1 ? "" : "spirit-grid"}" style="${list.length === 1 ? "max-width:200px;margin:18px auto;" : ""}">
+          ${cardsHtml}
+        </div>
+      </div>
+      <button type="button" id="btn-gacha-result-back" class="btn-primary-abyss">タップして英霊の義へ戻る</button>
+    `;
+      document.body.appendChild(ov);
+      document
+        .getElementById("btn-gacha-result-back")
+        ?.addEventListener("click", () => {
+          ov.remove();
+          if (typeof onReturn === "function") onReturn();
+        });
+    }
+
+    document.getElementById("btn-gacha-1")?.addEventListener("click", () => {
+      triggerGachaWithCinema(1);
     });
     document.getElementById("btn-gacha-10")?.addEventListener("click", () => {
-      const res = FORGE_GACHA.runGachaBatch(10);
-      STATE.saveGame();
-      openGachaModal(res);
+      triggerGachaWithCinema(10);
     });
   }
+
+  // 全画面ガチャ演出再生（★3虹・★4虹金・プレミアム5種・昇格3種・スキップ対応）
+  function playGachaCinema(maxStar, forcePremKey, forcePromoKey, onDone) {
+    let overlay = document.getElementById("gacha-cinema-overlay");
+    if (overlay) overlay.remove();
+
+    overlay = document.createElement("div");
+    overlay.id = "gacha-cinema-overlay";
+    overlay.className = "gacha-cinema-overlay";
+
+    const premMap = {
+      blackout: {
+        img: "assets/img/gacha_prem_blackout.webp",
+        se: "gacha_blackout",
+        label: "―― ぷちゅーん …… 深淵の核が覚醒！"
+      },
+      shatter: {
+        img: "assets/img/gacha_prem_shatter.webp",
+        se: "gacha_shatter",
+        label: "空間破砕！ 極致の召喚門が割れた！"
+      },
+      freeze: {
+        img: "assets/img/gacha_prem_freeze.webp",
+        se: "gacha_freeze",
+        label: "時よ止まれ…… 深淵の鐘が鳴り響く！"
+      },
+      dragon: {
+        img: "assets/img/gacha_prem_dragon.webp",
+        se: "gacha_mythic",
+        label: "深淵の骨竜 降臨―― 咆哮せよ！"
+      },
+      abyss_eye: {
+        img: "assets/img/gacha_prem_abyss_eye.webp",
+        se: "gacha_mythic",
+        label: "双月蝕・深淵の魔眼 開眼――！"
+      }
+    };
+
+    const chosenPrem =
+      forcePremKey && premMap[forcePremKey]
+        ? premMap[forcePremKey]
+        : maxStar >= 4 && Math.random() < 0.65
+          ? premMap[Object.keys(premMap)[Math.floor(Math.random() * 5)]]
+          : null;
+
+    const beamImg =
+      maxStar >= 4
+        ? "assets/img/gacha_pillar_rainbow_gold.webp"
+        : maxStar === 3
+          ? "assets/img/gacha_aurora_rainbow.webp"
+          : "";
+
+    const captionText = chosenPrem
+      ? chosenPrem.label
+      : maxStar >= 4
+        ? "✦ 神話級・虹金降臨！ ✦"
+        : maxStar === 3
+          ? "◆ 虹色オーロラ顕現！ ◆"
+          : maxStar === 2
+            ? "蒼銀の魔力が高まる……"
+            : "深淵の魂が応える……";
+
+    overlay.innerHTML = `
+      <button type="button" class="gacha-cinema-skip" id="btn-gacha-skip">スキップ ≫</button>
+      <div class="gacha-cinema-stage">
+        <img class="gacha-cinema-portal" src="assets/img/fx_gacha_portal.webp" alt="" onerror="this.style.display='none'" />
+        ${beamImg ? `<img class="gacha-cinema-beam" src="${beamImg}" alt="" onerror="this.style.display='none'" />` : ""}
+        ${chosenPrem ? `<img class="gacha-cinema-prem" src="${chosenPrem.img}" alt="" onerror="this.style.display='none'" />` : ""}
+        ${forcePromoKey === "chain" ? `<img class="gacha-cinema-chain" src="assets/img/gacha_promo_chain.webp" alt="" onerror="this.style.display='none'" />` : ""}
+        <div class="gacha-cinema-caption">${escapeHtml(captionText)}</div>
+      </div>
+    `;
+    document.body.appendChild(overlay);
+
+    if (SOUND) {
+      SOUND.playSe("gacha_start");
+      if (chosenPrem) {
+        setTimeout(() => SOUND.playSe(chosenPrem.se), 380);
+      } else if (maxStar >= 4) {
+        setTimeout(() => SOUND.playSe("gacha_mythic"), 420);
+      } else if (maxStar === 3) {
+        setTimeout(() => SOUND.playSe("gacha_rainbow"), 420);
+      }
+    }
+
+    let finished = false;
+    const finish = () => {
+      if (finished) return;
+      finished = true;
+      clearTimeout(timer);
+      overlay.remove();
+      if (typeof onDone === "function") onDone();
+    };
+    const timer = setTimeout(
+      finish,
+      chosenPrem ? 3200 : maxStar >= 3 ? 2500 : 1800
+    );
+    document
+      .getElementById("btn-gacha-skip")
+      ?.addEventListener("click", finish);
+  }
+  window.ABYSS_PLAY_GACHA_CINEMA = playGachaCinema;
 
   function openBestiaryModal() {
     const st = STATE.get();

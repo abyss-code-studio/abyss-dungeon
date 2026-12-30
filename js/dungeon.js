@@ -9,6 +9,61 @@
   const DATA = window.ABYSS_DATA;
   const STATE = window.ABYSS_STATE;
 
+  // === Step 2-D: 2.5Dマップ・環境・ギミック画像プリロード ===
+  const D25_IMGS = {};
+  const D25_FILES = {
+    wall_grass: "assets/img/wall_grass.webp",
+    wall_waste: "assets/img/wall_waste.webp",
+    wall_ice: "assets/img/wall_ice.webp",
+    wall_lava: "assets/img/wall_lava.webp",
+    wall_mystic: "assets/img/wall_mystic.webp",
+    floor_grass: "assets/img/floor_grass.webp",
+    floor_waste: "assets/img/floor_waste.webp",
+    floor_ice: "assets/img/floor_ice.webp",
+    floor_lava: "assets/img/floor_lava.webp",
+    floor_mystic: "assets/img/floor_mystic.webp",
+    prop_grass_1: "assets/img/prop_grass_1.webp",
+    prop_grass_2: "assets/img/prop_grass_2.webp",
+    prop_waste_1: "assets/img/prop_waste_1.webp",
+    prop_waste_2: "assets/img/prop_waste_2.webp",
+    prop_ice_1: "assets/img/prop_ice_1.webp",
+    prop_ice_2: "assets/img/prop_ice_2.webp",
+    prop_lava_1: "assets/img/prop_lava_1.webp",
+    prop_lava_2: "assets/img/prop_lava_2.webp",
+    prop_mystic_1: "assets/img/prop_mystic_1.webp",
+    prop_mystic_2: "assets/img/prop_mystic_2.webp",
+    softShadow: "assets/img/fx_soft_shadow.webp",
+    fogTile: "assets/img/fx_fog_tile.webp",
+    chestOpen: "assets/img/icon_chest_open.webp",
+    telegraph: "assets/img/fx_telegraph_circle.webp",
+    texGlow: "assets/img/fx_tex_glow.webp",
+    texFlame: "assets/img/fx_tex_flame_lick.webp",
+    texIce: "assets/img/fx_tex_ice_shard.webp",
+    texSmoke: "assets/img/fx_tex_smoke_puff.webp",
+    texStar: "assets/img/fx_tex_impact_star.webp",
+    texCircle: "assets/img/fx_tex_magic_circle.webp"
+  };
+
+  function preloadD25Images() {
+    Object.keys(D25_FILES).forEach((k) => {
+      const img = new Image();
+      img.decoding = "async";
+      img.src = D25_FILES[k];
+      D25_IMGS[k] = img;
+    });
+  }
+  preloadD25Images();
+
+  function getD25Img(key) {
+    const img = D25_IMGS[key];
+    return img && img.complete && img.naturalWidth > 0 ? img : null;
+  }
+
+  function tileHash(tx, ty) {
+    const n = Math.sin(tx * 127.1 + ty * 311.7) * 43758.5453123;
+    return n - Math.floor(n);
+  }
+
   const TILE = 40;
   const MAP_W = 28;
   const MAP_H = 22;
@@ -1521,16 +1576,39 @@
             triggerVfxAt(en.x, en.y, 0xc084fc, 12, 56);
           }
         }
-        if (window.ABYSS_SKILL_FX && (isSkill || isUlt)) {
+        if (window.ABYSS_SKILL_FX) {
           const pos = worldToScreen(en.x, en.y);
-          window.ABYSS_SKILL_FX.playHeroSkillFx(
-            pos.x,
-            pos.y,
-            st.player.jobId,
-            eff.elem,
-            st.player.level || 1,
-            isUlt
-          );
+          if (isSkill || isUlt) {
+            window.ABYSS_SKILL_FX.playHeroSkillFx(
+              pos.x,
+              pos.y,
+              st.player.jobId,
+              eff.elem,
+              st.player.level || 1,
+              isUlt
+            );
+          } else {
+            // 主人公の通常攻撃：キャラから敵へ直線状に飛ぶ斬撃波/属性光弾（視認性重視）
+            const ang = Math.atan2(en.y - playerEnt.y, en.x - playerEnt.x);
+            const spd = 420;
+            const travelLife = Math.max(0.12, Math.min(0.32, dist / spd));
+            floorData.projectiles.push({
+              x: playerEnt.x + Math.cos(ang) * 10,
+              y: playerEnt.y + Math.sin(ang) * 10,
+              vx: Math.cos(ang) * spd,
+              vy: Math.sin(ang) * spd,
+              dmg: 0,
+              color:
+                eff.elem === "fire"
+                  ? "#f97316"
+                  : eff.elem === "ice"
+                    ? "#38bdf8"
+                    : eff.elem === "holy"
+                      ? "#fef08a"
+                      : "#7dd3fc",
+              life: travelLife
+            });
+          }
         }
 
         const dmgLabel =
@@ -2553,16 +2631,58 @@
                 f.hp + Math.max(1, Math.round(dmg * f.traitLifesteal))
               );
             }
-            if (window.ABYSS_SKILL_FX) {
-              const sPos = worldToScreen(nearEn.x, nearEn.y);
-              window.ABYSS_SKILL_FX.playSpiritSkillFx(
-                sPos.x,
-                sPos.y,
-                f.jobId,
-                getJobElement(f.jobId),
-                f.star || 1,
-                false
+            const fDist = Math.max(
+              1,
+              Math.hypot(nearEn.x - f.x, nearEn.y - f.y)
+            );
+            floorData.projectiles.push({
+              x: f.x,
+              y: f.y,
+              vx: ((nearEn.x - f.x) / fDist) * 320,
+              vy: ((nearEn.y - f.y) / fDist) * 320,
+              dmg: 0,
+              color: "#d8b4fe",
+              life: Math.min(0.24, fDist / 320)
+            });
+            const fIsMelee = [
+              "blade",
+              "berserker",
+              "rogue",
+              "aegis",
+              "reaper"
+            ].includes(f.jobId);
+            const fElem = getJobElement(f.jobId);
+            const sPos = worldToScreen(nearEn.x, nearEn.y);
+            if (fIsMelee) {
+              if (window.ABYSS_VFX) {
+                window.ABYSS_VFX.spawnSlash(
+                  sPos.x,
+                  sPos.y,
+                  fElem === "dark" ? 0xc084fc : 0xffffff,
+                  0.36,
+                  f.jobId === "berserker",
+                  Math.atan2(nearEn.y - f.y, nearEn.x - f.x)
+                );
+              }
+            } else {
+              const fDist = Math.max(
+                1,
+                Math.hypot(nearEn.x - f.x, nearEn.y - f.y)
               );
+              floorData.projectiles.push({
+                x: f.x,
+                y: f.y,
+                vx: ((nearEn.x - f.x) / fDist) * 340,
+                vy: ((nearEn.y - f.y) / fDist) * 340,
+                dmg: 0,
+                color:
+                  fElem === "fire"
+                    ? "#f97316"
+                    : fElem === "ice"
+                      ? "#38bdf8"
+                      : "#d8b4fe",
+                life: Math.min(0.25, fDist / 340)
+              });
             }
             addFloatingText(nearEn.x, nearEn.y - 10, `-${dmg}`, "#c4b5fd");
             cleanupDefeatedEnemies();
@@ -3162,25 +3282,20 @@
     ctx.arc(cx, cy - 6, r * 1.35, 0, Math.PI * 2);
     ctx.fill();
 
-    // 2. 足元から立ち昇るゆらめく光の炎柱（ライトピラー）
-    const pillarGrad = ctx.createLinearGradient(
+    // 2. 卵型のベタ塗りは廃止し、足元のみ薄い光輪を配置
+    const baseRing = ctx.createRadialGradient(
       cx,
-      cy + 16,
+      cy + 12,
+      2,
       cx,
-      cy - 34 * cfg.scale
+      cy + 12,
+      18 * cfg.scale
     );
-    pillarGrad.addColorStop(
-      0,
-      `rgba(${cfg.mid}, ${enhLv >= 10 ? 0.52 : 0.34})`
-    );
-    pillarGrad.addColorStop(
-      0.55,
-      `rgba(${cfg.core}, ${enhLv >= 10 ? 0.34 : 0.2})`
-    );
-    pillarGrad.addColorStop(1, `rgba(${cfg.outer}, 0)`);
-    ctx.fillStyle = pillarGrad;
+    baseRing.addColorStop(0, `rgba(${cfg.core}, 0.22)`);
+    baseRing.addColorStop(1, `rgba(${cfg.outer}, 0)`);
+    ctx.fillStyle = baseRing;
     ctx.beginPath();
-    ctx.ellipse(cx, cy - 6, r * 0.62, r * 1.25, 0, 0, Math.PI * 2);
+    ctx.arc(cx, cy + 12, 18 * cfg.scale, 0, Math.PI * 2);
     ctx.fill();
 
     // 3. ゆらめきながら上昇する光の粒子（スパークダスト）
@@ -3395,114 +3510,177 @@
     ctx.restore();
   }
 
-  // バイオーム別の立体2D壁描画（脱・黒ブロック）
+  // バイオーム別の隙間ゼロ2.5D立体壁描画（浮き・ズレ完全解消）
   function drawBiomeWallTile(px, py, x, y, biomeId, timeSec) {
+    const bKey = biomeId || "grass";
     const hasFloorBelow = y + 1 < MAP_H && floorData.tiles[y + 1][x] !== 0;
-    const hasFloorAbove = y - 1 >= 0 && floorData.tiles[y - 1][x] !== 0;
-    const hash = ((x * 73 + y * 137) & 0xff) / 255;
-
     const pal = {
       grass: {
-        top: "#22332a",
-        topHi: "#314b3c",
-        front: "#18241e",
-        edge: "#4ade80",
-        accent: "rgba(74, 222, 128, 0.22)"
+        top: "#1e2e26",
+        front: "#121c17",
+        edge: "rgba(74,222,128,0.28)"
       },
-      waste: {
-        top: "#3b261b",
-        topHi: "#543726",
-        front: "#261811",
-        edge: "#d97706",
-        accent: "rgba(217, 119, 6, 0.24)"
-      },
-      ice: {
-        top: "#1e3248",
-        topHi: "#325273",
-        front: "#122030",
-        edge: "#7dd3fc",
-        accent: "rgba(125, 211, 252, 0.30)"
-      },
-      lava: {
-        top: "#261818",
-        topHi: "#3d2222",
-        front: "#160d0e",
-        edge: "#f97316",
-        accent: "rgba(249, 115, 22, 0.42)"
-      },
+      waste: { top: "#352418", front: "#21150d", edge: "rgba(217,119,6,0.3)" },
+      ice: { top: "#1a2d44", front: "#0f1c2b", edge: "rgba(125,211,252,0.38)" },
+      lava: { top: "#2b1717", front: "#180c0c", edge: "rgba(249,115,22,0.42)" },
       mystic: {
-        top: "#231c3a",
-        topHi: "#362b57",
-        front: "#141026",
-        edge: "#c084fc",
-        accent: "rgba(192, 132, 252, 0.32)"
+        top: "#241b3c",
+        front: "#150f24",
+        edge: "rgba(192,132,252,0.38)"
       }
-    }[biomeId] || {
+    }[bKey] || {
       top: "#1f2436",
-      topHi: "#2e3550",
       front: "#121521",
-      edge: "#94a3b8",
-      accent: "rgba(148, 163, 184, 0.18)"
+      edge: "rgba(148,163,184,0.25)"
     };
 
-    // 天板ベース
     ctx.fillStyle = pal.top;
-    ctx.fillRect(px, py, TILE, TILE);
-
-    // 立体ブロックの石垣・岩肌パターン
-    ctx.fillStyle = hash > 0.5 ? pal.topHi : pal.front;
-    ctx.globalAlpha = 0.28;
-    ctx.fillRect(px + 2, py + 2, TILE - 4, TILE * 0.42);
-    ctx.fillRect(px + (hash > 0.4 ? 18 : 6), py + TILE * 0.5, 16, TILE * 0.38);
-    ctx.globalAlpha = 1.0;
-
-    // バイオーム固有ディテール（溶岩脈・氷結晶・苔・亀裂・古代文様）
-    if (biomeId === "lava" && hash > 0.62) {
-      const pulse = 0.55 + Math.sin(timeSec * 3.0 + x + y) * 0.3;
-      ctx.strokeStyle = `rgba(249, 115, 22, ${pulse})`;
-      ctx.lineWidth = 1.6;
-      ctx.beginPath();
-      ctx.moveTo(px + 6, py + 12);
-      ctx.lineTo(px + 18, py + 20);
-      ctx.lineTo(px + 31, py + 15);
-      ctx.stroke();
-    } else if (biomeId === "ice" && hash > 0.5) {
-      ctx.fillStyle = "rgba(186, 230, 253, 0.18)";
-      ctx.beginPath();
-      ctx.moveTo(px + 8, py + 6);
-      ctx.lineTo(px + 24, py + 6);
-      ctx.lineTo(px + 14, py + 22);
-      ctx.closePath();
-      ctx.fill();
-    } else if (biomeId === "mystic" && hash > 0.68) {
-      ctx.strokeStyle = pal.accent;
-      ctx.lineWidth = 1.2;
-      ctx.strokeRect(px + 11, py + 11, TILE - 22, TILE - 22);
-    } else if (biomeId === "grass" && hash > 0.55) {
-      ctx.fillStyle = "rgba(74, 222, 128, 0.16)";
-      ctx.beginPath();
-      ctx.arc(px + 12, py + 10, 6, 0, Math.PI * 2);
-      ctx.arc(px + 26, py + 26, 5, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    // 南側（下に床がある壁）は立ち上がり壁面＋濃い落ち影を描画
+    ctx.fillRect(px, py, TILE + 0.5, TILE + 0.5);
     if (hasFloorBelow) {
       ctx.fillStyle = pal.front;
-      ctx.fillRect(px, py + TILE - 11, TILE, 11);
-      ctx.fillStyle = pal.accent;
-      ctx.fillRect(px, py + TILE - 12, TILE, 2);
-      ctx.fillStyle = "rgba(0, 0, 0, 0.32)";
-      ctx.fillRect(px, py + TILE, TILE, 6);
+      ctx.fillRect(px, py + TILE - 10, TILE + 0.5, 10.5);
+      ctx.fillStyle = pal.edge;
+      ctx.fillRect(px, py + TILE - 11, TILE + 0.5, 1.5);
+      ctx.fillStyle = "rgba(0,0,0,0.4)";
+      ctx.fillRect(px, py + TILE, TILE + 0.5, 7);
     }
-    // 北側（上に床がある壁）は薄い縁取りハイライト
-    if (hasFloorAbove) {
-      ctx.fillStyle = pal.accent;
-      ctx.fillRect(px, py, TILE, 2);
+  }
+
+  // シームレス床タイル＋低確率プロップ（柱・倒木・氷柱・溶岩割れ目等）
+  function drawBiomeFloorTile(px, py, x, y, biomeId) {
+    const bKey = biomeId || "grass";
+    const floorImg = getD25Img("floor_" + bKey);
+    if (floorImg) {
+      const sx = (((x % 4) + 4) % 4) * (floorImg.naturalWidth / 4);
+      const sy = (((y % 4) + 4) % 4) * (floorImg.naturalHeight / 4);
+      const sw = floorImg.naturalWidth / 4;
+      const sh = floorImg.naturalHeight / 4;
+      ctx.drawImage(floorImg, sx, sy, sw, sh, px, py, TILE, TILE);
+    } else {
+      ctx.fillStyle = floorData.biome.floorColor;
+      ctx.fillRect(px, py, TILE, TILE);
     }
-    ctx.strokeStyle = "rgba(255,255,255,0.045)";
-    ctx.lineWidth = 1;
-    ctx.strokeRect(px + 0.5, py + 0.5, TILE - 1, TILE - 1);
+
+    const h = tileHash(x, y);
+    if (h > 0.945) {
+      const propKey = h > 0.972 ? `prop_${bKey}_1` : `prop_${bKey}_2`;
+      const pImg = getD25Img(propKey);
+      if (pImg) {
+        const ps = TILE * 1.15;
+        ctx.drawImage(
+          pImg,
+          px - (ps - TILE) * 0.5,
+          py - (ps - TILE) * 0.7,
+          ps,
+          ps
+        );
+      }
+    }
+  }
+
+  // 足元の柔らかい接地影（fx_soft_shadow.webp）
+  function drawSoftShadow(x, y, rx, ry) {
+    const sh = getD25Img("softShadow");
+    if (sh) {
+      ctx.save();
+      ctx.globalAlpha = 0.72;
+      ctx.drawImage(sh, x - rx, y - ry * 0.65, rx * 2, ry * 1.3);
+      ctx.restore();
+      return;
+    }
+    ctx.fillStyle = "rgba(0,0,0,0.45)";
+    ctx.beginPath();
+    ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // 画面全体をゆっくり流れる霧（ミスト）オーバーレイ
+  function drawFogOverlay(viewW, viewH, timeSec) {
+    const fog = getD25Img("fogTile");
+    if (!fog) return;
+    ctx.save();
+    ctx.globalAlpha = 0.16;
+    ctx.globalCompositeOperation = "screen";
+    const ox = -((timeSec * 18) % viewW);
+    const oy = -((timeSec * 6) % viewH);
+    ctx.drawImage(fog, ox, oy, viewW, viewH);
+    ctx.drawImage(fog, ox + viewW, oy, viewW, viewH);
+    ctx.restore();
+  }
+
+  // 魔紋入り赤い攻撃予兆サークル（fx_telegraph_circle.webp）
+  function drawTelegraphCircle(x, y, radius, prog, timeSec) {
+    const img = getD25Img("telegraph");
+    ctx.save();
+    ctx.translate(x, y);
+    if (img) {
+      ctx.rotate(timeSec * 1.4);
+      ctx.globalAlpha = 0.45 + prog * 0.45;
+      ctx.drawImage(img, -radius, -radius, radius * 2, radius * 2);
+      ctx.globalAlpha = 0.32;
+      ctx.fillStyle = "#ff2a55";
+      ctx.beginPath();
+      ctx.arc(0, 0, radius * Math.min(1, prog), 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      ctx.fillStyle = "rgba(225, 29, 72, 0.20)";
+      ctx.strokeStyle = "rgba(255, 77, 109, 0.92)";
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.arc(0, 0, radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // キャラ体表の状態異常ループ演出（火傷・凍結・毒/呪い・気絶）
+  function drawEntityStatusAura(ent, drawX, drawY, size, timeSec) {
+    if (!ent || !ent.statuses) return;
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    if (ent.statuses.burn && ent.statuses.burn.time > 0) {
+      const f = getD25Img("texFlame");
+      if (f) {
+        ctx.globalAlpha = 0.55 + Math.sin(timeSec * 14) * 0.2;
+        ctx.drawImage(
+          f,
+          drawX - size * 0.45,
+          drawY - size * 0.72,
+          size * 0.9,
+          size * 0.95
+        );
+      }
+    }
+    if (ent.statuses.freeze && ent.statuses.freeze.time > 0) {
+      const ic = getD25Img("texIce");
+      if (ic) {
+        ctx.globalAlpha = 0.65;
+        ctx.drawImage(
+          ic,
+          drawX - size * 0.48,
+          drawY - size * 0.62,
+          size * 0.96,
+          size * 0.96
+        );
+      }
+    }
+    if (ent.statuses.poison && ent.statuses.poison.time > 0) {
+      const sm = getD25Img("texSmoke");
+      if (sm) {
+        ctx.globalAlpha = 0.42;
+        ctx.drawImage(sm, drawX - size * 0.5, drawY - size * 0.55, size, size);
+      }
+    }
+    if (ent.statuses.stun && ent.statuses.stun.time > 0) {
+      const st = getD25Img("texStar");
+      if (st) {
+        const ox = Math.cos(timeSec * 8) * size * 0.25;
+        ctx.globalAlpha = 0.85;
+        ctx.drawImage(st, drawX + ox - 10, drawY - size * 0.92, 20, 20);
+      }
+    }
+    ctx.restore();
   }
 
   // バイオーム別の環境パーティクル（画面上に常時漂う空気感）
@@ -3734,22 +3912,10 @@
           if (t === 0) {
             drawBiomeWallTile(px, py, x, y, biome.id, timeSec);
           } else {
-            if (floorBgImg && floorBgImg.naturalWidth > 0) {
-              const sx =
-                ((x % BG_PATCH_TILES) / BG_PATCH_TILES) *
-                floorBgImg.naturalWidth;
-              const sy =
-                ((y % BG_PATCH_TILES) / BG_PATCH_TILES) *
-                floorBgImg.naturalHeight;
-              const sw = floorBgImg.naturalWidth / BG_PATCH_TILES;
-              const sh = floorBgImg.naturalHeight / BG_PATCH_TILES;
-              ctx.drawImage(floorBgImg, sx, sy, sw, sh, px, py, TILE, TILE);
-            } else {
-              ctx.fillStyle = biome.floorColor;
-              ctx.fillRect(px, py, TILE, TILE);
-            }
-            ctx.strokeStyle = "rgba(255,255,255,0.06)";
+            drawBiomeFloorTile(px, py, x, y, biome.id);
+            ctx.strokeStyle = "rgba(255,255,255,0.04)";
             ctx.strokeRect(px, py, TILE, TILE);
+
             if (t === 2) {
               const isStairSealed = Boolean(getStairBlockReason());
               drawDistinctStaircase(px, py, isStairSealed, timeSec);
@@ -3777,8 +3943,14 @@
     }
 
     const chestImg = getDungeonImage("assets/img/icon_chest.webp");
+    const chestOpenImg = getD25Img("chestOpen");
     floorData.treasureChests.forEach((ch) => {
-      if (ch.opened) return;
+      if (ch.opened) {
+        if (chestOpenImg) {
+          drawSpriteCentered(chestOpenImg, ch.x, ch.y, 34, 34, false);
+        }
+        return;
+      }
       drawChestWithAura(chestImg, ch, timeSec);
     });
 
@@ -3842,10 +4014,7 @@
     );
     const heroFlip = Math.cos(playerEnt.facingAngle) < -0.15;
 
-    ctx.fillStyle = "rgba(56,189,248,0.28)";
-    ctx.beginPath();
-    ctx.ellipse(playerEnt.x, playerEnt.y + 12, 12, 5, 0, 0, Math.PI * 2);
-    ctx.fill();
+    drawSoftShadow(playerEnt.x, playerEnt.y + 12, 14, 6);
 
     if (
       !drawSpriteCentered(
@@ -3899,20 +4068,7 @@
           0,
           Math.min(1, 1 - tg.time / Math.max(0.1, tg.total))
         );
-        ctx.save();
-        ctx.fillStyle = "rgba(225, 29, 72, 0.20)";
-        ctx.strokeStyle = "rgba(255, 77, 109, 0.92)";
-        ctx.lineWidth = 2.2;
-        ctx.beginPath();
-        ctx.arc(tg.x, tg.y, tg.radius, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-
-        ctx.fillStyle = "rgba(255, 77, 109, 0.35)";
-        ctx.beginPath();
-        ctx.arc(tg.x, tg.y, tg.radius * prog, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
+        drawTelegraphCircle(tg.x, tg.y, tg.radius, prog, timeSec);
       }
 
       if (en.isBoss) {
@@ -4036,19 +4192,33 @@
         en.isBoss ? "rgba(255, 77, 109, 0.78)" : "rgba(251, 146, 60, 0.6)"
       );
 
+      drawEntityStatusAura(en, en.x, en.y, size, timeSec);
       drawStatusBadges(en, en.x, barY - 8);
     });
 
     floorData.projectiles.forEach((p) => {
-      ctx.fillStyle = p.color;
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, 5, 0, Math.PI * 2);
-      ctx.fill();
+      const glow = getD25Img("texGlow");
+      const star = getD25Img("texStar");
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      if (glow) {
+        ctx.drawImage(glow, p.x - 14, p.y - 14, 28, 28);
+      }
+      if (star) {
+        ctx.drawImage(star, p.x - 10, p.y - 10, 20, 20);
+      }
+      ctx.restore();
     });
 
+    const glowTex = getD25Img("texGlow");
     floorData.particles.forEach((pt) => {
-      ctx.fillStyle = pt.color;
-      ctx.fillRect(pt.x - 2, pt.y - 2, 4, 4);
+      if (glowTex) {
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        ctx.globalAlpha = Math.max(0, Math.min(1, pt.life * 2.2));
+        ctx.drawImage(glowTex, pt.x - 6, pt.y - 6, 12, 12);
+        ctx.restore();
+      }
     });
 
     floorData.floatingTexts.forEach((ft) => {
@@ -4059,6 +4229,7 @@
     });
 
     ctx.restore();
+    drawFogOverlay(rect.width, rect.height, timeSec);
     drawBiomeAmbientParticles(rect.width, rect.height, biome.id, timeSec);
     ctx.restore();
 

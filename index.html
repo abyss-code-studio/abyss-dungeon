@@ -63,57 +63,68 @@
         </div>
         <div class="bg-overlay-dark"></div>
         <div class="title-content">
-          <div class="title-emblem">ABYSS</div>
-          <h1 class="game-title">
-            abyss<span class="game-subtitle">― 深淵のダンジョン ―</span>
-          </h1>
-          <p class="demo-badge">DEEP DUNGEON RPG</p>
-          <div class="title-actions">
-            <button id="btn-start-game" class="btn-primary-abyss">
-              冒険を始める
-            </button>
-            <button id="btn-continue-game" class="btn-secondary-abyss hidden">
-              続きから
-            </button>
-            <div class="title-icon-links">
-              <button type="button" id="btn-title-news" class="icon-text-link">
-                <img
-                  class="link-icon-img"
-                  src="assets/img/icon_notice.webp"
-                  alt=""
-                  onerror="this.style.display = 'none'"
-                /><span>お知らせ</span>
-              </button>
-              <button type="button" id="btn-title-terms" class="icon-text-link">
-                <img
-                  class="link-icon-img"
-                  src="assets/img/icon_terms.webp"
-                  alt=""
-                  onerror="this.style.display = 'none'"
-                /><span>規約</span>
-              </button>
-              <button
-                type="button"
-                id="btn-title-transfer"
-                class="icon-text-link"
-              >
-                <img
-                  class="link-icon-img"
-                  src="assets/img/icon_sync.webp"
-                  alt=""
-                  onerror="this.style.display = 'none'"
-                /><span>連携・引継ぎ</span>
-              </button>
-              <button
-                type="button"
-                id="btn-title-settings"
-                class="icon-text-link"
-              >
-                <span>⚙ 設定</span>
-              </button>
+          <div class="title-logo-wrap">
+            <img
+              src="assets/img/logo_title_abyss.webp"
+              alt="abyss -深淵のダンジョン-"
+              class="title-logo-img"
+              onerror="
+                this.style.display = 'none';
+                this.nextElementSibling.classList.remove('hidden');
+              "
+            />
+            <div class="hidden">
+              <div class="title-emblem">ABYSS</div>
+              <h1 class="game-title">
+                abyss<span class="game-subtitle">― 深淵のダンジョン ―</span>
+              </h1>
             </div>
           </div>
+          <div class="title-actions">
+            <button
+              id="btn-start-game"
+              class="btn-primary-abyss btn-img-title-start"
+            >
+              冒険を始める
+            </button>
+            <button
+              id="btn-continue-game"
+              class="btn-secondary-abyss btn-img-title-continue hidden"
+            >
+              続きから
+            </button>
+          </div>
         </div>
+        <div class="title-left-links">
+          <button type="button" id="btn-title-news" class="icon-text-link">
+            <img
+              class="link-icon-img"
+              src="assets/img/icon_notice.webp"
+              alt=""
+              onerror="this.style.display = 'none'"
+            /><span>お知らせ</span>
+          </button>
+          <button type="button" id="btn-title-terms" class="icon-text-link">
+            <img
+              class="link-icon-img"
+              src="assets/img/icon_terms.webp"
+              alt=""
+              onerror="this.style.display = 'none'"
+            /><span>規約</span>
+          </button>
+          <button type="button" id="btn-title-transfer" class="icon-text-link">
+            <img
+              class="link-icon-img"
+              src="assets/img/icon_sync.webp"
+              alt=""
+              onerror="this.style.display = 'none'"
+            /><span>連携・引継ぎ</span>
+          </button>
+          <button type="button" id="btn-title-settings" class="icon-text-link">
+            <span>⚙ 設定</span>
+          </button>
+        </div>
+
         <div class="title-bottom-meta">
           <span class="studio-credit-label">abyss_code Studio</span>
         </div>
@@ -307,7 +318,7 @@
         </div>
         <div class="bg-overlay-camp"></div>
 
-        <!-- 上部ステータス＆通貨バー -->
+        <!-- 上部ステータス＆通貨バー（2行に凝縮して下部と隙間を確保） -->
         <header
           id="top-status-bar"
           class="top-status-bar"
@@ -315,54 +326,73 @@
           tabindex="0"
         >
           <div class="status-main-row">
-            <div class="hero-mini-icon" id="top-hero-badge">男</div>
+            <div class="hero-mini-icon hidden" id="top-hero-badge"></div>
             <div class="hero-meta">
-              <div class="hero-name-line">
+              <div
+                class="hero-name-line"
+                style="flex-wrap: nowrap; overflow: hidden"
+              >
                 <strong id="top-player-name">アビス</strong>
                 <span id="top-player-lv" class="lv-tag">Lv.1</span>
-              </div>
-              <div class="hero-job-line">
-                <span id="top-player-job">ブレイドマスター</span> /
-                <span id="top-player-build">疾風連撃ビルド</span>
+                <span
+                  class="hero-job-line"
+                  style="font-size: 9.5px; color: #cbd5e1; margin-left: 2px"
+                >
+                  <span id="top-player-job">ブレイドマスター</span> /
+                  <span id="top-player-build">疾風連撃ビルド</span>
+                </span>
               </div>
             </div>
-            <span class="detail-hint">詳細 ▶</span>
-          </div>
-          <div class="bars-row">
-            <div class="gauge-wrap">
-              <span class="gauge-label hp">HP</span>
-              <div class="gauge-track">
-                <div
-                  id="top-hp-bar"
-                  class="gauge-fill hp"
-                  style="width: 100%"
-                ></div>
-              </div>
-              <span id="top-hp-text" class="gauge-val">125/125</span>
-            </div>
-            <div class="gauge-wrap">
-              <span class="gauge-label mp">MP</span>
-              <div class="gauge-track">
-                <div
-                  id="top-mp-bar"
-                  class="gauge-fill mp"
-                  style="width: 100%"
-                ></div>
-              </div>
-              <span id="top-mp-text" class="gauge-val">40/40</span>
-            </div>
-          </div>
-          <div class="currency-row">
-            <div class="currency-chips-group">
-              <span class="curr-chip gold">G: <b id="top-gold">500</b></span>
+            <div
+              class="currency-chips-group"
+              style="
+                gap: 3px;
+                align-items: center;
+                flex-wrap: nowrap;
+                flex-shrink: 0;
+              "
+            >
+              <span class="curr-chip gold"
+                ><img
+                  class="curr-icon-img"
+                  src="assets/img/icon_curr_gold.webp"
+                  alt=""
+                  onerror="this.style.display = 'none'"
+                /><b id="top-gold">500</b></span
+              >
               <span class="curr-chip stone"
-                >錬成石: <b id="top-stones">10</b></span
+                ><img
+                  class="curr-icon-img"
+                  src="assets/img/icon_curr_stone.webp"
+                  alt=""
+                  onerror="this.style.display = 'none'"
+                /><b id="top-stones">10</b></span
               >
               <span class="curr-chip soul"
-                >英霊魂: <b id="top-souls">10</b></span
+                ><img
+                  class="curr-icon-img"
+                  src="assets/img/icon_curr_soul.webp"
+                  alt=""
+                  onerror="this.style.display = 'none'"
+                /><b id="top-souls">10</b></span
+              >
+              <span class="curr-chip shard"
+                ><img
+                  class="curr-icon-img"
+                  src="assets/img/icon_curr_shard.webp"
+                  alt=""
+                  onerror="this.style.display = 'none'"
+                /><b id="top-shards">0</b></span
               >
             </div>
-            <div style="display: flex; align-items: center; gap: 6px">
+            <div
+              style="
+                display: flex;
+                align-items: center;
+                gap: 4px;
+                flex-shrink: 0;
+              "
+            >
               <button
                 type="button"
                 id="btn-top-admin-quick"
@@ -372,11 +402,12 @@
                   border-color: #f4cf72;
                   color: #f4cf72;
                   background: rgba(36, 24, 10, 0.85);
-                  padding: 4px 8px;
+                  padding: 3px 6px;
                   border-radius: 999px;
+                  font-size: 9.5px;
                 "
               >
-                🛠 管理
+                🛠
               </button>
               <button
                 type="button"
@@ -388,6 +419,13 @@
                 ⚙
               </button>
             </div>
+          </div>
+          <!-- JS参照エラー防止用（非表示） -->
+          <div class="hidden">
+            <div id="top-hp-bar"></div>
+            <span id="top-hp-text"></span>
+            <div id="top-mp-bar"></div>
+            <span id="top-mp-text"></span>
           </div>
         </header>
 
@@ -456,16 +494,86 @@
 
         <!-- 下部メニューボタン群 -->
         <nav class="bottom-nav-grid">
-          <button class="nav-btn" data-modal="spirits">英霊</button>
-          <button class="nav-btn" data-modal="equip">装備</button>
-          <button class="nav-btn" data-modal="bag">かばん</button>
-          <button class="nav-btn" data-modal="party">パーティー</button>
-          <button class="nav-btn" data-modal="status">ステータス</button>
-          <button class="nav-btn" data-modal="job">転職</button>
-          <button class="nav-btn" data-modal="forge">鍛冶</button>
-          <button class="nav-btn" data-modal="shop">英霊商店</button>
-          <button class="nav-btn accent" data-modal="gacha">英霊の義</button>
-          <button class="nav-btn" data-modal="bestiary">図鑑</button>
+          <button class="nav-btn" data-modal="spirits">
+            <img
+              class="nav-icon-img"
+              src="assets/img/icon_nav_spirits.webp"
+              alt=""
+              onerror="this.style.display = 'none'"
+            /><span>英霊</span>
+          </button>
+          <button class="nav-btn" data-modal="equip">
+            <img
+              class="nav-icon-img"
+              src="assets/img/icon_nav_equip.webp"
+              alt=""
+              onerror="this.style.display = 'none'"
+            /><span>装備</span>
+          </button>
+          <button class="nav-btn" data-modal="bag">
+            <img
+              class="nav-icon-img"
+              src="assets/img/icon_nav_bag.webp"
+              alt=""
+              onerror="this.style.display = 'none'"
+            /><span>かばん</span>
+          </button>
+          <button class="nav-btn" data-modal="party">
+            <img
+              class="nav-icon-img"
+              src="assets/img/icon_nav_party.webp"
+              alt=""
+              onerror="this.style.display = 'none'"
+            /><span>パーティー</span>
+          </button>
+          <button class="nav-btn" data-modal="status">
+            <img
+              class="nav-icon-img"
+              src="assets/img/icon_nav_status.webp"
+              alt=""
+              onerror="this.style.display = 'none'"
+            /><span>ステータス</span>
+          </button>
+          <button class="nav-btn" data-modal="job">
+            <img
+              class="nav-icon-img"
+              src="assets/img/icon_nav_job.webp"
+              alt=""
+              onerror="this.style.display = 'none'"
+            /><span>転職</span>
+          </button>
+          <button class="nav-btn" data-modal="forge">
+            <img
+              class="nav-icon-img"
+              src="assets/img/icon_nav_forge.webp"
+              alt=""
+              onerror="this.style.display = 'none'"
+            /><span>鍛冶</span>
+          </button>
+          <button class="nav-btn" data-modal="shop">
+            <img
+              class="nav-icon-img"
+              src="assets/img/icon_nav_shop.webp"
+              alt=""
+              onerror="this.style.display = 'none'"
+            /><span>英霊商店</span>
+          </button>
+          <button class="nav-btn accent" data-modal="gacha">
+            <img
+              class="nav-icon-img"
+              src="assets/img/icon_nav_gacha.webp"
+              alt=""
+              onerror="this.style.display = 'none'"
+            /><span>英霊の義</span>
+          </button>
+          <button class="nav-btn" data-modal="bestiary">
+            <img
+              class="nav-icon-img"
+              src="assets/img/icon_nav_bestiary.webp"
+              alt=""
+              onerror="this.style.display = 'none'"
+            /><span>図鑑</span>
+          </button>
         </nav>
       </section>
 

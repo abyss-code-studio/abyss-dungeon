@@ -1,6 +1,6 @@
 /* =========================================================
-   abyss -深淵のダンジョン- スキル・魔法・パッシブ個別FXエンジン
-   ※主人公10職(Lv帯進化) / 全40英霊(★1〜★4差別化) / ボス・雑魚FX
+   abyss -深淵のダンジョン- スキル・魔法・パッシブ個別FXエンジン (v3)
+   ※通常攻撃＝控えめ / Lv30(2次)＝2段強化 / Lv70(3次)・奥義＝メテオ等 時間差多段合成
 ========================================================= */
 (function () {
   const COLORS = {
@@ -11,13 +11,7 @@
     holy: 0xfef08a,
     dark: 0xa855f7,
     heal: 0x4ade80,
-    shield: 0x60a5fa,
-    burn: 0xea580c,
-    freeze: 0x0ea5e9,
-    poison: 0x9333ea,
-    slow: 0x2563eb,
-    defBreak: 0xd97706,
-    stun: 0xfde047
+    shield: 0x60a5fa
   };
 
   function getElemColor(elem) {
@@ -28,93 +22,100 @@
     return window.ABYSS_VFX || null;
   }
 
-  // スラッシュ軌跡（斬撃・鎌・短剣）※Lv帯・★数で二重／三重に進化
-  function fxSlashArc(sx, sy, color, size, layers, shakePow) {
+  // 上空から時間差で降り注ぐメテオ・氷槍・天罰（上位魔法・3次職・奥義用）
+  function fxMeteorShower(sx, sy, color, elem, count) {
+    const vfx = getVfx();
+    if (!vfx) return;
+    const n = count || 4;
+    for (let i = 0; i < n; i++) {
+      setTimeout(() => {
+        const ox = sx + (Math.random() - 0.5) * 90;
+        const oy = sy + (Math.random() - 0.5) * 56;
+        if (elem === "fire") {
+          vfx.spawnFlamePillar(
+            ox,
+            oy,
+            0xf97316,
+            0.55 + Math.random() * 0.25,
+            0.36
+          );
+          vfx.spawnBurst(ox, oy, 0xfef08a, 10, 50, 180, 2.2, "glow");
+        } else if (elem === "ice") {
+          vfx.spawnBurst(ox, oy, 0x7dd3fc, 12, 60, 210, 2.4, "iceShard");
+        } else if (elem === "holy") {
+          vfx.spawnLightBeam(ox, 0xfef08a, 46, 0.34);
+        } else {
+          vfx.spawnLightning(ox, oy, color, 0.72, 0.22);
+        }
+        vfx.spawnRing(ox, oy, color, 6, 48, 0.26);
+        vfx.spawnImpactStar(ox, oy, 0xffffff, 0.42, 0.2);
+        if (i === n - 1) {
+          vfx.spawnGroundCrack(sx, sy, color, 0.75, 0.9);
+          vfx.shake(6.5, 0.2);
+        }
+      }, i * 110);
+    }
+  }
+
+  // スラッシュ軌跡（斬撃・重撃）※Lv帯で本数とサイズが明確に進化
+  function fxSlashArc(sx, sy, color, sizeScale, layers, isHeavy, shakePow) {
     const vfx = getVfx();
     if (!vfx) return;
     const count = Math.max(1, layers || 1);
     for (let i = 0; i < count; i++) {
-      const spread = size + i * 18;
-      vfx.spawnRing(
-        sx,
-        sy,
-        i === 0 ? 0xffffff : color,
-        6,
-        spread,
-        0.24 + i * 0.06
-      );
+      setTimeout(() => {
+        const ang = (Math.random() - 0.5) * 1.9 + i * 0.55;
+        vfx.spawnSlash(
+          sx + (Math.random() - 0.5) * 16,
+          sy + (Math.random() - 0.5) * 16,
+          i === 0 ? 0xffffff : color,
+          sizeScale + i * 0.08,
+          isHeavy,
+          ang
+        );
+        vfx.spawnImpactStar(sx, sy, color, 0.28 + count * 0.06, 0.18);
+      }, i * 65);
     }
-    vfx.spawnBurst(
-      sx,
-      sy,
-      color,
-      10 + count * 6,
-      80,
-      240 + count * 40,
-      2.8 + count * 0.4
-    );
-    if (shakePow) vfx.shake(shakePow, 0.16);
+    if (isHeavy) vfx.spawnGroundCrack(sx, sy, color, 0.55 + count * 0.08, 0.7);
+    if (shakePow) vfx.shake(shakePow, 0.14);
   }
 
-  // 魔法陣＆光柱（回復・聖・召喚・★3/★4スキル・奥義）
-  function fxMagicCircle(sx, sy, color, radius, withBeam, isStar4) {
-    const vfx = getVfx();
-    if (!vfx) return;
-    vfx.spawnRing(sx, sy, color, 10, radius, 0.42);
-    if (isStar4) {
-      vfx.spawnRing(sx, sy, 0xfef08a, 4, radius * 1.28, 0.55);
-      vfx.spawnRing(sx, sy, 0xff2a55, 8, radius * 0.8, 0.36);
-      vfx.flash(0xff2a55, 0.32);
-      vfx.shake(7, 0.22);
-    }
-    if (withBeam) {
-      vfx.spawnLightBeam(sx, color, isStar4 ? 130 : 75, 0.48);
-    }
-    vfx.spawnBurst(
-      sx,
-      sy,
-      color,
-      isStar4 ? 32 : 16,
-      60,
-      260,
-      isStar4 ? 3.8 : 3.0
-    );
-  }
-
-  // 属性別ヒット演出（火炎爆発・氷晶破砕・闇霧・聖光）
+  // 属性別ヒット演出（サイズを控えめにしてキャラが攻撃している感を維持）
   function fxElementBurst(sx, sy, elem, powerTier) {
     const vfx = getVfx();
     if (!vfx) return;
     const c = getElemColor(elem);
     const tier = Math.max(1, Math.min(4, powerTier || 1));
-    vfx.spawnBurst(
-      sx,
-      sy,
-      c,
-      8 + tier * 7,
-      50,
-      170 + tier * 55,
-      2.5 + tier * 0.45
-    );
-    vfx.spawnRing(sx, sy, c, 6, 36 + tier * 24, 0.28 + tier * 0.06);
-    if (elem === "fire" && tier >= 2) {
-      vfx.spawnBurst(sx, sy, 0xfef08a, 6 + tier * 3, 40, 140, 2.2);
-    } else if (elem === "ice" && tier >= 2) {
-      vfx.spawnRing(sx, sy, 0xe0f2fe, 10, 48 + tier * 20, 0.34);
-    } else if (elem === "holy" && tier >= 2) {
-      vfx.spawnLightBeam(sx, 0xfef08a, 45 + tier * 15, 0.38);
-    } else if (elem === "dark" && tier >= 2) {
-      vfx.spawnRing(sx, sy, 0x581c87, 14, 52 + tier * 22, 0.4);
+    if (
+      tier >= 3 &&
+      (elem === "fire" || elem === "ice" || elem === "holy" || elem === "dark")
+    ) {
+      fxMeteorShower(sx, sy, c, elem, tier === 4 ? 5 : 3);
+      return;
+    }
+    vfx.spawnRing(sx, sy, c, 5, 26 + tier * 14, 0.24 + tier * 0.04);
+    vfx.spawnImpactStar(sx, sy, c, 0.24 + tier * 0.08, 0.2);
+    if (elem === "fire") {
+      vfx.spawnFlamePillar(sx, sy, 0xf97316, 0.32 + tier * 0.12, 0.32);
+    } else if (elem === "ice") {
+      vfx.spawnBurst(sx, sy, 0xbae6fd, 5 + tier * 3, 45, 150, 1.8, "iceShard");
+    } else if (elem === "holy") {
+      vfx.spawnLightBeam(sx, 0xfef08a, 30 + tier * 10, 0.28);
+    } else if (elem === "dark") {
+      vfx.spawnLightning(sx, sy, 0xc084fc, 0.48 + tier * 0.1, 0.2);
+    } else {
+      vfx.spawnBurst(sx, sy, c, 5 + tier * 3, 35, 120, 1.6, "glow");
     }
   }
-  // 主人公スキル発動FX（職業ID × Lv帯 × 奥義）
+
+  // 主人公スキル発動FX（Lv帯で明確に差別化）
   function playHeroSkillFx(sx, sy, jobId, elem, level, isUlt) {
     const lvTier = level >= 70 ? 3 : level >= 30 ? 2 : 1;
     const color = getElemColor(elem);
 
     if (isUlt) {
-      fxMagicCircle(sx, sy, color, 130, true, true);
-      fxSlashArc(sx, sy, color, 95, 3, 10);
+      fxMeteorShower(sx, sy, color, elem === "none" ? "dark" : elem, 6);
+      fxSlashArc(sx, sy, color, 0.65, 3, true, 8);
       return;
     }
 
@@ -125,9 +126,10 @@
           sx,
           sy,
           color,
-          48 + lvTier * 18,
+          0.4 + lvTier * 0.09,
           lvTier,
-          lvTier >= 2 ? 4.5 : 2.5
+          false,
+          lvTier >= 2 ? 3.5 : 1.5
         );
         break;
       case "berserker":
@@ -135,30 +137,36 @@
           sx,
           sy,
           0xf97316,
-          62 + lvTier * 20,
+          0.48 + lvTier * 0.1,
           lvTier,
-          5 + lvTier * 1.5
+          true,
+          4 + lvTier
         );
-        fxElementBurst(sx, sy, "fire", lvTier);
         break;
       case "rogue":
-        fxSlashArc(sx, sy, 0xc084fc, 44 + lvTier * 14, lvTier + 1, 3.0);
+        fxSlashArc(
+          sx,
+          sy,
+          0xc084fc,
+          0.36 + lvTier * 0.08,
+          lvTier + 1,
+          false,
+          2
+        );
         break;
       case "pyro":
       case "frost":
       case "weaver":
         fxElementBurst(sx, sy, elem, lvTier + 1);
-        if (lvTier >= 2)
-          fxMagicCircle(sx, sy, color, 70 + lvTier * 15, lvTier >= 3, false);
         break;
       case "priest":
-        fxMagicCircle(sx, sy, COLORS.heal, 75 + lvTier * 16, true, lvTier >= 3);
+        fxMeteorShower(sx, sy, COLORS.heal, "holy", lvTier >= 3 ? 3 : 1);
         break;
       case "aegis":
-        fxMagicCircle(sx, sy, COLORS.shield, 68 + lvTier * 14, false, false);
+        getVfx()?.spawnRing(sx, sy, COLORS.shield, 8, 48 + lvTier * 12, 0.34);
         break;
       case "summoner":
-        fxMagicCircle(sx, sy, 0xd8b4fe, 82 + lvTier * 16, true, lvTier >= 3);
+        fxMeteorShower(sx, sy, 0xd8b4fe, "dark", lvTier >= 2 ? 3 : 1);
         break;
       default:
         fxElementBurst(sx, sy, elem, lvTier);
@@ -166,47 +174,66 @@
     }
   }
 
-  // 全40英霊スキル・通常攻撃FX（★1〜★4で格差演出）
+  // 全40英霊スキル・通常攻撃FX（通常攻撃は極小・★3/★4スキルのみ派手）
   function playSpiritSkillFx(sx, sy, jobId, elem, star, isSkill) {
     const st = Math.max(1, Math.min(4, Number(star) || 1));
     const color = getElemColor(elem);
-    const isStar4 = st >= 4;
-
     if (!isSkill) {
-      fxElementBurst(sx, sy, elem, st >= 3 ? 2 : 1);
+      getVfx()?.spawnImpactStar(sx, sy, color, 0.18, 0.14);
+      getVfx()?.spawnBurst(sx, sy, color, 3, 25, 75, 1.2, "glow");
       return;
     }
-
-    if (jobId === "priest") {
-      fxMagicCircle(sx, sy, COLORS.heal, 52 + st * 14, st >= 3, isStar4);
-    } else if (jobId === "aegis") {
-      fxMagicCircle(sx, sy, COLORS.shield, 48 + st * 12, false, isStar4);
+    if (
+      st >= 4 &&
+      ["pyro", "frost", "weaver", "summoner", "priest"].includes(jobId)
+    ) {
+      fxMeteorShower(sx, sy, color, elem === "none" ? "dark" : elem, 4);
     } else if (["blade", "berserker", "rogue", "reaper"].includes(jobId)) {
       fxSlashArc(
         sx,
         sy,
         color,
-        42 + st * 14,
-        st >= 3 ? st - 1 : 1,
-        st >= 4 ? 6 : st === 3 ? 3.5 : 0
+        0.36 + st * 0.08,
+        st >= 3 ? 2 : 1,
+        jobId === "berserker" && st >= 2,
+        st >= 3 ? 2.5 : 0
       );
     } else {
       fxElementBurst(sx, sy, elem, st);
-      if (st >= 3) fxMagicCircle(sx, sy, color, 58 + st * 14, isStar4, isStar4);
     }
   }
 
-  // ボス・雑魚の予兆爆発／発狂FX
   function playEnemySkillFx(sx, sy, isBoss, elem) {
-    const vfx = getVfx();
-    if (!vfx) return;
-    const color = isBoss ? 0xff2a55 : getElemColor(elem);
-    fxElementBurst(sx, sy, elem || "dark", isBoss ? 4 : 2);
     if (isBoss) {
-      vfx.spawnRing(sx, sy, 0xfde047, 14, 130, 0.45);
-      vfx.flash(0xff2a55, 0.38);
-      vfx.shake(11, 0.32);
+      fxMeteorShower(sx, sy, 0xff2a55, elem || "dark", 4);
+    } else {
+      fxElementBurst(sx, sy, elem || "dark", 1);
     }
+  }
+
+  function playWeaponAuraBurst(sx, sy, enhanceLv) {
+    const vfx = getVfx();
+    if (!vfx || enhanceLv < 6) return;
+    const auraColors = {
+      6: 0x38bdf8,
+      7: 0xfacc15,
+      8: 0xc084fc,
+      9: 0xf43f5e,
+      10: 0xfef08a
+    };
+    const c = auraColors[Math.min(10, enhanceLv)] || 0x38bdf8;
+    vfx.spawnBurst(
+      sx,
+      sy,
+      c,
+      enhanceLv >= 9 ? 12 : 7,
+      18,
+      75,
+      2.0,
+      "smokePuff"
+    );
+    if (enhanceLv >= 9) vfx.spawnLightning(sx, sy, 0xf43f5e, 0.6, 0.22);
+    if (enhanceLv >= 10) vfx.spawnImpactStar(sx, sy, 0xfef08a, 0.72, 0.32);
   }
 
   window.ABYSS_SKILL_FX = {
@@ -214,6 +241,7 @@
     getElemColor,
     playHeroSkillFx,
     playSpiritSkillFx,
-    playEnemySkillFx
+    playEnemySkillFx,
+    playWeaponAuraBurst
   };
 })();
