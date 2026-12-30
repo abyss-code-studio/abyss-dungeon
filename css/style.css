@@ -3541,14 +3541,14 @@ body {
   position: relative !important;
   z-index: 2 !important;
   margin: 0 !important;
-  transform: translateY(clamp(-16px, calc(-2.5dvh + 9px), -4px)) !important;
+  transform: translateY(clamp(-16px, calc(-6dvh + 44px), 4px)) !important;
 }
 
 .dive-cta-box {
   position: relative !important;
   z-index: 5 !important;
   margin: 0 !important;
-  transform: translateY(clamp(10px, calc(12dvh - 54px), 66px)) !important;
+  transform: translateY(clamp(20px, calc(12dvh - 54px), 66px)) !important;
 }
 
 /* 3. 深淵ボタン上部の「現在の到達階層」とプルダウンを画像のダーク枠内へ完全収容 */
@@ -3578,23 +3578,33 @@ body {
   white-space: nowrap !important;
 }
 /* ==================== 英霊枠・図鑑サイズ・小さいモニター＆スマホ比率調整 ==================== */
-/* 1. 拡大ビューワー（ライトボックス）：引き延ばしを防ぎつつ大きく表示 */
+/* 1. 拡大ビューワー（ライトボックス）：縦長崩れ・画面すれすれを完全防止（常に3:4維持） */
 .lightbox-stage {
-  padding: 16px 14px !important;
+  padding: 20px 16px !important;
 }
 .lightbox-stage .layered-char-box,
 .lightbox-stage .spirit-showcase-box {
-  width: auto !important;
-  height: 100% !important;
-  max-height: 76dvh !important;
-  max-width: 86vw !important;
+  width: min(70vw, 400px, calc(64dvh * 0.75)) !important;
+  height: auto !important;
+  max-height: none !important;
+  max-width: none !important;
   aspect-ratio: 3 / 4 !important;
 }
 
 /* 2. 図鑑・編成・ガチャの小カード：二重枠（赤枠）を消し、装飾フレームを枠いっぱいに配置して英霊を窓内へ収める */
 .spirit-showcase-box.mini-showcase {
   width: 110px !important;
+  height: 147px !important;
+  min-height: 147px !important;
+  max-height: 147px !important;
 }
+.spirit-showcase-box.pt-showcase {
+  width: 88px !important;
+  height: 117px !important;
+  min-height: 117px !important;
+  max-height: 117px !important;
+}
+
 .spirit-showcase-box.mini-showcase,
 .spirit-showcase-box.pt-showcase,
 .spirit-showcase-box.tile-showcase {
@@ -3685,15 +3695,16 @@ body {
   }
 
   .camp-center {
-    --hero-card-h: clamp(230px, 45dvh, 420px) !important;
+    --hero-card-h: clamp(230px, 44dvh, 420px) !important;
     --hero-card-w: min(76vw, calc(var(--hero-card-h) * 0.75)) !important;
     justify-content: space-evenly !important;
-    padding: 8px 0 4px !important;
+    padding: 18px 0 6px !important;
   }
   .camp-hero-showcase {
-    transform: translateY(-6px) !important;
+    transform: translateY(8px) !important;
     margin: 0 !important;
   }
+
   .hero-stand-featured::before {
     inset: -12% !important;
   }
