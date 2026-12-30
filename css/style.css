@@ -3541,14 +3541,14 @@ body {
   position: relative !important;
   z-index: 2 !important;
   margin: 0 !important;
-  transform: translateY(clamp(-16px, calc(-6dvh + 44px), 4px)) !important;
+  transform: translateY(-18px) !important;
 }
 
 .dive-cta-box {
   position: relative !important;
   z-index: 5 !important;
   margin: 0 !important;
-  transform: translateY(clamp(20px, calc(12dvh - 54px), 66px)) !important;
+  transform: translateY(clamp(32px, calc(10dvh - 34px), 66px)) !important;
 }
 
 /* 3. 深淵ボタン上部の「現在の到達階層」とプルダウンを画像のダーク枠内へ完全収容 */
@@ -3734,4 +3734,108 @@ body {
     min-height: 190px !important;
     max-height: 280px !important;
   }
+}
+/* PT英霊選択・ガチャ一覧の3列グリッド：文字幅による列ズレ・縦引き伸ばしを完全防止 */
+.spirit-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  align-items: start !important;
+}
+.spirit-tile {
+  min-width: 0 !important;
+  overflow: hidden !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+.spirit-showcase-box.tile-showcase {
+  width: 100% !important;
+  min-width: 0 !important;
+  height: auto !important;
+  aspect-ratio: 3 / 4 !important;
+  flex-shrink: 0 !important;
+}
+/* ==================== 全環境対応：ホーム画面レイアウト根本修正（被りゼロ構造） ==================== */
+/* 1. 中央エリア：余白を詰めて主人公と深淵ボタンのスペースを最大化 */
+.camp-center {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  width: 100% !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 0 !important;
+  padding: 2px 0 4px !important;
+  overflow: hidden !important;
+}
+
+/* 2. 主人公エリア：謎の発光線（台座）を消し、残り高さ100%まで主人公を拡大 */
+.hero-pedestal {
+  display: none !important;
+}
+
+.camp-hero-showcase {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  width: 100% !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  transform: none !important;
+}
+
+.hero-stand-featured {
+  height: 100% !important;
+  width: auto !important;
+  max-width: 98% !important;
+  max-height: none !important;
+  aspect-ratio: 3 / 4 !important;
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.hero-stand-featured::before {
+  inset: 0 !important;
+}
+.hero-stand-featured > .char-layer-bg,
+.hero-stand-featured > .char-layer-fx,
+.hero-stand-featured > .char-layer-portrait {
+  inset: 14% 17% !important;
+  width: 66% !important;
+  height: 72% !important;
+  border-radius: 6px !important;
+}
+
+/* 3. 深淵ボタン：主人公を圧迫しない幅で中央に配置し、上下の隙間を自然に詰める */
+.dive-cta-box {
+  flex: 0 0 auto !important;
+  width: min(92%, 470px) !important;
+  margin: -6px auto 2px !important;
+  transform: none !important;
+}
+
+.btn-dive-abyss {
+  width: 100% !important;
+  transform: none !important;
+}
+.btn-dive-abyss:active {
+  transform: scale(0.97) !important;
+}
+
+/* scale廃止に合わせてボタン内テキストを実寸サイズへ調整 */
+.btn-dive-abyss.art-loaded .dive-top-slot-text {
+  top: 14.5% !important;
+  left: 20% !important;
+  right: 20% !important;
+  font-size: 11px !important;
+  gap: 6px !important;
+}
+.btn-dive-abyss.art-loaded .dive-top-slot-text .floor-sub {
+  font-size: 10.5px !important;
+}
+#top-floor-select {
+  font-size: 10.5px !important;
+  padding: 2px 14px 2px 6px !important;
+  max-width: 160px !important;
 }
