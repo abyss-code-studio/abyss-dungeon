@@ -216,6 +216,13 @@
     // Step 2-B / v3.0: スキル4枠（技1〜3＝通常、技4＝特殊）＋奥義1枠＆3マイセットの自動補完・正規化
     const getSkillCategoryForNorm = (sk) => {
       if (!sk) return "normal";
+      if (
+        sk.category === "ult" ||
+        sk.category === "special" ||
+        sk.category === "normal"
+      ) {
+        return sk.category;
+      }
       const t = String(sk.type || "");
       if (t.includes("極意") || t === "奥義") return "ult";
       if (
@@ -227,6 +234,7 @@
         return "special";
       return "normal";
     };
+
     const normalizeSkillSetEntry = (entry, job) => {
       const tree = (job && job.skillTree) || [];
       const normals = tree

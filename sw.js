@@ -14,11 +14,21 @@ const CORE_ASSETS = [
   "./js/core/vfx.js",
   "./js/core/skill_fx.js",
   "./js/data.js",
+  "./js/data_jobs.js",
+  "./js/data_spirits.js",
+  "./js/data_enemies.js",
   "./js/sound.js",
   "./js/state.js",
   "./js/forge_gacha.js",
+  "./js/dungeon_combat.js",
+  "./js/dungeon_render.js",
+  "./js/dungeon_ui.js",
   "./js/dungeon.js",
   "./js/admin/admin_panel.js",
+  "./js/ui_core.js",
+  "./js/ui_party.js",
+  "./js/ui_forge_shop.js",
+  "./js/ui_gacha_book.js",
   "./js/main.js"
 ];
 
