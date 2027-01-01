@@ -677,6 +677,110 @@
     );
   }
 
+  // v3.0 オンデマンド固有FXテクスチャ管理（階層切替で読込＆不要分メモリ解放）
+  const dynamicTextures = new Map();
+
+  function preloadDynamicTexture(url) {
+    if (!url || !canUsePixi()) return null;
+    if (dynamicTextures.has(url)) return dynamicTextures.get(url);
+
+    const entry = { tex: null, status: "loading" };
+    dynamicTextures.set(url, entry);
+
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => {
+      if (!dynamicTextures.has(url)) return;
+      try {
+        const c = document.createElement("canvas");
+        c.width = img.naturalWidth || img.width;
+        c.height = img.naturalHeight || img.height;
+        const g = c.getContext("2d");
+        g.drawImage(img, 0, 0);
+        const imData = g.getImageData(0, 0, c.width, c.height);
+        const d = imData.data;
+        for (let i = 0; i < d.length; i += 4) {
+          const lum = Math.max(d[i], d[i + 1], d[i + 2]);
+          if (lum < 24) {
+            d[i + 3] = 0;
+          } else if (lum < 68) {
+            d[i + 3] = Math.round(((lum - 24) / 44) * d[i + 3]);
+          }
+        }
+        g.putImageData(imData, 0, 0);
+        entry.tex = window.PIXI.Texture.from(c);
+        entry.status = "ready";
+      } catch (e) {
+        entry.tex = window.PIXI.Texture.from(img);
+        entry.status = "ready";
+      }
+    };
+    img.onerror = () => {
+      entry.status = "error";
+    };
+    img.src = url;
+    return entry;
+  }
+
+  function preloadDynamicTextures(urls) {
+    if (!Array.isArray(urls)) return;
+    urls.forEach((u) => {
+      if (u) preloadDynamicTexture(u);
+    });
+  }
+
+  function unloadUnusedDynamicTextures(keepUrls) {
+    const keepSet = new Set(Array.isArray(keepUrls) ? keepUrls : []);
+    for (const [url, entry] of dynamicTextures.entries()) {
+      if (keepSet.has(url)) continue;
+      try {
+        if (entry && entry.tex && typeof entry.tex.destroy === "function") {
+          entry.tex.destroy(true);
+        }
+      } catch (e) {}
+      dynamicTextures.delete(url);
+    }
+  }
+
+  function spawnDynamicSprite(url, opts) {
+    if (!initialized) init();
+    if (!fxLayer || !url) return false;
+    const entry = dynamicTextures.get(url);
+    if (!entry || entry.status !== "ready" || !entry.tex) {
+      if (!entry) preloadDynamicTexture(url);
+      return false;
+    }
+    const o = opts || {};
+    const targetLayer = o.ground && groundLayer ? groundLayer : fxLayer;
+    const sp = new window.PIXI.Sprite(entry.tex);
+    sp.anchor.set(0.5);
+    sp.x = o.x ?? 0;
+    sp.y = o.y ?? 0;
+    sp.tint = o.color ?? 0xffffff;
+    sp.alpha = o.startAlpha ?? 0.95;
+    sp.rotation = o.rotation ?? 0;
+    if (o.blendAdd !== false) {
+      sp.blendMode = window.PIXI.BLEND_MODES.ADD;
+    }
+    const sc = o.scale ?? 0.5;
+    sp.scale.set(o.startScaleX ?? sc, o.startScaleY ?? sc);
+    addAnimSprite(targetLayer, sp, {
+      vx: o.vx ?? 0,
+      vy: o.vy ?? 0,
+      gravity: o.gravity ?? 0,
+      rotSpeed: o.rotSpeed ?? 0,
+      startScaleX: o.startScaleX ?? sc,
+      startScaleY: o.startScaleY ?? sc,
+      endScaleX: o.endScaleX ?? sc * 1.15,
+      endScaleY: o.endScaleY ?? sc * 1.15,
+      startAlpha: o.startAlpha ?? 0.95,
+      endAlpha: o.endAlpha ?? 0,
+      duration: o.duration ?? 0.38,
+      easeOut: o.easeOut !== false
+    });
+    return true;
+  }
+
   window.ABYSS_VFX = {
     init,
     spawnBurst,
@@ -693,7 +797,11 @@
     playGachaSummon,
     playForgeResult,
     playShopPurchase,
-    playJobSwitchFx
+    playJobSwitchFx,
+    preloadDynamicTexture,
+    preloadDynamicTextures,
+    unloadUnusedDynamicTextures,
+    spawnDynamicSprite
   };
 
   if (document.readyState === "loading") {

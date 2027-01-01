@@ -308,7 +308,7 @@
             <button type="button" id="adm-kill-hero-only" class="btn-ghost-sm" style="font-size:10px;">主人公のみ倒す</button>
             <button type="button" id="adm-wipe-party" class="btn-danger-abyss" style="min-height:30px;padding:4px;font-size:10px;">全員全滅テスト</button>
           </div>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;">
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;">
             <button type="button" id="adm-fill-ult" class="btn-primary-sm" style="font-size:10px;">奥義ゲージ100%</button>
             <div style="display:flex;gap:4px;">
               <select id="adm-status-key" class="input-abyss" style="padding:4px;font-size:10px;flex:1;">
@@ -323,6 +323,44 @@
             </div>
           </div>
 
+        </div>
+
+        <div class="card-dark" style="display:flex;flex-direction:column;gap:8px;">
+          <div class="field-label" style="color:#f4cf72;margin:0;">▼ v3.0 戦闘・FX 検証（ダンジョン探索中専用）</div>
+          <button type="button" id="adm-coffin-one" class="btn-ghost-sm" style="font-size:10.5px;">英霊1体のみ棺桶化</button>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <select id="adm-boss-skill-idx" class="input-abyss" style="flex:1;padding:5px;font-size:10.5px;">
+              <option value="0">ボス技1（通常スキル）</option>
+              <option value="1">ボス技2（ギミック/範囲）</option>
+              <option value="2">ボス技3（予兆スキル）</option>
+              <option value="3">ボス技4（大技予兆）</option>
+            </select>
+            <button type="button" id="adm-force-boss-skill" class="btn-primary-sm" style="white-space:nowrap;font-size:10px;">ボス技発動</button>
+          </div>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <select id="adm-summon-id" class="input-abyss" style="flex:1;padding:5px;font-size:10.5px;">
+              <option value="wisp">光のウィスプ (wisp)</option>
+              <option value="fluffy">もふもふ精霊獣 (fluffy)</option>
+              <option value="mushroom">星屑キノコ精霊 (mushroom)</option>
+              <option value="fang">アストラル・ウルフ (fang)</option>
+              <option value="fairy_lord">森羅の上位精霊 (fairy_lord)</option>
+              <option value="spirit_king">深淵精霊王 (spirit_king)</option>
+            </select>
+            <button type="button" id="adm-spawn-summon" class="btn-primary-sm" style="white-space:nowrap;font-size:10px;">召喚出現</button>
+          </div>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <select id="adm-fx-shape" class="input-abyss" style="flex:1;padding:5px;font-size:10.5px;">
+              <option value="single">single（単体直撃）</option>
+              <option value="line">line（直線貫通）</option>
+              <option value="cone">cone（前方扇状）</option>
+              <option value="circle">circle（円形範囲）</option>
+              <option value="scatter">scatter（小円散布）</option>
+              <option value="multihit">multihit（多段連撃）</option>
+              <option value="chain">chain（連鎖追尾）</option>
+              <option value="drain">drain（吸収ドレイン）</option>
+            </select>
+            <button type="button" id="adm-test-shape-fx" class="btn-primary-sm" style="white-space:nowrap;font-size:10px;">FXテスト</button>
+          </div>
         </div>
       `;
     } else if (activeTab === "equip") {
@@ -844,6 +882,80 @@
           ok
             ? `フロア内の敵に「${key}」を付与しました。`
             : "ダンジョン探索中に生存中の敵がいません。",
+          ok ? "Admin反映" : "実行不可",
+          !ok
+        );
+      });
+
+    // v3.0 戦闘・FX 検証ボタン群
+    document.getElementById("adm-coffin-one")?.addEventListener("click", () => {
+      const ok =
+        DUNGEON &&
+        typeof DUNGEON.debugCoffinOneSpirit === "function" &&
+        DUNGEON.debugCoffinOneSpirit();
+      showAbyssNotice(
+        ok
+          ? "生存中の同行英霊1体を棺桶状態にしました。"
+          : "ダンジョン探索中に生存中の同行英霊がいません。",
+        ok ? "Admin反映" : "実行不可",
+        !ok
+      );
+    });
+
+    document
+      .getElementById("adm-force-boss-skill")
+      ?.addEventListener("click", () => {
+        const idx = Math.max(
+          0,
+          Math.min(
+            3,
+            Number(document.getElementById("adm-boss-skill-idx")?.value) || 0
+          )
+        );
+        const ok =
+          DUNGEON &&
+          typeof DUNGEON.debugForceBossSkill === "function" &&
+          DUNGEON.debugForceBossSkill(idx);
+        showAbyssNotice(
+          ok
+            ? `ボスの技${idx + 1}を強制発動しました。`
+            : "現在フロアに生存中のボスがいません。",
+          ok ? "Admin反映" : "実行不可",
+          !ok
+        );
+      });
+
+    document
+      .getElementById("adm-spawn-summon")
+      ?.addEventListener("click", () => {
+        const summonId =
+          document.getElementById("adm-summon-id")?.value || "wisp";
+        const ok =
+          DUNGEON &&
+          typeof DUNGEON.debugSpawnSummon === "function" &&
+          DUNGEON.debugSpawnSummon(summonId);
+        showAbyssNotice(
+          ok
+            ? `召喚ユニット「${summonId}」を強制出現させました。`
+            : "ダンジョン探索中に実行してください。",
+          ok ? "Admin反映" : "実行不可",
+          !ok
+        );
+      });
+
+    document
+      .getElementById("adm-test-shape-fx")
+      ?.addEventListener("click", () => {
+        const shape =
+          document.getElementById("adm-fx-shape")?.value || "single";
+        const ok =
+          DUNGEON &&
+          typeof DUNGEON.debugTestShapeFx === "function" &&
+          DUNGEON.debugTestShapeFx(shape);
+        showAbyssNotice(
+          ok
+            ? `形状「${shape}」のFXテストを再生しました。`
+            : "ダンジョン探索中に実行してください。",
           ok ? "Admin反映" : "実行不可",
           !ok
         );
