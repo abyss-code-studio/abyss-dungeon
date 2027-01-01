@@ -2222,6 +2222,20 @@
       )
       .join("");
 
+    const renderEquipOpsHtml = (eq) => {
+      if (!eq || !Array.isArray(eq.randomOptions) || !eq.randomOptions.length) {
+        return "";
+      }
+      return `<div style="display:flex;flex-direction:column;gap:2px;margin-top:3px;padding-top:3px;border-top:1px solid rgba(255,255,255,0.08);">
+        ${eq.randomOptions
+          .map(
+            (op) =>
+              `<div style="font-size:9.5px;color:${op.isSpecial ? "#fde047" : "#a5b4fc"};">${op.isSpecial ? "★ " : "・"}${escapeHtml(op.label)}</div>`
+          )
+          .join("")}
+      </div>`;
+    };
+
     const slotsHtml = DATA.equipSlots
       .map((slot) => {
         const uid = curTarget.eqMap[slot];
@@ -2232,11 +2246,12 @@
         const isLocked = Boolean(item && item.is_locked);
         return `
         <div class="card-dark" style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-          <div>
+          <div style="min-width:0;flex:1;">
             <small style="color:#94a3b8;">${slot}</small>
             <div>
               <strong style="color:${rObj ? rObj.color : "#94a3b8"};">${item ? escapeHtml(item.name) + (item.enhance ? ` +${item.enhance}` : "") : "未装備"}</strong>
               ${item ? `<div style="font-size:10px;color:#cbd5e1;">攻+${item.atk} 防+${item.def} HP+${item.hp}</div>` : ""}
+              ${item ? renderEquipOpsHtml(item) : ""}
             </div>
           </div>
           ${
@@ -2316,6 +2331,7 @@
             <strong style="color:${rObj.color};">${escapeHtml(eq.name)}</strong> ${eq.enhance ? `+${eq.enhance}` : ""} <small>[${eq.slot} / ${rObj.name}]</small>
             ${isEq ? '<span style="font-size:9px;background:#f4cf72;color:#141008;font-weight:800;padding:1px 5px;border-radius:4px;margin-left:4px;">装備中</span>' : ""}
             <div style="font-size:10px;color:#94a3b8;">攻+${eq.atk} 防+${eq.def} HP+${eq.hp}</div>
+            ${renderEquipOpsHtml(eq)}
           </div>
           <div style="display:flex;gap:4px;align-items:center;flex-shrink:0;">
             <button type="button" class="btn-ghost-sm" data-eq-lock="${eq.uid}" title="保護ロック" style="padding:5px 7px;color:${isLocked ? "#facc15" : "#64748b"};border-color:${isLocked ? "rgba(250,204,21,0.65)" : "rgba(255,255,255,0.16)"};">${isLocked ? "★" : "☆"}</button>

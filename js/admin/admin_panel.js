@@ -411,6 +411,36 @@
           <div style="display:flex;flex-direction:column;gap:5px;">${slotRowsHtml}</div>
         </div>
 
+                <div class="card-dark" style="display:flex;flex-direction:column;gap:8px;">
+          <div class="field-label" style="color:#f4cf72;margin:0;">▼ OP・セット武具 付与設定（上の適用ボタンに反映）</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+            <label style="font-size:10.5px;">ランダムOP数
+              <select id="adm-op-count" class="input-abyss" style="padding:5px 4px;font-size:10.5px;">
+                <option value="0">0個（なし）</option>
+                <option value="1">1個</option>
+                <option value="2">2個</option>
+                <option value="3" selected>3個</option>
+              </select>
+            </label>
+            <label style="font-size:10.5px;">セット付与
+              <select id="adm-set-id" class="input-abyss" style="padding:5px 4px;font-size:10.5px;">
+                <option value="">なし（通常）</option>
+                <option value="set_abyss_endless">深淵の覇王 #1（エンドレス）</option>
+                ${(DATA.bossSets || [])
+                  .map(
+                    (bs) =>
+                      `<option value="${escapeHtml(bs.id)}">第${bs.chapter}章：${escapeHtml(bs.name)}</option>`
+                  )
+                  .join("")}
+              </select>
+            </label>
+          </div>
+          <label style="display:flex;justify-content:space-between;align-items:center;font-size:10.5px;">
+            <span>神話/深淵 特別枠OP（★）を1枠付与</span>
+            <input type="checkbox" id="adm-op-special" checked />
+          </label>
+        </div>
+
         <div class="card-dark" style="display:flex;flex-direction:column;gap:8px;">
           <div class="field-label" style="color:#f4cf72;margin:0;">▼ 鍛冶テストモード</div>
           <select id="adm-forge-mode" class="input-abyss">
@@ -419,6 +449,7 @@
             <option value="always_demote" ${dbg.forgeMode === "always_demote" ? "selected" : ""}>必ず失敗・降格</option>
           </select>
         </div>
+
       `;
     } else if (activeTab === "spirit") {
       const spiritOpts = DATA.spirits
@@ -857,9 +888,54 @@
         label = aLabelMap[armorType] || "鎧";
       }
 
+      const opCount = Math.max(
+        0,
+        Math.min(3, Number(document.getElementById("adm-op-count")?.value) || 0)
+      );
+      const wantSpecial = Boolean(
+        document.getElementById("adm-op-special")?.checked
+      );
+      const chosenSetId = document.getElementById("adm-set-id")?.value || "";
+      const randomOptions = [];
+      const opPool = Array.isArray(DATA.randomOptions24)
+        ? DATA.randomOptions24
+        : [];
+      const usedOpIds = new Set();
+      for (let i = 0; i < opCount && opPool.length > 0; i++) {
+        const cand = opPool[Math.floor(Math.random() * opPool.length)];
+        if (usedOpIds.has(cand.id)) continue;
+        usedOpIds.add(cand.id);
+        const val =
+          cand.min + Math.floor(Math.random() * (cand.max - cand.min + 1));
+        randomOptions.push({
+          id: cand.id,
+          label: cand.label.replace("X", String(val)),
+          value: val,
+          isSpecial: false
+        });
+      }
+      if (
+        wantSpecial &&
+        Array.isArray(DATA.specialOpRunes) &&
+        DATA.specialOpRunes.length > 0
+      ) {
+        const sp =
+          DATA.specialOpRunes[
+            Math.floor(Math.random() * DATA.specialOpRunes.length)
+          ];
+        randomOptions.push({
+          id: sp.id,
+          label: sp.label,
+          value: 1,
+          isSpecial: true
+        });
+      }
+
       const eq = {
         uid,
-        name: `[検証] ${rObj.name}の${label}`,
+        name: chosenSetId
+          ? `[検証] ${(DATA.bossSets || []).find((b) => b.id === chosenSetId)?.name || "深淵の覇王 #1"}・${label}`
+          : `[検証] ${rObj.name}の${label}`,
         slot,
         rarity,
         enhance: enh,
@@ -870,7 +946,10 @@
         hands,
         shieldType,
         isStaff,
-        armorType
+        armorType,
+        setId: chosenSetId || null,
+        setSerial: chosenSetId === "set_abyss_endless" ? 1 : null,
+        randomOptions
       };
       cur.equips.push(eq);
       cur.player.equipment[slot] = uid;
