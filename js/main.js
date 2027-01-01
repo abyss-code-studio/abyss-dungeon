@@ -35,6 +35,18 @@
       .replace(/>/g, "&gt;");
   }
 
+  // v3.0 共通スキル区分バッジ（パッシブ／通常スキル／特殊技／奥義）
+  function renderSkillCategoryBadge(catKey) {
+    const map = {
+      passive: { cls: "passive", label: "パッシブ" },
+      normal: { cls: "normal", label: "通常スキル" },
+      special: { cls: "special", label: "特殊技" },
+      ult: { cls: "ult", label: "奥義" }
+    };
+    const m = map[catKey] || map.normal;
+    return `<span class="skill-cat-badge ${m.cls}">${m.label}</span>`;
+  }
+
   // 属性・状態異常・バフ/デバフの共通アイコン（バッジ）生成ヘルパー
   function renderTagBadge(label, bg, color = "#fff") {
     return `<span style="display:inline-block;font-size:9px;font-weight:800;padding:1px 5px;border-radius:4px;background:${bg};color:${color};margin-right:3px;vertical-align:middle;">${escapeHtml(label)}</span>`;
@@ -183,6 +195,193 @@
     } else if (screenId === "screen-dungeon") {
       if (SOUND) SOUND.playBgm("dungeon");
     }
+  }
+
+  const ASSET_BUNDLE_VERSION = "v3.0.0";
+  const ASSET_DOWNLOAD_KEY = "abyss_asset_bundle_ver";
+  const OPENING_CLIPS = [
+    "assets/video/op_cut1_fall.mp4",
+    "assets/video/op_cut2_meet.mp4",
+    "assets/video/op_cut3_camp.mp4",
+    "assets/video/op_cut4_dungeon.mp4",
+    "assets/video/op_cut5_finish.mp4"
+  ];
+
+  function setTitleLoginLocked(locked) {
+    ["btn-start-game", "btn-continue-game"].forEach((id) => {
+      const btn = document.getElementById(id);
+      if (!btn) return;
+      btn.disabled = Boolean(locked);
+      btn.classList.toggle("is-dl-locked", Boolean(locked));
+    });
+  }
+
+  function getDownloadTargets() {
+    const targets = [
+      "./css/style.css",
+      "./js/config.js",
+      "./js/data.js",
+      "./js/state.js",
+      "./js/dungeon.js",
+      "./js/forge_gacha.js",
+      "./js/main.js",
+      "assets/img/bg_title.webp",
+      "assets/img/bg_camp.webp",
+      "assets/img/logo_title_abyss.webp",
+      "assets/img/fx_gacha_portal.webp",
+      "assets/img/gacha_aurora_rainbow.webp",
+      "assets/img/gacha_pillar_rainbow_gold.webp"
+    ];
+    (DATA.biomes || []).forEach((b) => {
+      if (Array.isArray(b.imgs)) {
+        b.imgs.forEach((p) => {
+          if (p) targets.push(p);
+        });
+      }
+    });
+    (DATA.bosses || []).forEach((b) => {
+      if (b.img) targets.push(b.img);
+    });
+    return Array.from(new Set(targets));
+  }
+
+  async function ensureAssetsDownloaded(forceUpdate = false) {
+    const ov = document.getElementById("asset-download-overlay");
+    const bar = document.getElementById("asset-dl-bar-fill");
+    const statusEl = document.getElementById("asset-dl-status");
+    const titleEl = document.getElementById("asset-dl-title");
+    if (!ov || !bar || !statusEl) return;
+
+    let savedVer = "";
+    try {
+      savedVer = localStorage.getItem(ASSET_DOWNLOAD_KEY) || "";
+    } catch (_) {}
+
+    if (!forceUpdate && savedVer === ASSET_BUNDLE_VERSION) {
+      setTitleLoginLocked(false);
+      return;
+    }
+
+    setTitleLoginLocked(true);
+    if (titleEl) {
+      titleEl.textContent = savedVer
+        ? "アップデートデータをダウンロード中"
+        : "初回データをダウンロード中";
+    }
+    ov.classList.remove("hidden");
+
+    const list = getDownloadTargets();
+    const total = list.length;
+    let done = 0;
+
+    const updateProgress = () => {
+      const pct = total > 0 ? Math.round((done / total) * 100) : 100;
+      bar.style.width = `${pct}%`;
+      statusEl.textContent = `${done} / ${total} (${pct}%)`;
+    };
+    updateProgress();
+
+    const concurrency = 6;
+    let cursor = 0;
+    const worker = async () => {
+      while (cursor < total) {
+        const idx = cursor++;
+        const url = list[idx];
+        try {
+          await fetch(url, { cache: "no-cache" });
+        } catch (_) {}
+        done += 1;
+        updateProgress();
+      }
+    };
+    await Promise.all(
+      Array.from({ length: Math.min(concurrency, total) }, worker)
+    );
+
+    try {
+      localStorage.setItem(ASSET_DOWNLOAD_KEY, ASSET_BUNDLE_VERSION);
+    } catch (_) {}
+    setTitleLoginLocked(false);
+    ov.classList.add("hidden");
+  }
+
+  let openingPlaying = false;
+  let openingOnComplete = null;
+  let openingClipIdx = 0;
+  let openingBgmAudio = null;
+
+  function stopOpeningMovie() {
+    openingPlaying = false;
+    const ov = document.getElementById("opening-movie-overlay");
+    const video = document.getElementById("opening-movie-video");
+    if (video) {
+      video.onended = null;
+      video.onerror = null;
+      video.pause();
+      video.removeAttribute("src");
+      video.load();
+    }
+    if (openingBgmAudio) {
+      openingBgmAudio.pause();
+      openingBgmAudio.currentTime = 0;
+      openingBgmAudio = null;
+    }
+    if (ov) ov.classList.add("hidden");
+  }
+
+  function playOpeningMovie(onComplete) {
+    const ov = document.getElementById("opening-movie-overlay");
+    const video = document.getElementById("opening-movie-video");
+    if (!ov || !video) {
+      if (typeof onComplete === "function") onComplete();
+      return;
+    }
+    stopOpeningMovie();
+    openingPlaying = true;
+    openingOnComplete = onComplete || null;
+    openingClipIdx = 0;
+    ov.classList.remove("hidden");
+
+    const st = STATE.get();
+    if (st && st.settings && st.settings.soundEnabled !== false) {
+      try {
+        openingBgmAudio = new Audio("assets/bgm/bgm_opening.mp3");
+        openingBgmAudio.volume = st.settings.bgmVolume ?? 0.7;
+        openingBgmAudio.play().catch(() => {});
+      } catch (_) {}
+    }
+
+    const finishOp = () => {
+      const cb = openingOnComplete;
+      openingOnComplete = null;
+      stopOpeningMovie();
+      if (typeof cb === "function") cb();
+    };
+
+    const playNextClip = () => {
+      if (!openingPlaying) return;
+      if (openingClipIdx >= OPENING_CLIPS.length) {
+        finishOp();
+        return;
+      }
+      const clipPath = OPENING_CLIPS[openingClipIdx++];
+      video.src = clipPath;
+      video.onended = playNextClip;
+      video.onerror = playNextClip;
+      video.play().catch(() => {
+        setTimeout(playNextClip, 600);
+      });
+    };
+
+    const skipBtn = document.getElementById("btn-opening-skip");
+    if (skipBtn) {
+      skipBtn.onclick = (e) => {
+        e.stopPropagation();
+        finishOp();
+      };
+    }
+
+    playNextClip();
   }
 
   function startSplashSequence() {
@@ -645,6 +844,7 @@
   function isReminiscenceUnlocked(itemKey) {
     const st = STATE.get();
     const rem = st.progress.reminiscenceCleared || {};
+    if (itemKey === "opening") return true;
     if (itemKey === "prologue") return Boolean(rem.prologue || st.created);
     if (itemKey.startsWith("ch_")) {
       const ch = parseInt(itemKey.replace("ch_", ""), 10);
@@ -675,6 +875,10 @@
       openSettingsModal();
     };
     closeModal();
+    if (itemKey === "opening") {
+      playOpeningMovie(returnToSettings);
+      return;
+    }
     if (itemKey === "prologue") {
       playStorySequence(
         "回想：プロローグ",
@@ -786,6 +990,7 @@
 
   function openReminiscenceModal() {
     const entries = [
+      { key: "opening", label: "オープニングムービー" },
       { key: "prologue", label: "プロローグ" },
       { key: "ch_1", label: "第1章クリア後" },
       { key: "ch_2", label: "第2章クリア後" },
@@ -1650,7 +1855,9 @@
           showScreen("screen-top");
           openAdminModal();
         };
-        if (key === "prologue") {
+        if (key === "opening") {
+          playOpeningMovie(returnToAdmin);
+        } else if (key === "prologue") {
           playStorySequence(
             "ADMIN：プロローグ",
             DATA.prologueStory,
@@ -4079,106 +4286,236 @@
     });
   }
 
-  // 全画面ガチャ演出再生（★3虹・★4虹金・プレミアム5種・昇格3種・スキップ対応）
-  function playGachaCinema(maxStar, forcePremKey, forcePromoKey, onDone) {
+  // v3.0 ガチャ6画面遷移演出（1:扉＋回転渦 → 2:渦動画 → 3:義の間動画 → 4:魂タップ＆鎖昇格 → 5:★1〜★4確定＆プレミアム）
+  function playGachaCinema(
+    maxStar,
+    forcePremKey,
+    forcePromoKey,
+    onDone,
+    options = {}
+  ) {
     let overlay = document.getElementById("gacha-cinema-overlay");
     if (overlay) overlay.remove();
 
     overlay = document.createElement("div");
     overlay.id = "gacha-cinema-overlay";
     overlay.className = "gacha-cinema-overlay";
-
-    const premMap = {
-      blackout: {
-        img: "assets/img/gacha_prem_blackout.webp",
-        se: "gacha_blackout",
-        label: "―― ぷちゅーん …… 深淵の核が覚醒！"
-      },
-      shatter: {
-        img: "assets/img/gacha_prem_shatter.webp",
-        se: "gacha_shatter",
-        label: "空間破砕！ 極致の召喚門が割れた！"
-      },
-      freeze: {
-        img: "assets/img/gacha_prem_freeze.webp",
-        se: "gacha_freeze",
-        label: "時よ止まれ…… 深淵の鐘が鳴り響く！"
-      },
-      dragon: {
-        img: "assets/img/gacha_prem_dragon.webp",
-        se: "gacha_mythic",
-        label: "深淵の骨竜 降臨―― 咆哮せよ！"
-      },
-      abyss_eye: {
-        img: "assets/img/gacha_prem_abyss_eye.webp",
-        se: "gacha_mythic",
-        label: "双月蝕・深淵の魔眼 開眼――！"
-      }
-    };
-
-    const chosenPrem =
-      forcePremKey && premMap[forcePremKey]
-        ? premMap[forcePremKey]
-        : maxStar >= 4 && Math.random() < 0.65
-          ? premMap[Object.keys(premMap)[Math.floor(Math.random() * 5)]]
-          : null;
-
-    const beamImg =
-      maxStar >= 4
-        ? "assets/img/gacha_pillar_rainbow_gold.webp"
-        : maxStar === 3
-          ? "assets/img/gacha_aurora_rainbow.webp"
-          : "";
-
-    const captionText = chosenPrem
-      ? chosenPrem.label
-      : maxStar >= 4
-        ? "✦ 神話級・虹金降臨！ ✦"
-        : maxStar === 3
-          ? "◆ 虹色オーロラ顕現！ ◆"
-          : maxStar === 2
-            ? "蒼銀の魔力が高まる……"
-            : "深淵の魂が応える……";
-
     overlay.innerHTML = `
       <button type="button" class="gacha-cinema-skip" id="btn-gacha-skip">スキップ ≫</button>
-      <div class="gacha-cinema-stage">
-        <img class="gacha-cinema-portal" src="assets/img/fx_gacha_portal.webp" alt="" onerror="this.style.display='none'" />
-        ${beamImg ? `<img class="gacha-cinema-beam" src="${beamImg}" alt="" onerror="this.style.display='none'" />` : ""}
-        ${chosenPrem ? `<img class="gacha-cinema-prem" src="${chosenPrem.img}" alt="" onerror="this.style.display='none'" />` : ""}
-        ${forcePromoKey === "chain" ? `<img class="gacha-cinema-chain" src="assets/img/gacha_promo_chain.webp" alt="" onerror="this.style.display='none'" />` : ""}
-        <div class="gacha-cinema-caption">${escapeHtml(captionText)}</div>
-      </div>
+      <div class="gacha-cinema-stage" id="gacha-cinema-stage"></div>
     `;
     document.body.appendChild(overlay);
 
-    if (SOUND) {
-      SOUND.playSe("gacha_start");
-      if (chosenPrem) {
-        setTimeout(() => SOUND.playSe(chosenPrem.se), 380);
-      } else if (maxStar >= 4) {
-        setTimeout(() => SOUND.playSe("gacha_mythic"), 420);
-      } else if (maxStar === 3) {
-        setTimeout(() => SOUND.playSe("gacha_rainbow"), 420);
-      }
-    }
-
+    const stage = document.getElementById("gacha-cinema-stage");
     let finished = false;
+    const timers = [];
+    const safeTimeout = (fn, ms) => {
+      const id = setTimeout(() => {
+        if (!finished) fn();
+      }, ms);
+      timers.push(id);
+      return id;
+    };
+
     const finish = () => {
       if (finished) return;
       finished = true;
-      clearTimeout(timer);
+      timers.forEach((id) => clearTimeout(id));
       overlay.remove();
       if (typeof onDone === "function") onDone();
     };
-    const timer = setTimeout(
-      finish,
-      chosenPrem ? 3200 : maxStar >= 3 ? 2500 : 1800
-    );
+
     document
       .getElementById("btn-gacha-skip")
       ?.addEventListener("click", finish);
+
+    const playVideoStep = (src, fallbackMs, nextFn) => {
+      if (finished || !stage) return;
+      stage.innerHTML = `<video class="gacha-cinema-video" playsinline autoplay muted preload="auto" src="${src}"></video>`;
+      const v = stage.querySelector("video");
+      let stepped = false;
+      const goNext = () => {
+        if (stepped || finished) return;
+        stepped = true;
+        if (v) {
+          v.onended = null;
+          v.onerror = null;
+          v.pause();
+        }
+        nextFn();
+      };
+      if (v) {
+        v.onended = goNext;
+        v.onerror = goNext;
+        v.play().catch(() => safeTimeout(goNext, fallbackMs));
+        safeTimeout(goNext, fallbackMs + 1200);
+      } else {
+        safeTimeout(goNext, fallbackMs);
+      }
+    };
+
+    const runStep5Confirm = (promotedByChain) => {
+      if (finished || !stage) return;
+      const premMap = {
+        blackout: {
+          img: "assets/img/gacha_prem_blackout.webp",
+          se: "gacha_blackout",
+          label: "―― ぷちゅーん …… 深淵の核が覚醒！"
+        },
+        shatter: {
+          img: "assets/img/gacha_prem_shatter.webp",
+          se: "gacha_shatter",
+          label: "空間破砕！ 極致の召喚門が割れた！"
+        },
+        freeze: {
+          img: "assets/img/gacha_prem_freeze.webp",
+          se: "gacha_freeze",
+          label: "時よ止まれ…… 深淵の鐘が鳴り響く！"
+        },
+        dragon: {
+          img: "assets/img/gacha_prem_dragon.webp",
+          se: "gacha_mythic",
+          label: "深淵の骨竜 降臨―― 咆哮せよ！"
+        },
+        abyss_eye: {
+          img: "assets/img/gacha_prem_abyss_eye.webp",
+          se: "gacha_mythic",
+          label: "双月蝕・深淵の魔眼 開眼――！"
+        }
+      };
+
+      const chosenPrem =
+        forcePremKey && premMap[forcePremKey]
+          ? premMap[forcePremKey]
+          : maxStar >= 4 && Math.random() < 0.65
+            ? premMap[Object.keys(premMap)[Math.floor(Math.random() * 5)]]
+            : null;
+
+      const beamImg =
+        maxStar >= 4
+          ? "assets/img/gacha_pillar_rainbow_gold.webp"
+          : maxStar === 3
+            ? "assets/img/gacha_aurora_rainbow.webp"
+            : "";
+
+      const auraHtml =
+        maxStar <= 2
+          ? `<div class="gacha-confirm-aura star-${maxStar}"></div>`
+          : "";
+
+      const captionText = chosenPrem
+        ? chosenPrem.label
+        : maxStar >= 4
+          ? "✦ 神話級・虹金降臨！ ✦"
+          : maxStar === 3
+            ? "◆ 虹色オーロラ顕現！ ◆"
+            : maxStar === 2
+              ? "◆ 蒼紫の英霊共鳴！ ◆"
+              : "深淵の魂が応える……";
+
+      const showChain = forcePromoKey === "chain" || promotedByChain;
+
+      stage.innerHTML = `
+        <img class="gacha-hall-bg" src="assets/img/gacha_bg_hall.webp" alt="" onerror="this.style.display='none'" />
+        ${auraHtml}
+        ${beamImg ? `<img class="gacha-cinema-beam" src="${beamImg}" alt="" onerror="this.style.display='none'" />` : ""}
+        ${chosenPrem ? `<img class="gacha-cinema-prem" src="${chosenPrem.img}" alt="" onerror="this.style.display='none'" />` : ""}
+        ${showChain ? `<img class="gacha-cinema-chain" src="assets/img/gacha_promo_chain.webp" alt="" onerror="this.style.display='none'" />` : ""}
+        <div class="gacha-cinema-caption">${escapeHtml(captionText)}</div>
+      `;
+
+      if (SOUND) {
+        if (chosenPrem) {
+          safeTimeout(() => SOUND.playSe(chosenPrem.se), 240);
+        } else if (maxStar >= 4) {
+          safeTimeout(() => SOUND.playSe("gacha_mythic"), 260);
+        } else if (maxStar === 3) {
+          safeTimeout(() => SOUND.playSe("gacha_rainbow"), 260);
+        } else if (maxStar === 2) {
+          safeTimeout(() => SOUND.playSe("gacha_rare"), 240);
+        } else {
+          safeTimeout(() => SOUND.playSe("chest"), 240);
+        }
+      }
+      safeTimeout(finish, chosenPrem ? 2400 : maxStar >= 3 ? 1900 : 1400);
+    };
+
+    const runStep4SoulTouch = () => {
+      if (finished || !stage) return;
+      const shouldPromote =
+        options.forceSoulPromo === true ||
+        forcePromoKey === "chain" ||
+        (maxStar >= 3 && Math.random() < 0.35);
+      const initTier = shouldPromote ? Math.max(1, maxStar - 1) : maxStar;
+
+      stage.innerHTML = `
+        <img class="gacha-hall-bg" src="assets/img/gacha_bg_hall.webp" alt="" onerror="this.style.display='none'" />
+        <div class="gacha-soul-stage" id="gacha-soul-touch">
+          <div class="gacha-soul-orb-wrap tier-${initTier}" id="gacha-soul-orb-wrap">
+            <img class="gacha-soul-orb-img" src="assets/img/gacha_soul_orb.webp" alt="英霊の魂" onerror="this.style.display='none'" />
+          </div>
+          <div class="gacha-soul-hint" id="gacha-soul-hint">英霊の魂をタップ！</div>
+        </div>
+      `;
+
+      let touched = false;
+      const handleTouch = () => {
+        if (touched || finished) return;
+        touched = true;
+        const orb = document.getElementById("gacha-soul-orb-wrap");
+        const hint = document.getElementById("gacha-soul-hint");
+        if (SOUND) SOUND.playSe("click");
+
+        if (shouldPromote && orb) {
+          orb.classList.remove(`tier-${initTier}`);
+          orb.classList.add(`tier-${maxStar}`, "promoted");
+          if (hint) hint.textContent = "✦ 封印鎖が砕け、魂が昇格！！ ✦";
+          stage.insertAdjacentHTML(
+            "beforeend",
+            `<img class="gacha-cinema-chain" src="assets/img/gacha_promo_chain.webp" alt="" onerror="this.style.display='none'" />`
+          );
+          if (SOUND) SOUND.playSe("gacha_shatter");
+          safeTimeout(() => runStep5Confirm(true), 850);
+        } else {
+          if (orb) orb.classList.add("promoted");
+          safeTimeout(() => runStep5Confirm(false), 320);
+        }
+      };
+
+      document
+        .getElementById("gacha-soul-touch")
+        ?.addEventListener("click", handleTouch);
+      safeTimeout(handleTouch, 3000);
+    };
+
+    const runStep1GateIntro = () => {
+      if (finished || !stage) return;
+      stage.innerHTML = `
+        <img class="gacha-hall-bg" src="assets/img/gacha_bg_gate.webp" alt="" onerror="this.style.display='none'" />
+        <button type="button" class="gacha-gate-dive-btn" id="btn-gacha-gate-dive">深淵に潜る</button>
+      `;
+      let dived = false;
+      const startDive = () => {
+        if (dived || finished) return;
+        dived = true;
+        if (SOUND) SOUND.playSe("click");
+        playVideoStep("assets/video/gacha_cut2_vortex.mp4", 1500, () => {
+          playVideoStep(
+            "assets/video/gacha_cut3_hall.mp4",
+            2000,
+            runStep4SoulTouch
+          );
+        });
+      };
+      document
+        .getElementById("btn-gacha-gate-dive")
+        ?.addEventListener("click", startDive);
+    };
+
+    if (SOUND) SOUND.playSe("gacha_start");
+    runStep1GateIntro();
   }
+
   window.ABYSS_PLAY_GACHA_CINEMA = playGachaCinema;
 
   function openBestiaryModal() {
@@ -4631,7 +4968,10 @@
         splashTimer = null;
       }
       if (SOUND) SOUND.playSe("click");
-      showScreen("screen-title");
+      playOpeningMovie(async () => {
+        showScreen("screen-title");
+        await ensureAssetsDownloaded(false);
+      });
     });
 
     document.getElementById("btn-start-game")?.addEventListener("click", () => {

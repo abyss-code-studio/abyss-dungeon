@@ -51,6 +51,7 @@
         cleared: false,
         clearedChapters: [],
         reminiscenceCleared: {
+          opening: true,
           prologue: false,
           chapters: {},
           ending: false,
@@ -212,23 +213,71 @@
       Number(merged.progress.floor) || 1
     );
 
-    // Step 2-B: スキル4枠＋奥義1枠＆3マイセットの自動補完
+    // Step 2-B / v3.0: スキル4枠（技1〜3＝通常、技4＝特殊）＋奥義1枠＆3マイセットの自動補完・正規化
+    const getSkillCategoryForNorm = (sk) => {
+      if (!sk) return "normal";
+      const t = String(sk.type || "");
+      if (t.includes("極意") || t === "奥義") return "ult";
+      if (
+        t.includes("奥義") ||
+        t.includes("禁呪") ||
+        t.includes("神聖") ||
+        t === "特殊"
+      )
+        return "special";
+      return "normal";
+    };
+    const normalizeSkillSetEntry = (entry, job) => {
+      const tree = (job && job.skillTree) || [];
+      const normals = tree
+        .filter((s) => getSkillCategoryForNorm(s) === "normal")
+        .map((s) => s.name);
+      const specials = tree
+        .filter((s) => getSkillCategoryForNorm(s) === "special")
+        .map((s) => s.name);
+      const ults = tree
+        .filter((s) => getSkillCategoryForNorm(s) === "ult")
+        .map((s) => s.name);
+      const fallbackNormals = normals.length
+        ? normals
+        : [(job && job.skills && job.skills[0]) || "通常技1"];
+      const fallbackSpecial = specials[0] || fallbackNormals[0];
+      const fallbackUlt = ults[0] || fallbackSpecial;
+
+      const acts = Array.isArray(entry && entry.activeIds)
+        ? entry.activeIds.slice(0, 4)
+        : [];
+      const n0 =
+        acts[0] && normals.includes(acts[0])
+          ? acts[0]
+          : fallbackNormals[0] || "";
+      const n1 =
+        acts[1] && normals.includes(acts[1])
+          ? acts[1]
+          : fallbackNormals[1] || fallbackNormals[0] || "";
+      const n2 =
+        acts[2] && normals.includes(acts[2])
+          ? acts[2]
+          : fallbackNormals[2] || fallbackNormals[0] || "";
+      const sp =
+        acts[3] && specials.includes(acts[3]) ? acts[3] : fallbackSpecial;
+      const ul =
+        entry && entry.ultimateId && ults.includes(entry.ultimateId)
+          ? entry.ultimateId
+          : fallbackUlt;
+
+      return {
+        name: (entry && entry.name) || "セット",
+        activeIds: [n0, n1, n2, sp],
+        ultimateId: ul
+      };
+    };
     const defaultSkillSets = () => {
       const job = getJob(merged.player.jobId);
-      const tree = (job && job.skillTree) || [];
-      const pickName = (idx, fallback) =>
-        tree[idx] ? tree[idx].name : fallback;
-      const base4 = [
-        pickName(0, (job && job.skills && job.skills[0]) || "通常技1"),
-        pickName(1, (job && job.skills && job.skills[1]) || "通常技2"),
-        pickName(2, pickName(0, "通常技3")),
-        pickName(3, pickName(1, "通常技4"))
-      ];
-      const ult = pickName(7, pickName(3, "奥義"));
       return [
-        { name: "雑魚掃討", activeIds: base4.slice(), ultimateId: ult },
-        { name: "ボス特化", activeIds: base4.slice(), ultimateId: ult },
-        { name: "耐久・回復", activeIds: base4.slice(), ultimateId: ult }
+        normalizeSkillSetEntry({ name: "雑魚掃討" }, job),
+        normalizeSkillSetEntry({ name: "ボス特化" }, job),
+        normalizeSkillSetEntry({ name: "耐久・回復" }, job)
       ];
     };
     if (
@@ -236,7 +285,13 @@
       merged.player.skillSets.length < 3
     ) {
       merged.player.skillSets = defaultSkillSets();
+    } else {
+      const curJob = getJob(merged.player.jobId);
+      merged.player.skillSets = merged.player.skillSets
+        .slice(0, 3)
+        .map((s) => normalizeSkillSetEntry(s, curJob));
     }
+
     merged.player.activeSkillSetIndex = Math.max(
       0,
       Math.min(2, Number(merged.player.activeSkillSetIndex) || 0)

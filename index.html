@@ -931,6 +931,36 @@
         <div id="lightbox-stage" class="lightbox-stage"></div>
         <div class="lightbox-hint">画面タップで閉じる</div>
       </div>
+      <!-- ==================== 9. オープニングムービー再生オーバーレイ（v3.0） ==================== -->
+      <div id="opening-movie-overlay" class="opening-movie-overlay hidden">
+        <button type="button" id="btn-opening-skip" class="opening-skip-btn">
+          スキップ ≫
+        </button>
+        <video
+          id="opening-movie-video"
+          class="opening-movie-video"
+          playsinline
+          preload="auto"
+        ></video>
+      </div>
+
+      <!-- ==================== 10. 初回・更新データダウンロード進捗オーバーレイ（v3.0） ==================== -->
+      <div id="asset-download-overlay" class="asset-download-overlay hidden">
+        <div class="asset-download-card">
+          <div class="asset-dl-badge">DATA UPDATE</div>
+          <h4 id="asset-dl-title" class="asset-dl-title">
+            最新データをダウンロードしています
+          </h4>
+          <p id="asset-dl-desc" class="asset-dl-desc">
+            快適なプレイのため、ゲームアセットを取得中です。<br />
+            完了するまでこのままお待ちください。
+          </p>
+          <div class="asset-dl-bar-wrap">
+            <div id="asset-dl-bar-fill" class="asset-dl-bar-fill"></div>
+          </div>
+          <div id="asset-dl-status" class="asset-dl-status">0 / 0 (0%)</div>
+        </div>
+      </div>
 
       <!-- ==================== 8. 中央強調通知・確認パネル（alert代替） ==================== -->
       <div id="abyss-notice-overlay" class="abyss-notice-overlay hidden">

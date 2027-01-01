@@ -479,15 +479,19 @@
         <div class="card-dark" style="display:flex;flex-direction:column;gap:6px;">
           <div class="field-label" style="color:#f4cf72;margin:0;">▼ ガチャ演出・プレミアム強制テスト</div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;">
-            <button type="button" class="btn-ghost-sm" data-adm-gacha-fx="s3">★3 虹オーロラ</button>
-            <button type="button" class="btn-primary-sm" data-adm-gacha-fx="s4">★4 虹金光柱</button>
+          <button type="button" class="btn-ghost-sm" data-adm-gacha-fx="s1">★1 通常（青白）</button>
+          <button type="button" class="btn-ghost-sm" data-adm-gacha-fx="s2">★2 蒼紫波動</button>
+          <button type="button" class="btn-ghost-sm" data-adm-gacha-fx="s3">★3 虹オーロラ</button>
+          <button type="button" class="btn-primary-sm" data-adm-gacha-fx="s4">★4 虹金光柱</button>
             <button type="button" class="btn-ghost-sm" data-adm-gacha-fx="blackout">ぷちゅーん演出</button>
             <button type="button" class="btn-ghost-sm" data-adm-gacha-fx="shatter">画面割れ破壊</button>
             <button type="button" class="btn-ghost-sm" data-adm-gacha-fx="freeze">フリーズ時止め</button>
             <button type="button" class="btn-ghost-sm" data-adm-gacha-fx="dragon">骨竜降臨</button>
             <button type="button" class="btn-ghost-sm" data-adm-gacha-fx="abyss_eye">深淵の魔眼</button>
             <button type="button" class="btn-ghost-sm" data-adm-gacha-fx="chain">昇格・封印鎖破砕</button>
+            <button type="button" class="btn-primary-sm" data-adm-gacha-fx="soul_promo" style="grid-column:1 / -1;">6画面フル＋魂昇格テスト（★4）</button>
           </div>
+
         </div>
       `;
     } else if (activeTab === "story") {
@@ -508,7 +512,9 @@
         <div class="card-dark" style="display:flex;flex-direction:column;gap:8px;">
           <div class="field-label" style="color:#f4cf72;margin:0;">▼ ストーリー・エンドロール即時再生</div>
           <select id="adm-story-select" class="input-abyss">
+            <option value="opening">オープニングムービー</option>
             <option value="prologue">プロローグ</option>
+
             ${chOpts}
             <option value="ending">第10章エンディング</option>
             <option value="endroll">エンドロール</option>
@@ -1042,10 +1048,16 @@
         const key = btn.dataset.admGachaFx;
         if (typeof window.ABYSS_PLAY_GACHA_CINEMA !== "function") return;
         closeModal();
-        if (key === "s3") window.ABYSS_PLAY_GACHA_CINEMA(3, null, null);
+        if (key === "s1") window.ABYSS_PLAY_GACHA_CINEMA(1, null, null);
+        else if (key === "s2") window.ABYSS_PLAY_GACHA_CINEMA(2, null, null);
+        else if (key === "s3") window.ABYSS_PLAY_GACHA_CINEMA(3, null, null);
         else if (key === "s4") window.ABYSS_PLAY_GACHA_CINEMA(4, null, null);
         else if (key === "chain")
           window.ABYSS_PLAY_GACHA_CINEMA(4, null, "chain");
+        else if (key === "soul_promo")
+          window.ABYSS_PLAY_GACHA_CINEMA(4, null, null, null, {
+            forceSoulPromo: true
+          });
         else window.ABYSS_PLAY_GACHA_CINEMA(4, key, null);
       });
     });

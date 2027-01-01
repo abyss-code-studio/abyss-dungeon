@@ -1,20 +1,24 @@
 /* =========================================================
    abyss -深淵のダンジョン- Service Worker (PWAオフライン＆キャッシュ管理)
 ========================================================= */
-const CACHE_NAME = "abyss-dungeon-cache-v1.0.0";
+const CACHE_NAME = "abyss-dungeon-cache-v3.0.0";
 const CORE_ASSETS = [
   "./",
   "./index.html",
   "./manifest.json",
   "./css/style.css",
+  "./js/lib/pixi.min.js",
   "./js/config.js",
   "./js/core/storage.js",
   "./js/core/transfer.js",
+  "./js/core/vfx.js",
+  "./js/core/skill_fx.js",
   "./js/data.js",
   "./js/sound.js",
   "./js/state.js",
   "./js/forge_gacha.js",
   "./js/dungeon.js",
+  "./js/admin/admin_panel.js",
   "./js/main.js"
 ];
 
@@ -44,8 +48,13 @@ self.addEventListener("fetch", (event) => {
   const req = event.request;
   const url = new URL(req.url);
 
-  // 引継ぎAPIなどPOST通信や外部URLはキャッシュせずそのまま通信
-  if (req.method !== "GET" || url.pathname.startsWith("/api/")) {
+  // 引継ぎAPIなどPOST通信・外部URL・動画ファイル（OP/ガチャMP4）はキャッシュせずストリーミング通信
+  if (
+    req.method !== "GET" ||
+    url.pathname.startsWith("/api/") ||
+    url.pathname.includes("/assets/video/") ||
+    url.pathname.endsWith(".mp4")
+  ) {
     return;
   }
 
