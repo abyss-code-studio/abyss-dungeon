@@ -264,10 +264,119 @@
       20,
       Math.round((40 + item.enhance * 50) * rObj.mult)
     );
+    const gainedShards = item.setId ? 1 : 0;
     st.equips.splice(idx, 1);
     st.currencies.stones += gainedStones;
     st.currencies.gold += gainedGold;
-    return { gainedStones, gainedGold, name: item.name };
+    if (gainedShards > 0) {
+      st.currencies.abyssShards =
+        (st.currencies.abyssShards || 0) + gainedShards;
+    }
+    return { gainedStones, gainedGold, gainedShards, name: item.name };
+  }
+
+  function rerollEquipOption(uid, opIndex) {
+    const st = STATE.get();
+    const item = st.equips.find((e) => e.uid === uid);
+    if (!item) return { ok: false, msg: "装備が見つかりません" };
+    if (!Array.isArray(item.randomOptions) || !item.randomOptions[opIndex]) {
+      return { ok: false, msg: "再抽選できるOPがありません" };
+    }
+    const costStones = 15;
+    if ((st.currencies.stones || 0) < costStones) {
+      return {
+        ok: false,
+        msg: `錬成石が不足しています（必要：${costStones}個）`
+      };
+    }
+    const pool = Array.isArray(DATA.randomOptions24)
+      ? DATA.randomOptions24
+      : [];
+    if (!pool.length) return { ok: false, msg: "OPマスタがありません" };
+    const cand = pool[Math.floor(Math.random() * pool.length)];
+    const val =
+      cand.min + Math.floor(Math.random() * (cand.max - cand.min + 1));
+    st.currencies.stones -= costStones;
+    item.randomOptions[opIndex] = {
+      id: cand.id,
+      label: cand.label.replace("X", String(val)),
+      value: val,
+      isSpecial: false
+    };
+    return {
+      ok: true,
+      msg: `OPを再抽選しました：${item.randomOptions[opIndex].label}`
+    };
+  }
+
+  function craftAbyssSetEquip(slot) {
+    const st = STATE.get();
+    const costShards = 5;
+    if ((st.currencies.abyssShards || 0) < costShards) {
+      return {
+        ok: false,
+        msg: `深淵の欠片が不足しています（必要：${costShards}個）`
+      };
+    }
+    const validSlot = (DATA.equipSlots || []).includes(slot) ? slot : "武器";
+    const floorNum = Math.max(
+      101,
+      Number(st.progress && st.progress.maxFloor) || 101
+    );
+    const serial = Math.max(1, Math.floor((floorNum - 101) / 10) + 1);
+    const ch = Math.max(1, Number(st.progress && st.progress.chapter) || 10);
+    const pool = Array.isArray(DATA.randomOptions24)
+      ? DATA.randomOptions24
+      : [];
+    const ops = [];
+    for (let i = 0; i < 3 && pool.length > 0; i++) {
+      const cand = pool[Math.floor(Math.random() * pool.length)];
+      const val =
+        cand.min + Math.floor(Math.random() * (cand.max - cand.min + 1));
+      ops.push({
+        id: cand.id,
+        label: cand.label.replace("X", String(val)),
+        value: val,
+        isSpecial: false
+      });
+    }
+    if (Array.isArray(DATA.specialOpRunes) && DATA.specialOpRunes.length) {
+      const sp =
+        DATA.specialOpRunes[
+          Math.floor(Math.random() * DATA.specialOpRunes.length)
+        ];
+      ops.push({ id: sp.id, label: sp.label, value: 1, isSpecial: true });
+    }
+    const newItem = {
+      uid:
+        "eq_set_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+      name: `深淵の覇王 #${serial}・${validSlot}`,
+      slot: validSlot,
+      rarity: "mythic",
+      enhance: 0,
+      atk:
+        validSlot === "武器"
+          ? Math.round((16 + ch * 6) * (1 + serial * 0.25))
+          : validSlot === "腕"
+            ? Math.round((6 + ch * 3) * (1 + serial * 0.25))
+            : 0,
+      def:
+        validSlot === "武器"
+          ? 0
+          : Math.round((12 + ch * 5) * (1 + serial * 0.25)),
+      hp: Math.round((40 + ch * 20) * (1 + serial * 0.25)),
+      setId: "set_abyss_endless",
+      setSerial: serial,
+      randomOptions: ops,
+      is_locked: true
+    };
+    st.currencies.abyssShards -= costShards;
+    st.equips.push(newItem);
+    return {
+      ok: true,
+      item: newItem,
+      msg: `「${newItem.name}」をクラフトしました！`
+    };
   }
 
   window.ABYSS_FORGE_GACHA = {
@@ -276,6 +385,8 @@
     limitBreakSpirit,
     runGachaBatch,
     enhanceEquip,
-    decomposeEquip
+    decomposeEquip,
+    rerollEquipOption,
+    craftAbyssSetEquip
   };
 })();

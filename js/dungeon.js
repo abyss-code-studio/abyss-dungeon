@@ -1831,6 +1831,26 @@
       if (en.isBoss) {
         floorData.boss = null;
         if (active) playDungeonBgm();
+        const ch = calcChapterFromFloor(floorData.floor);
+        const isFirstClear = !(st.progress.clearedChapters || []).includes(ch);
+        const dropRate = isFirstClear ? 1.0 : 0.38;
+        if (Math.random() < dropRate) {
+          const setEq = generateBossOrAbyssSetEquip(
+            floorData.chapter,
+            floorData.floor
+          );
+          if (setEq) {
+            st.equips.push(setEq);
+            showRareDropCelebration("mythic", setEq.name);
+            pushLog(`✦【セット武具獲得】${setEq.name}（自動分解保護）`);
+          }
+        }
+        if (!isFirstClear) {
+          const shardGain = floorData.floor >= 101 ? 2 : 1;
+          st.currencies.abyssShards =
+            (st.currencies.abyssShards || 0) + shardGain;
+          pushLog(`深淵の欠片 +${shardGain}個を獲得！`);
+        }
         handleBossDefeated(en);
       }
     }
@@ -1841,9 +1861,11 @@
   }
 
   function tryAutoDecomposeEquip(eq) {
+    if (!eq || eq.setId || eq.is_locked) return null;
     const st = STATE.get();
     const limitKey = (st.settings && st.settings.autoDecomposeRarity) || "none";
     if (limitKey === "none") return null;
+
     const rankMap = {
       common: 1,
       uncommon: 2,
@@ -1946,6 +1968,84 @@
       shieldType,
       isStaff,
       armorType
+    };
+  }
+
+  function rollRandomOptions(count, allowSpecial) {
+    const pool = Array.isArray(DATA.randomOptions24)
+      ? DATA.randomOptions24
+      : [];
+    const ops = [];
+    const used = new Set();
+    for (let i = 0; i < count && pool.length > 0; i++) {
+      const cand = pool[Math.floor(Math.random() * pool.length)];
+      if (used.has(cand.id)) continue;
+      used.add(cand.id);
+      const val =
+        cand.min + Math.floor(Math.random() * (cand.max - cand.min + 1));
+      ops.push({
+        id: cand.id,
+        label: cand.label.replace("X", String(val)),
+        value: val,
+        isSpecial: false
+      });
+    }
+    if (
+      allowSpecial &&
+      Array.isArray(DATA.specialOpRunes) &&
+      DATA.specialOpRunes.length
+    ) {
+      const sp =
+        DATA.specialOpRunes[
+          Math.floor(Math.random() * DATA.specialOpRunes.length)
+        ];
+      ops.push({ id: sp.id, label: sp.label, value: 1, isSpecial: true });
+    }
+    return ops;
+  }
+
+  function generateBossOrAbyssSetEquip(chapter, floorNum, forcedSlot) {
+    const slot =
+      forcedSlot ||
+      DATA.equipSlots[Math.floor(Math.random() * DATA.equipSlots.length)];
+    const isEndless = Number(floorNum) >= 101;
+    const serial = isEndless
+      ? Math.max(1, Math.floor((Number(floorNum) - 101) / 10) + 1)
+      : null;
+    const setTpl = isEndless
+      ? { id: "set_abyss_endless", name: "深淵の覇王" }
+      : (DATA.bossSets || []).find((s) => s.chapter === Number(chapter)) ||
+        (DATA.bossSets && DATA.bossSets[0]);
+    if (!setTpl) return null;
+
+    const ch = Math.max(1, Number(chapter) || 1);
+    const tierBonus = isEndless ? 1 + serial * 0.25 : 1 + ch * 0.15;
+    const baseAtk =
+      slot === "武器"
+        ? Math.round((16 + ch * 6) * tierBonus)
+        : slot === "腕"
+          ? Math.round((6 + ch * 3) * tierBonus)
+          : 0;
+    const baseDef = slot === "武器" ? 0 : Math.round((12 + ch * 5) * tierBonus);
+    const baseHp = Math.round((40 + ch * 20) * tierBonus);
+    const titleName = isEndless
+      ? `${setTpl.name} #${serial}`
+      : `${setTpl.name}`;
+
+    return {
+      uid:
+        "eq_set_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+      name: `${titleName}・${slot}`,
+      slot,
+      rarity: isEndless ? "mythic" : "legendary",
+      enhance: 0,
+      atk: baseAtk,
+      def: baseDef,
+      hp: baseHp,
+      setId: setTpl.id,
+      setSerial: serial,
+      randomOptions: rollRandomOptions(3, isEndless),
+      is_locked: true
     };
   }
 

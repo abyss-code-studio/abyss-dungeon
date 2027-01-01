@@ -42,6 +42,8 @@
         souls: 10,
         abyssShards: 0
       },
+      achievements: {},
+
       progress: {
         chapter: 1,
         floor: 1,
@@ -242,6 +244,17 @@
     if (typeof merged.settings.autoBossSkillSetIndex !== "number") {
       merged.settings.autoBossSkillSetIndex = 1;
     }
+
+    // Step 3: サブ職パッシブ継承枠（最大3枠）・実績の自動補完
+    merged.player.subPassives = Array.isArray(
+      raw.player && raw.player.subPassives
+    )
+      ? raw.player.subPassives.filter(Boolean).slice(0, 3)
+      : [];
+    merged.achievements =
+      raw && raw.achievements && typeof raw.achievements === "object"
+        ? Object.assign({}, raw.achievements)
+        : {};
 
     return merged;
   }
@@ -643,6 +656,22 @@
     resetAllData,
     generateTransferCode,
     applyTransferCode,
+    isProtectedEquip: (item) => {
+      if (!item) return false;
+      return Boolean(item.is_locked || item.setId);
+    },
+    getSubPassives: () => {
+      if (!state || !state.player || !Array.isArray(state.player.subPassives)) {
+        return [];
+      }
+      return state.player.subPassives.slice(0, 3);
+    },
+    setSubPassives: (list) => {
+      if (!state || !state.player) return [];
+      const arr = Array.isArray(list) ? list.filter(Boolean).slice(0, 3) : [];
+      state.player.subPassives = arr;
+      return arr;
+    },
     importCloudState: (rawPayload) => {
       if (!rawPayload || typeof rawPayload !== "object") return false;
       state = normalizeState(rawPayload);

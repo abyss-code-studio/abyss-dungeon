@@ -4350,5 +4350,216 @@ window.ABYSS_DATA = {
       img: "assets/img/story_15.webp",
       text: "まずは地上へ帰り、大切な人を救う。……そしてまた必要とあらば、私は何度でもこの深淵の限界に挑み続けよう！"
     }
+  ],
+
+  // Step 3: 全10章ボス固有セット武具（2部位/4部位効果）
+  bossSets: [
+    {
+      id: "set_ch01_bear",
+      chapter: 1,
+      name: "剛熊の試練",
+      p2: "最大HP+15%",
+      p4: "攻撃時、確率で衝撃波（ATK120%）＆吹き飛ばし"
+    },
+    {
+      id: "set_ch02_valzak",
+      chapter: 2,
+      name: "断罪の鎖",
+      p2: "ATK+12%",
+      p4: "HP50%以下の敵への与ダメ+30%"
+    },
+    {
+      id: "set_ch03_freya",
+      chapter: 3,
+      name: "白銀の凍晶",
+      p2: "氷属性ダメ+20%",
+      p4: "攻撃時15%で凍結付与／凍結敵へ会心率+30%"
+    },
+    {
+      id: "set_ch04_ignis",
+      chapter: 4,
+      name: "紅蓮の炉心",
+      p2: "火属性ダメ+20%",
+      p4: "スキル発動時、周囲に火傷スリップ＆炎爆発"
+    },
+    {
+      id: "set_ch05_luminas",
+      chapter: 5,
+      name: "星詠みの幻影",
+      p2: "スキルCD-12%",
+      p4: "回避成功時、MP+8%回復＆次の一撃が必中会心"
+    },
+    {
+      id: "set_ch06_chronos",
+      chapter: 6,
+      name: "誓約の重装",
+      p2: "DEF+20%",
+      p4: "被弾時、DEFの50%を周囲へ反射＋挑発効果UP"
+    },
+    {
+      id: "set_ch07_titania",
+      chapter: 7,
+      name: "月露の聖域",
+      p2: "回復効果+25%",
+      p4: "回復時、対象に最大HP15%分のバリアを付与"
+    },
+    {
+      id: "set_ch08_dragon",
+      chapter: 8,
+      name: "劫火の逆鱗",
+      p2: "会心ダメ+35%",
+      p4: "敵撃破時、5秒間ATK+25%＆攻撃速度+20%（重複可）"
+    },
+    {
+      id: "set_ch09_nox",
+      chapter: 9,
+      name: "忘却の銀鈴",
+      p2: "デバフ効果+25%",
+      p4: "デバフが2個以上の敵へ与ダメ+35%"
+    },
+    {
+      id: "set_ch10_abyscore",
+      chapter: 10,
+      name: "深淵の覇王",
+      p2: "全ステ+12%",
+      p4: "全スキルLv/威力+25%＆被ダメ-15%"
+    }
+  ],
+
+  // Step 3: ランダムOP24種＋特別枠4種
+  randomOptions24: [
+    { id: "atk_pct", group: "atk", label: "攻撃力 +X%", min: 4, max: 18 },
+    { id: "mag_pct", group: "atk", label: "魔力 +X%", min: 4, max: 18 },
+    {
+      id: "crit_rate",
+      group: "atk",
+      label: "会心率 +X%",
+      min: 2,
+      max: 10,
+      cap: 75
+    },
+    {
+      id: "crit_dmg",
+      group: "atk",
+      label: "会心ダメージ +X%",
+      min: 8,
+      max: 35,
+      cap: 350
+    },
+    {
+      id: "pen_pct",
+      group: "atk",
+      label: "防御無視 +X%",
+      min: 4,
+      max: 16,
+      cap: 70
+    },
+    { id: "boss_dmg", group: "atk", label: "ボス特効 +X%", min: 5, max: 22 },
+    { id: "follow_up", group: "atk", label: "追撃 +X%", min: 4, max: 16 },
+    {
+      id: "elem_dmg",
+      group: "atk",
+      label: "属性ダメージ +X%",
+      min: 5,
+      max: 20
+    },
+    { id: "aspd_pct", group: "spd", label: "攻撃速度 +X%", min: 4, max: 16 },
+    { id: "cdr_pct", group: "spd", label: "スキルCT短縮 -X%", min: 3, max: 12 },
+    {
+      id: "mp_cost_cut",
+      group: "spd",
+      label: "消費MP軽減 -X%",
+      min: 4,
+      max: 15
+    },
+    {
+      id: "mp_regen",
+      group: "spd",
+      label: "毎秒MP自然回復 +X",
+      min: 1,
+      max: 5
+    },
+    { id: "mp_leech", group: "spd", label: "攻撃時MP吸収 +X", min: 1, max: 4 },
+    { id: "move_pct", group: "spd", label: "移動速度 +X%", min: 4, max: 15 },
+    { id: "hp_pct", group: "def", label: "最大HP +X%", min: 5, max: 22 },
+    { id: "def_pct", group: "def", label: "防御力 +X%", min: 5, max: 22 },
+    {
+      id: "dmg_cut",
+      group: "def",
+      label: "被ダメージ軽減 -X%",
+      min: 3,
+      max: 12
+    },
+    {
+      id: "evade_pct",
+      group: "def",
+      label: "回避率 +X%",
+      min: 2,
+      max: 9,
+      cap: 65
+    },
+    { id: "hp_leech", group: "def", label: "HP吸収 +X%", min: 2, max: 8 },
+    {
+      id: "counter_pct",
+      group: "def",
+      label: "被弾時カウンター +X%",
+      min: 8,
+      max: 35
+    },
+    { id: "heal_pct", group: "sup", label: "回復効果UP +X%", min: 5, max: 22 },
+    {
+      id: "status_rate",
+      group: "sup",
+      label: "状態異常付与率 +X%",
+      min: 5,
+      max: 20
+    },
+    {
+      id: "drop_gold",
+      group: "sup",
+      label: "ドロップ/G獲得量 +X%",
+      min: 5,
+      max: 20
+    },
+    { id: "hate_mod", group: "sup", label: "ヘイト倍率 ±X%", min: -30, max: 50 }
+  ],
+
+  specialOpRunes: [
+    { id: "rune_aoe_30", label: "スキル範囲+30%", isSpecial: true },
+    { id: "rune_double_cast", label: "確率2連発", isSpecial: true },
+    { id: "rune_skill_15", label: "全スキル威力+15%", isSpecial: true },
+    {
+      id: "rune_cheat_death",
+      label: "死亡時1回HP30%耐え（CD60秒）",
+      isSpecial: true
+    }
+  ],
+
+  // Step 3: 実績・ミッション定義
+  achievements: [
+    {
+      id: "ach_floor_10",
+      name: "深淵の入門者",
+      desc: "B10Fに到達する",
+      reward: { stones: 5 }
+    },
+    {
+      id: "ach_boss_1",
+      name: "最初の門番撃破",
+      desc: "第1章ボスを討伐する",
+      reward: { abyssShards: 1 }
+    },
+    {
+      id: "ach_forge_6",
+      name: "蒼天の鍛冶師",
+      desc: "装備を+6以上に強化する",
+      reward: { stones: 10 }
+    },
+    {
+      id: "ach_gacha_30",
+      name: "魂の呼び手",
+      desc: "英霊を累計30体獲得する",
+      reward: { souls: 15 }
+    }
   ]
 };
